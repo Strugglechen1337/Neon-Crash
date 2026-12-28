@@ -1,5 +1,5 @@
 extends Node
-## Nimmt automatisch echte In-Game-Screenshots für das GitHub-README auf:
+## Nimmt frische, actionreiche 3rd-Person- & Showroom-Screenshots für das GitHub-README auf:
 ## godot --windowed --resolution 1280x720 --path . -- --shots=docs/screenshots
 
 var main: Node
@@ -23,49 +23,58 @@ func _snap(filename: String) -> void:
 		push_error("Empty screenshot for " + filename)
 		return
 	var path := out_dir.path_join(filename)
-	img.save_jpg(path, 0.90)
+	img.save_jpg(path, 0.92)
 	print("SHOT SAVED: ", path)
 
 
 func _run() -> void:
-	# 1. Titelbild / 3D-Garage mit Kusanagi-X
+	# 1. Titelbild / 3D-Garage: Kusanagi-X aus der 3/4-Frontperspektive
 	Net.me.vehicle = 0
 	main._home()
-	await _wait_frames(20)
+	main.turn = 0.62
+	await _wait_frames(18)
 	await _snap("titel.jpg")
 
-	# 2. LAN / Online Lobby mit Hazard-99
+	# 2. LAN / Online Lobby: Hazard-99 aus der 3/4-Frontperspektive
 	Net.me.vehicle = 1
 	Net.me.name = "Marcel"
 	Net.host()
 	main._lobby()
+	main.turn = 0.58
 	Net.note("Willkommen in der Neon-Lobby! LAN-Suche aktiv.")
-	await _wait_frames(18)
+	await _wait_frames(16)
 	await _snap("lobby.jpg")
 	Net.leave()
 
-	# 3. City-Circuit: Neon-Markt Sektor 04 (mit Plasma-Drift & Quick-Hack)
+	# 3. City-Circuit: Neon-Markt Sektor 04 – enges Mario-Kart-Duell im Fahrerfeld
 	Net.me.vehicle = 0
 	Net.settings.mode = "circuit"
 	Net.settings.track = 0
 	Net.settings.bots = 7
 	Net.start_match()
 	main.game.countdown = 0.0
-	for _i in 85:
+	main.game.cam_mode = 0
+	# Lokalen Spieler + Bots natürlich starten lassen, damit das Feld dicht zusammen bleibt
+	for _i in 95:
 		if main.game.local_racer:
 			var r: Racer = main.game.local_racer
+			r.lap = 1
 			r.held_hack = "emp"
-			r.vel = r.forward_vec() * 36.0
-			r.speed = 36.0
-			r.drift_tier = 2
-			r.drift_charge = 1.65
-			r.overclock = 0.72
-			r.boost_t = 0.65
+			var bot_inp := r.compute_bot_input(1.0 / 60.0, main.game.track, main.game.racers, 2)
+			bot_inp["throttle"] = 0.92
+			bot_inp["drift"] = _i > 65
+			bot_inp["hack"] = false
+			main.game._peer_inputs[Net.my_id()] = bot_inp
+			if _i > 70:
+				r.drift_tier = 2
+				r.drift_charge = 1.65
+				r.overclock = 0.76
+				r.boost_t = 0.55
 		await get_tree().physics_frame
-	await _wait_frames(6)
+	await _wait_frames(5)
 	await _snap("rennen.jpg")
 
-	# 4. Industrie-Docks 99 mit Hazard-99 & Firewall-Schild
+	# 4. Industrie-Docks 99: Hazard-99 mit Firewall-Schild & Plasma-Drift mitten im Feld
 	main.game.cleanup()
 	Net.me.vehicle = 1
 	Net.settings.mode = "circuit"
@@ -73,21 +82,28 @@ func _run() -> void:
 	Net.settings.bots = 7
 	Net.start_match()
 	main.game.countdown = 0.0
-	for _i in 90:
+	main.game.cam_mode = 0
+	for _i in 105:
 		if main.game.local_racer:
 			var r: Racer = main.game.local_racer
+			r.lap = 1
 			r.held_hack = "drone"
 			r.shield_hp = 1
-			r.vel = r.forward_vec() * 38.0
-			r.speed = 38.0
-			r.drift_tier = 3
-			r.drift_charge = 2.2
-			r.overclock = 0.85
+			var bot_inp := r.compute_bot_input(1.0 / 60.0, main.game.track, main.game.racers, 2)
+			bot_inp["throttle"] = 0.94
+			bot_inp["drift"] = _i > 70
+			bot_inp["hack"] = false
+			main.game._peer_inputs[Net.my_id()] = bot_inp
+			if _i > 78:
+				r.drift_tier = 3
+				r.drift_charge = 2.2
+				r.overclock = 0.88
+				r.boost_t = 0.75
 		await get_tree().physics_frame
-	await _wait_frames(6)
+	await _wait_frames(5)
 	await _snap("docks.jpg")
 
-	# 5. Scrap-Arena Null mit Ram-Bot & EMP-Schockwelle
+	# 5. Scrap-Arena Null: Ram-Bot im Nahkampf mit EMP-Schockwelle & Gegnern voraus
 	main.game.cleanup()
 	Net.me.vehicle = 2
 	Net.settings.mode = "arena"
@@ -95,17 +111,19 @@ func _run() -> void:
 	Net.settings.bots = 7
 	Net.start_match()
 	main.game.countdown = 0.0
-	for _i in 65:
+	main.game.cam_mode = 0
+	for _i in 85:
 		if main.game.local_racer:
 			var r: Racer = main.game.local_racer
 			r.held_hack = "glitch"
-			r.vel = r.forward_vec() * 28.0
-			r.speed = 28.0
-			r.arena_score = 125
+			r.arena_score = 150
+			var bot_inp := r.compute_bot_input(1.0 / 60.0, main.game.track, main.game.racers, 2)
+			bot_inp["hack"] = false
+			main.game._peer_inputs[Net.my_id()] = bot_inp
 		await get_tree().physics_frame
 	if main.game.local_racer:
-		main.game._spawn_emp_ring(main.game.local_racer.pos + Vector2(3, -3), 18.0)
-	await _wait_frames(6)
+		main.game._spawn_emp_ring(main.game.local_racer.pos + main.game.local_racer.forward_vec() * 8.0, 18.0)
+	await _wait_frames(5)
 	await _snap("arena.jpg")
 
 	main.game.cleanup()
