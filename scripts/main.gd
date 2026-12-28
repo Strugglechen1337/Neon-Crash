@@ -239,9 +239,18 @@ func _stage() -> void:
 	var wm := BoxMesh.new()
 	wm.size = Vector3(18, 7.5, 0.8)
 	wall.mesh = wm
-	wall.material_override = TrackBuilder.pbr_mat("concrete_wall", Color("505866"), Vector3(0.22, 0.22, 0.22), false)
+	wall.material_override = TrackBuilder.pbr_mat("concrete_wall", Color("262d3a"), Vector3(0.22, 0.22, 0.22), false)
 	wall.position = Vector3(1.5, 3.75, -5.2)
 	stage.add_child(wall)
+
+	# Leuchtende Neon-Röhrenleiste an der Garagenwand
+	var tube := MeshInstance3D.new()
+	var tbm := BoxMesh.new()
+	tbm.size = Vector3(14.0, 0.12, 0.12)
+	tube.mesh = tbm
+	tube.material_override = TrackBuilder._mat(Ui.CYAN, 0.1, 0.1, Ui.CYAN, 3.2)
+	tube.position = Vector3(1.5, 4.9, -4.72)
+	stage.add_child(tube)
 
 	if ResourceLoader.exists("res://assets/textures/billboard_0.png"):
 		var board := MeshInstance3D.new()
@@ -259,8 +268,8 @@ func _stage() -> void:
 		board.material_override = bmat
 		stage.add_child(board)
 
-	for pr_cfg in [["barrier", Vector3(3.6, 0, -2.6), -24.0], ["crate", Vector3(-1.3, 0, -2.5), 28.0], ["barrel", Vector3(3.1, 0, -1.2), 0.0], ["streetlamp", Vector3(4.2, 0, -3.5), 150.0], ["vending_machine", Vector3(-1.8, 0, -4.1), 16.0]]:
-		var pr := TrackBuilder.load_prop(pr_cfg[0])
+	for pr_cfg in [["barrier", Vector3(3.6, 0, -2.6), -24.0, false], ["crate", Vector3(-1.3, 0, -2.5), 28.0, false], ["barrel", Vector3(3.1, 0, -1.2), 0.0, false], ["streetlamp", Vector3(4.2, 0, -3.5), 150.0, false], ["vending_machine", Vector3(-1.8, 0, -4.1), 16.0, true]]:
+		var pr := TrackBuilder.load_prop(pr_cfg[0], pr_cfg[3])
 		pr.position = pr_cfg[1]
 		pr.rotation_degrees = Vector3(0, pr_cfg[2], 0)
 		stage.add_child(pr)

@@ -604,21 +604,21 @@ func _place_camera(dt: float) -> void:
 		cam.look_at(target, Vector3.UP)
 		return
 
-	# 3rd-Person Mario-Kart Chase-Kamera direkt hinter dem Fahrzeug
+	# 3rd-Person Mario-Kart Chase-Kamera direkt hinter dem Fahrzeug (zeigt hohe Neon-Häuserschlucht!)
 	var yaw_follow := 5.2 if r.drifting else 7.8
 	_cam_yaw = lerp_angle(_cam_yaw, r.yaw, minf(1.0, dt * yaw_follow))
 	var cam_fwd := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
-	var dist := (5.4 if cam_mode == 1 else 7.4) + (1.15 if boosting else speed_norm * 0.55)
-	var height := (2.35 if cam_mode == 1 else 3.25) + speed_norm * 0.25
+	var dist := (5.0 if cam_mode == 1 else 6.6) + (1.05 if boosting else speed_norm * 0.45)
+	var height := (2.15 if cam_mode == 1 else 2.65) + speed_norm * 0.20
 	var desired := Vector3(r.pos.x - cam_fwd.x * dist, height, r.pos.y - cam_fwd.y * dist)
 	if _shake > 0.0:
 		desired += Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * _shake * 0.45
 	var pos_lerp := 1.0 if dt >= 0.99 else minf(1.0, dt * 11.5)
 	cam.position = cam.position.lerp(desired, pos_lerp)
 
-	var look_dist := 11.5 if cam_mode == 1 else 13.5
-	var target := Vector3(r.pos.x + cam_fwd.x * look_dist, 1.45, r.pos.y + cam_fwd.y * look_dist)
+	var look_dist := 13.0 if cam_mode == 1 else 15.5
+	var target := Vector3(r.pos.x + cam_fwd.x * look_dist, 1.95, r.pos.y + cam_fwd.y * look_dist)
 	cam.look_at(target, Vector3.UP)
 
-	var target_fov := (66.0 if cam_mode == 1 else 62.0) + speed_norm * 6.5 + (8.0 if boosting else 0.0)
+	var target_fov := (68.0 if cam_mode == 1 else 64.0) + speed_norm * 6.0 + (8.0 if boosting else 0.0)
 	cam.fov = lerpf(cam.fov, target_fov, minf(1.0, dt * 6.5))

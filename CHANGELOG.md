@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.5.0 – Spline-Kurvenfahrbahn, Chrome-Protocol-Häuserschlucht & Fahrzeug-Kontaktschatten
+- **Glatte Catmull-Rom-Spline-Fahrbahn (`TrackBuilder`):** Nahtlose Kurven mit Regenpfützen-Asphalt, dunklen nassen Gehwegen, Beton-Leitplanken und schmaler LED-Leitlinie (keine eckigen Segment-Nähte mehr).
+- **Dichte Cyberpunk-Straßenschlucht:** Durchgängige mehrstufige Häuserzeilen mit 3D-Parallax-Schaufenstern, Neon-Vordächern, zurückgesetzten Wolkenkratzern, hängenden Laternenketten mit schwebenden Neon-Schildern, `Label3D`-Holo-Checkpoints, schwebenden Arena-Neon-Ringen und einheitlichem Night-Grading auf allen 3D-Props.
+- **Geerdete Fahrzeuge & Hero-Kamera:** Weicher dunkler Boden-Kontaktschatten (`contact_shadow.gdshader`) unter jedem Fahrzeug, verfeinerter PBR-Klarlack, saubere Rücklicht-Spiegelungen im nassen Asphalt und tiefer gesetzte 3rd-Person-Mario-Kart-Kamera.
+
 ## 0.4.0 – 10 neue 3D-Megacity- & Industrie-Docks-Modelle
 - **Neon-Markt Sektor 04:** Echte 3D-Cyberpunk-Hochhäuser (`building_cyber_1.glb`), Retro-Ladenzeilen (`building_cyber_2.glb`), leuchtende Neon-Werbetafeln & Motel-Pylonen (`neon_sign_1.glb`, `neon_sign_2.glb`), Outdoor-Automaten (`vending_machine.glb`), Flyover-Überführung (`overpass.glb`) und hochdetaillierte Lieferdrohnen (`drone_cargo.glb`).
 - **Industrie-Docks 99 & Scrap-Arena Null:** Echte 27-Meter-Hafenkräne (`crane.glb`), gestapelte 20-Fuß-Schiffscontainer (`container.glb`) und Industrie-Lagerhallen (`building_industrial.glb`).

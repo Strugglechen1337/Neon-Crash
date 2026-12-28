@@ -53,10 +53,17 @@ func _enhance_car_materials(node: Node) -> void:
 				var orig := mi.get_active_material(s)
 				if orig is StandardMaterial3D:
 					var dup: StandardMaterial3D = orig.duplicate()
+					dup.albedo_color = Color(
+						dup.albedo_color.r * 0.84,
+						dup.albedo_color.g * 0.85,
+						dup.albedo_color.b * 0.88,
+						dup.albedo_color.a
+					)
 					dup.clearcoat_enabled = true
-					dup.clearcoat = 0.72
-					dup.clearcoat_roughness = 0.14
-					dup.roughness = clampf(dup.roughness * 0.85, 0.18, 0.82)
+					dup.clearcoat = 0.88
+					dup.clearcoat_roughness = 0.11
+					dup.metallic = maxf(dup.metallic, 0.30)
+					dup.roughness = clampf(dup.roughness * 0.78, 0.16, 0.76)
 					mi.set_surface_override_material(s, dup)
 	for ch in node.get_children():
 		_enhance_car_materials(ch)
@@ -103,18 +110,29 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 		mi.position = Vector3(0, 0.55, 0)
 		body_root.add_child(mi)
 
-	# Dezente LED-Rücklichter für echte 3rd-Person-Rennoptik
-	var tail_mat := _mat(Color("ff1e38"), 0.15, 0.1, Color("ff1430"), 3.2)
-	var tail_x := 0.16 if is_bike else 0.58
-	var tail_z := 1.38 if is_bike else 1.72
-	for sgn in [-1.0, 1.0]:
-		var tl := MeshInstance3D.new()
-		var tbm := BoxMesh.new()
-		tbm.size = Vector3(0.14 if is_bike else 0.34, 0.08, 0.06)
-		tl.mesh = tbm
-		tl.material_override = tail_mat
-		tl.position = Vector3(sgn * tail_x, 0.66, tail_z)
-		body_root.add_child(tl)
+	# Weicher dunkler Kontaktschatten unter dem Fahrzeug (erdet das Modell auf dem Asphalt!)
+	var shad := MeshInstance3D.new()
+	var spm := PlaneMesh.new()
+	spm.size = Vector2(1.45 if is_bike else 2.45, 3.35 if is_bike else 4.25)
+	shad.mesh = spm
+	shad.position = Vector3(0, 0.025, 0)
+	if ResourceLoader.exists("res://shaders/contact_shadow.gdshader"):
+		var s_mat := ShaderMaterial.new()
+		s_mat.shader = load("res://shaders/contact_shadow.gdshader")
+		s_mat.set_shader_parameter("strength", 0.82)
+		shad.material_override = s_mat
+	else:
+		shad.material_override = _mat(Color("05070c"), 1.0, 0.0, Color.BLACK, 0.0, 0.65)
+	body_root.add_child(shad)
+
+	# Dezentes rotes Rücklicht-Glow-Licht hinter dem Heck (kein klobiger Kasten)
+	var tail_light := OmniLight3D.new()
+	tail_light.light_color = Color("ff1e3a")
+	tail_light.light_energy = 1.65
+	tail_light.omni_range = 3.8
+	tail_light.omni_attenuation = 1.8
+	tail_light.position = Vector3(0, 0.62, 1.55 if is_bike else 1.88)
+	body_root.add_child(tail_light)
 
 	# Echter SpotLight3D-Scheinwerfer (beleuchtet nassen Asphalt realistisch)
 	if with_trail:
