@@ -1,0 +1,469 @@
+class_name Racer
+extends Node3D
+## Ein Fahrer (Mensch oder Cyber-Bot): Arcade-Fahrphysik, 3-Stufen Plasma-Drift,
+## Overclock-Leiste (Near Miss), Quick-Hacks, Kollisionen und KI-Steuerung.
+
+signal hack_used(racer: Racer, hack_id: String)
+signal hit_event(attacker: Racer, victim: Racer, reason: String)
+signal near_miss(racer: Racer)
+signal boost_triggered(racer: Racer, tier: int)
+
+var rid := 0
+var peer_id := 0
+var racer_name := "Racer"
+var vehicle_idx := 0
+var stats: Dictionary = {}
+var is_bot := false
+var eliminated := false
+var finished := false
+var finish_time := 0.0
+
+# Physik-Zustand (2D XZ + Yaw)
+var pos := Vector2.ZERO
+var vel := Vector2.ZERO
+var yaw := 0.0
+var steer_val := 0.0
+var speed := 0.0
+
+# Drift & Overclock
+var drifting := false
+var drift_dir := 0.0
+var drift_charge := 0.0
+var drift_tier := 0
+var boost_t := 0.0
+var boost_power := 0.0
+var overclock := 0.0
+var _near_miss_cd := 0.0
+
+# Quick-Hacks & Status
+var held_hack := ""
+var shield_hp := 0
+var emp_t := 0.0
+var glitch_t := 0.0
+var jammer_t := 0.0
+var hit_flash := 0.0
+
+# Fortschritt & Wertung
+var lap := 1
+var checkpoint_progress := 0.0
+var max_progress := 0.0
+var total_progress := 0.0
+var race_rank := 1
+var arena_score := 0
+var rams := 0
+var wrong_way := false
+
+# Netzwerk-Interpolation (nur Clients)
+var net_pos := Vector2.ZERO
+var net_yaw := 0.0
+
+var visual: VehicleVisual
+var _bot_hack_t := 2.0
+var _bot_target_lane := 0.0
+
+
+func setup(entry: Dictionary, spawn: Dictionary, with_visual := true) -> void:
+	rid = int(entry.get("rid", 0))
+	peer_id = int(entry.get("peer", 0))
+	racer_name = str(entry.get("name", "Racer"))
+	vehicle_idx = clampi(int(entry.get("vehicle", 0)), 0, Data.VEHICLES.size() - 1)
+	stats = Data.vehicle(vehicle_idx)
+	is_bot = peer_id == 0
+	pos = spawn.pos
+	net_pos = pos
+	yaw = float(spawn.yaw)
+	net_yaw = yaw
+	position = Vector3(pos.x, 0.0, pos.y)
+	rotation.y = yaw
+	_bot_target_lane = randf_range(-4.5, 4.5)
+	if with_visual:
+		visual = VehicleVisual.create(vehicle_idx, true)
+		add_child(visual)
+
+
+func forward_vec() -> Vector2:
+	return Vector2(-sin(yaw), -cos(yaw))
+
+
+func right_vec() -> Vector2:
+	return Vector2(cos(yaw), -sin(yaw))
+
+
+func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer], can_move: bool) -> void:
+	if eliminated:
+		vel = vel.lerp(Vector2.ZERO, minf(1.0, dt * 4.0))
+		pos += vel * dt
+		_sync_transform(dt, track)
+		return
+
+	emp_t = maxf(0.0, emp_t - dt)
+	glitch_t = maxf(0.0, glitch_t - dt)
+	jammer_t = maxf(0.0, jammer_t - dt)
+	boost_t = maxf(0.0, boost_t - dt)
+	hit_flash = maxf(0.0, hit_flash - dt)
+	_near_miss_cd = maxf(0.0, _near_miss_cd - dt)
+
+	if not can_move:
+		_sync_transform(dt, track)
+		return
+
+	var throttle := clampf(float(inp.get("throttle", 0.0)), -1.0, 1.0)
+	var steer := clampf(float(inp.get("steer", 0.0)), -1.0, 1.0)
+	var want_drift := bool(inp.get("drift", false))
+	var want_hack := bool(inp.get("hack", false))
+
+	# Glitch-Spur invertiert die Lenkung
+	if glitch_t > 0.0:
+		steer = -steer
+	steer_val = steer
+
+	# Quick-Hack auslösen
+	if want_hack and not held_hack.is_empty():
+		var used := held_hack
+		held_hack = ""
+		if used == "firewall":
+			shield_hp = 1
+		hack_used.emit(self, used)
+
+	var fwd := forward_vec()
+	var rgt := right_vec()
+	var fwd_speed := vel.dot(fwd)
+	var lat_speed := vel.dot(rgt)
+
+	# Plasma-Drift-Logik (3 Stufen: Cyan -> Orange -> Magenta)
+	if want_drift and fwd_speed > 13.0 and (absf(steer) > 0.15 or drifting):
+		if not drifting:
+			drifting = true
+			drift_dir = signf(steer) if absf(steer) > 0.1 else (drift_dir if drift_dir != 0.0 else 1.0)
+		drift_charge += dt * float(stats.drift) * (1.0 + 0.35 * absf(steer))
+		var new_tier := 0
+		for i in Data.DRIFT_TIERS.size():
+			if drift_charge >= float(Data.DRIFT_TIERS[i].time):
+				new_tier = i + 1
+		drift_tier = new_tier
+	else:
+		if drifting and drift_tier > 0:
+			var tdata: Dictionary = Data.DRIFT_TIERS[drift_tier - 1]
+			apply_boost(float(tdata.boost) * float(stats.boost), float(tdata.dur))
+			boost_triggered.emit(self, drift_tier)
+		drifting = false
+		drift_charge = 0.0
+		drift_tier = 0
+		drift_dir = 0.0
+
+	# Lenken (mit Drift-Einschlag)
+	var speed_factor := clampf(absf(fwd_speed) / 10.0, 0.25, 1.0)
+	var turn_rate := float(stats.handling) * speed_factor
+	if drifting:
+		var drift_steer := drift_dir * 0.52 + steer * 0.72
+		yaw -= drift_steer * turn_rate * 1.18 * dt
+	else:
+		var rev_sign := -1.0 if fwd_speed < -2.0 else 1.0
+		yaw -= steer * turn_rate * rev_sign * dt
+
+	fwd = forward_vec()
+	rgt = right_vec()
+
+	# Antrieb, EMP-Stottern & Signal-Jammer
+	var max_spd := float(stats.speed)
+	var accel := float(stats.accel)
+	if emp_t > 0.0:
+		var stutter := 0.28 if int(emp_t * 14.0) % 2 == 0 else 0.55
+		max_spd *= stutter
+		accel *= 0.35
+	if jammer_t > 0.0:
+		max_spd *= 0.74
+	if boost_t > 0.0:
+		max_spd += boost_power
+		accel += boost_power * 1.4
+
+	if throttle > 0.0:
+		fwd_speed += accel * throttle * dt
+	elif throttle < 0.0:
+		fwd_speed += accel * 1.15 * throttle * dt
+	else:
+		fwd_speed = move_toward(fwd_speed, 0.0, 14.0 * dt)
+
+	fwd_speed = clampf(fwd_speed, -14.0, max_spd)
+
+	# Seitenhaftung (Grip beim normalen Fahren, kontrolliertes Rutschen beim Drift)
+	var grip := 2.4 if drifting else 8.8
+	lat_speed = move_toward(lat_speed, 0.0, grip * maxf(6.0, absf(lat_speed)) * dt)
+	if drifting:
+		lat_speed = clampf(lat_speed - drift_dir * 7.5 * dt, -18.0, 18.0)
+
+	vel = fwd * fwd_speed + rgt * lat_speed
+	pos += vel * dt
+	speed = vel.length()
+
+	# Strecken-Begrenzung, Wartungsschacht, Boost-Pads, Hindernisse & Near-Miss Overclock
+	_handle_track_interactions(dt, track)
+	_handle_racer_collisions(dt, racers, track.is_arena)
+	_update_progress(track)
+	_sync_transform(dt, track)
+
+
+func apply_boost(power: float, duration: float) -> void:
+	boost_power = maxf(boost_power, power)
+	boost_t = maxf(boost_t, duration)
+	vel += forward_vec() * minf(power * 0.55, 16.0)
+
+
+func apply_emp(duration := 1.8) -> bool:
+	if shield_hp > 0:
+		shield_hp -= 1
+		return false
+	emp_t = maxf(emp_t, duration)
+	hit_flash = 0.6
+	return true
+
+
+func apply_glitch(duration := 2.0) -> bool:
+	if shield_hp > 0:
+		shield_hp -= 1
+		return false
+	glitch_t = maxf(glitch_t, duration)
+	hit_flash = 0.6
+	return true
+
+
+func apply_jammer(duration := 2.2) -> bool:
+	if shield_hp > 0:
+		shield_hp -= 1
+		return false
+	jammer_t = maxf(jammer_t, duration)
+	hit_flash = 0.45
+	return true
+
+
+func apply_knockback(impulse: Vector2) -> bool:
+	if shield_hp > 0:
+		shield_hp -= 1
+		return false
+	vel += impulse / maxf(0.55, float(stats.weight))
+	hit_flash = 0.5
+	return true
+
+
+func _add_overclock(amount: float) -> void:
+	overclock = clampf(overclock + amount, 0.0, 1.0)
+	near_miss.emit(self)
+	if overclock >= 1.0:
+		overclock = 0.0
+		apply_boost(18.0 * float(stats.boost), 0.95)
+		boost_triggered.emit(self, 2)
+
+
+func _handle_track_interactions(dt: float, track: TrackBuilder) -> void:
+	var rad := float(stats.radius)
+	var on_shortcut := track.in_shortcut(pos)
+	var proj := track.project_on_track(pos)
+
+	if on_shortcut:
+		# Risk/Reward Wartungsschacht: ohne Schild & zu langsam -> Abbremsen durch Engstelle
+		if shield_hp == 0 and speed < 26.0:
+			vel *= maxf(0.0, 1.0 - dt * 1.4)
+	else:
+		if track.is_arena:
+			var limit := track.arena_radius - rad
+			var d := pos.length()
+			if d > limit:
+				var nrm := -pos.normalized()
+				pos = -nrm * limit
+				_wall_bounce(nrm)
+			# Arena-Säulen
+			for pil in track.pillars:
+				var diff := pos - Vector2(pil.pos)
+				var min_d := float(pil.radius) + rad
+				if diff.length() < min_d:
+					var nrm := diff.normalized() if diff.length_squared() > 0.001 else Vector2(1, 0)
+					pos = Vector2(pil.pos) + nrm * min_d
+					_wall_bounce(nrm)
+		else:
+			var limit := track.road_half_w - rad
+			if float(proj.dist) > limit:
+				var nrm: Vector2 = proj.normal
+				pos = Vector2(proj.closest) - nrm * limit
+				_wall_bounce(nrm)
+			elif float(proj.wall_gap) < rad + 1.8 and speed > 28.0 and _near_miss_cd <= 0.0:
+				_near_miss_cd = 0.65
+				_add_overclock(0.22)
+
+	# Neon-Boost-Pads
+	for bp in track.boost_pads:
+		if pos.distance_to(bp.pos) < float(bp.radius):
+			var ok := (not bool(bp.drift_only)) or drifting
+			if ok and boost_t < 0.35:
+				apply_boost(20.0 * float(stats.boost) if not bool(bp.drift_only) else 26.0 * float(stats.boost), 0.9)
+				boost_triggered.emit(self, 2 if bool(bp.drift_only) else 1)
+
+	# Sicherheits-Schotts
+	for sh in track.shutters:
+		if bool(sh.closed) and pos.distance_to(sh.pos) < 4.5:
+			var push: Vector2 = (pos - Vector2(sh.pos)).normalized()
+			if push.length_squared() < 0.01:
+				push = -forward_vec()
+			if shield_hp > 0:
+				shield_hp -= 1
+			else:
+				vel = push * 14.0
+				hit_flash = 0.45
+
+	# Kreuzende Transportdrohnen
+	for dr in track.drones:
+		if pos.distance_to(dr.pos) < rad + 2.0:
+			var push := (pos - Vector2(dr.pos)).normalized()
+			apply_knockback(push * 22.0)
+
+	# Quick-Hack-Würfel einsammeln
+	for hc in track.hack_cubes:
+		if bool(hc.active) and pos.distance_to(hc.pos) < rad + 1.85:
+			hc.active = false
+			hc.respawn = 6.0
+			hc.node.visible = false
+			if held_hack.is_empty():
+				held_hack = _pick_hack()
+
+
+func _pick_hack() -> String:
+	# Comeback-Gewichtung: Signal-Jammer häufiger für hintere Plätze
+	if race_rank >= 4 and randf() < 0.35:
+		return "jammer"
+	if race_rank == 1 and randf() < 0.4:
+		return ["glitch", "firewall", "emp"].pick_random()
+	return Data.HACK_KEYS.pick_random()
+
+
+func _wall_bounce(normal: Vector2) -> void:
+	var vn := vel.dot(normal)
+	if vn < 0.0:
+		if shield_hp > 0 and vn < -14.0:
+			shield_hp -= 1
+			vel -= normal * vn * 1.15
+		else:
+			vel -= normal * vn * 1.35
+			vel *= 0.84
+
+
+func _handle_racer_collisions(_dt: float, racers: Array[Racer], is_arena: bool) -> void:
+	var my_r := float(stats.radius)
+	var my_w := float(stats.weight)
+	for other in racers:
+		if other == self or other.eliminated or other.rid < rid:
+			continue
+		var diff := pos - other.pos
+		var dist := diff.length()
+		var min_d := my_r + float(other.stats.radius)
+		if dist < min_d and dist > 0.001:
+			var nrm := diff / dist
+			var overlap := min_d - dist
+			var other_w := float(other.stats.weight)
+			var w_sum := my_w + other_w
+			pos += nrm * overlap * (other_w / w_sum)
+			other.pos -= nrm * overlap * (my_w / w_sum)
+
+			var rel := (vel - other.vel).dot(nrm)
+			if rel < 0.0:
+				var j := -(1.45 * rel) / (1.0 / my_w + 1.0 / other_w)
+				var impulse := nrm * j
+				vel += impulse / my_w
+				other.vel -= impulse / other_w
+				# Schwerer Rammstoß (z. B. Ram-Bot schiebt leichtere Bikes weg)
+				if absf(rel) > 10.0:
+					var my_mom := speed * my_w
+					var ot_mom := other.speed * other_w
+					if my_mom > ot_mom * 1.15:
+						other.hit_flash = 0.4
+						if is_arena:
+							arena_score += 25
+						rams += 1
+						hit_event.emit(self, other, "RAM")
+					elif ot_mom > my_mom * 1.15:
+						hit_flash = 0.4
+						if is_arena:
+							other.arena_score += 25
+						other.rams += 1
+						hit_event.emit(other, self, "RAM")
+		elif dist < min_d + 2.4 and speed > 28.0 and _near_miss_cd <= 0.0:
+			_near_miss_cd = 0.75
+			_add_overclock(0.28)
+
+
+func _update_progress(track: TrackBuilder) -> void:
+	if track.is_arena:
+		wrong_way = false
+		return
+	var proj := track.project_on_track(pos)
+	var p := float(proj.progress)
+	wrong_way = speed > 6.0 and forward_vec().dot(Vector2(proj.dir)) < -0.35
+	# Rundenübergang erkennen (von > 0.82 auf < 0.18)
+	if checkpoint_progress > 0.82 and p < 0.18:
+		lap += 1
+		max_progress = p
+	elif p > checkpoint_progress and p - checkpoint_progress < 0.45:
+		max_progress = maxf(max_progress, p)
+	checkpoint_progress = p
+	total_progress = float(lap - 1) + p
+
+
+func _sync_transform(dt: float, track: TrackBuilder) -> void:
+	position = Vector3(pos.x, 0.0, pos.y)
+	rotation.y = yaw
+	if visual:
+		visual.update_fx(dt, speed, steer_val, drift_tier, boost_t, shield_hp, emp_t, glitch_t, track.in_blackout(pos))
+
+
+func interpolate_client(dt: float, track: TrackBuilder) -> void:
+	pos = pos.lerp(net_pos, minf(1.0, dt * 16.0))
+	yaw = lerp_angle(yaw, net_yaw, minf(1.0, dt * 16.0))
+	_sync_transform(dt, track)
+
+
+func compute_bot_input(dt: float, track: TrackBuilder, racers: Array[Racer], diff: int) -> Dictionary:
+	if eliminated:
+		return {"throttle": 0.0, "steer": 0.0, "drift": false, "hack": false}
+	_bot_hack_t -= dt
+	var target := Vector2.ZERO
+	if track.is_arena:
+		# Nächsten Gegner anvisieren und rammen!
+		var best_d := 1e9
+		for r in racers:
+			if r != self and not r.eliminated:
+				var d := pos.distance_to(r.pos)
+				if d < best_d:
+					best_d = d
+					target = r.pos + r.vel * 0.35
+		if best_d > 500.0:
+			target = Vector2.ZERO
+	else:
+		var proj := track.project_on_track(pos)
+		var next_wp := (int(proj.wp) + 1) % track.waypoints.size()
+		var after_wp := (next_wp + 1) % track.waypoints.size()
+		var wp_pos := track.waypoints[next_wp]
+		var seg_dir := (track.waypoints[after_wp] - wp_pos).normalized()
+		var side := Vector2(-seg_dir.y, seg_dir.x)
+		target = wp_pos + side * _bot_target_lane
+		if pos.distance_to(wp_pos) < 16.0:
+			target = track.waypoints[after_wp] + side * _bot_target_lane
+
+	var to_t := (target - pos).normalized()
+	var fwd := forward_vec()
+	var rgt := right_vec()
+	var angle_err := atan2(rgt.dot(to_t), fwd.dot(to_t))
+	var steer := clampf(angle_err * 2.1, -1.0, 1.0)
+	var sharp := absf(angle_err) > 0.45 and speed > 22.0
+	var throttle := 0.84 + float(diff) * 0.08
+	if absf(angle_err) > 1.2:
+		throttle = 0.55
+
+	var use_hack := false
+	if not held_hack.is_empty() and _bot_hack_t <= 0.0:
+		use_hack = true
+		_bot_hack_t = randf_range(2.0, 4.5)
+
+	return {
+		"throttle": throttle,
+		"steer": steer,
+		"drift": sharp and diff >= 1,
+		"hack": use_hack,
+	}

@@ -1,0 +1,645 @@
+class_name TrackBuilder
+extends Node3D
+## Baut Cyberpunk-Strecken & Scrap-Arena in 3D: nasser Asphalt, Neon-Banden, Holo-Checkpoints,
+## Neon-Boost-Pads, Sicherheits-Schotts, Transportdrohnen, Stromausfall-Zonen & Quick-Hack-Würfel.
+
+var track_idx := 0
+var cfg: Dictionary = {}
+var is_arena := false
+var road_half_w := 11.0
+var arena_radius := 56.0
+var waypoints: Array[Vector2] = []
+var total_length := 1.0
+var seg_lengths: Array[float] = []
+var seg_cum: Array[float] = []
+
+var boost_pads: Array[Dictionary] = []  # {pos: Vector2, dir: Vector2, drift_only: bool, radius: float}
+var shutters: Array[Dictionary] = []    # {pos: Vector2, dir: Vector2, side: Vector2, phase: float, period: float, closed: bool, node: Node3D}
+var drones: Array[Dictionary] = []      # {center: Vector2, side: Vector2, speed: float, pos: Vector2, node: Node3D}
+var hack_cubes: Array[Dictionary] = []  # {pos: Vector2, active: bool, respawn: float, node: Node3D}
+var pillars: Array[Dictionary] = []     # {pos: Vector2, radius: float}
+var shortcut_pts: Array[Vector2] = []
+var blackout_center := Vector2.ZERO
+var blackout_radius := 0.0
+
+var env_node: WorldEnvironment
+var sun_light: DirectionalLight3D
+var _t := 0.0
+var _obstacles_on := true
+var _hacks_on := true
+
+
+func build(idx: int, enable_hacks := true, enable_obstacles := true) -> void:
+	track_idx = clampi(idx, 0, Data.TRACKS.size() - 1)
+	cfg = Data.track(track_idx)
+	is_arena = bool(cfg.get("arena", false))
+	road_half_w = float(cfg.get("road_w", 22.0)) * 0.5
+	arena_radius = float(cfg.get("arena_radius", 56.0))
+	_hacks_on = enable_hacks
+	_obstacles_on = enable_obstacles
+
+	waypoints.clear()
+	for p: Vector2 in cfg.waypoints:
+		waypoints.append(p)
+	_precompute_segments()
+	_build_environment()
+	if is_arena:
+		_build_arena()
+	else:
+		_build_circuit()
+
+
+func _precompute_segments() -> void:
+	seg_lengths.clear()
+	seg_cum.clear()
+	total_length = 0.0
+	for i in waypoints.size():
+		var a := waypoints[i]
+		var b := waypoints[(i + 1) % waypoints.size()]
+		var l := maxf(0.1, a.distance_to(b))
+		seg_cum.append(total_length)
+		seg_lengths.append(l)
+		total_length += l
+
+
+static func _mat(col: Color, rough := 0.45, metal := 0.3, emit := Color.BLACK, emit_e := 0.0, alpha := 1.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(col.r, col.g, col.b, alpha)
+	m.roughness = rough
+	m.metallic = metal
+	if emit_e > 0.0:
+		m.emission_enabled = true
+		m.emission = emit
+		m.emission_energy_multiplier = emit_e
+	if alpha < 0.99:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+func _build_environment() -> void:
+	env_node = WorldEnvironment.new()
+	var env := Environment.new()
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = cfg.get("sky_top", Color("060914"))
+	sm.sky_horizon_color = cfg.get("sky_horizon", Color("151329"))
+	sm.ground_bottom_color = Color("04060b")
+	sm.ground_horizon_color = Color("0a0f1c")
+	sky.sky_material = sm
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("22304d")
+	env.ambient_light_energy = 0.95
+	env.glow_enabled = true
+	env.glow_intensity = 0.85
+	env.glow_bloom = 0.25
+	env.glow_hdr_threshold = 0.9
+	env.fog_enabled = true
+	env.fog_light_color = Color("0c1324")
+	env.fog_density = 0.0028
+	env_node.environment = env
+	add_child(env_node)
+
+	sun_light = DirectionalLight3D.new()
+	sun_light.light_color = Color("a6d2ff")
+	sun_light.light_energy = 1.15
+	sun_light.rotation_degrees = Vector3(-48, -32, 0)
+	sun_light.shadow_enabled = not OS.has_feature("mobile")
+	add_child(sun_light)
+
+	# Dunkler, regenfeuchter Megacity-Untergrund
+	var floor_m := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(460, 460)
+	floor_m.mesh = pm
+	floor_m.position.y = -0.06
+	floor_m.material_override = _mat(Color("090d16"), 0.28, 0.35)
+	add_child(floor_m)
+
+
+func _build_circuit() -> void:
+	var acc_a: Color = cfg.accent_a
+	var acc_b: Color = cfg.accent_b
+	var road_mat := _mat(Color("161c28"), 0.20, 0.28)
+	var curb_a := _mat(acc_a, 0.2, 0.3, acc_a, 2.4)
+	var curb_b := _mat(acc_b, 0.2, 0.3, acc_b, 2.4)
+	var wall_mat := _mat(Color("1d2433"), 0.55, 0.55)
+	var stripe_mat := _mat(Color("88c8ff"), 0.3, 0.1, Color("3898cc"), 0.7)
+
+	# Fahrbahn-Segmente, Kurven-Verbindungen, Banden & Holo-Checkpoints
+	for i in waypoints.size():
+		var a := waypoints[i]
+		var b := waypoints[(i + 1) % waypoints.size()]
+		var diff := b - a
+		var length := diff.length()
+		var dir := diff / maxf(0.001, length)
+		var side := Vector2(-dir.y, dir.x)
+		var mid := (a + b) * 0.5
+		var yaw := atan2(-dir.x, -dir.y)
+
+		# Asphalt-Segment
+		var seg := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(road_half_w * 2.0, 0.16, length + road_half_w * 0.4)
+		seg.mesh = bm
+		seg.material_override = road_mat
+		seg.position = Vector3(mid.x, -0.02, mid.y)
+		seg.rotation.y = yaw
+		add_child(seg)
+
+		# Kurvenscheibe an jedem Waypoint für glatte Übergänge
+		var corner := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = road_half_w
+		cm.bottom_radius = road_half_w
+		cm.height = 0.16
+		cm.radial_segments = 20
+		corner.mesh = cm
+		corner.material_override = road_mat
+		corner.position = Vector3(a.x, -0.02, a.y)
+		add_child(corner)
+
+		# Mittellinie (gestrichelt)
+		var dashes := maxi(2, int(length / 10.0))
+		for d in dashes:
+			var t := (float(d) + 0.5) / float(dashes)
+			var dp := a.lerp(b, t)
+			var dash := MeshInstance3D.new()
+			var dm := BoxMesh.new()
+			dm.size = Vector3(0.35, 0.04, 4.0)
+			dash.mesh = dm
+			dash.material_override = stripe_mat
+			dash.position = Vector3(dp.x, 0.07, dp.y)
+			dash.rotation.y = yaw
+			add_child(dash)
+
+		# Leitplanken mit Neon-Streifen links & rechts
+		for sgn: float in [-1.0, 1.0]:
+			var wp: Vector2 = mid + side * (road_half_w + 0.65) * sgn
+			var rail := MeshInstance3D.new()
+			var rm := BoxMesh.new()
+			rm.size = Vector3(0.9, 1.35, length * 0.92)
+			rail.mesh = rm
+			rail.material_override = wall_mat
+			rail.position = Vector3(wp.x, 0.68, wp.y)
+			rail.rotation.y = yaw
+			add_child(rail)
+
+			var glow := MeshInstance3D.new()
+			var gm := BoxMesh.new()
+			gm.size = Vector3(1.02, 0.22, length * 0.90)
+			glow.mesh = gm
+			glow.material_override = curb_a if sgn < 0.0 else curb_b
+			glow.position = Vector3(wp.x, 1.05, wp.y)
+			glow.rotation.y = yaw
+			add_child(glow)
+
+		# Holo-Checkpoint-Bogen an ausgewählten Waypoints (Start/Ziel bei i == 0)
+		if i == 0 or i % 3 == 0:
+			_spawn_checkpoint_arch(a, yaw, i == 0, acc_a if i == 0 else acc_b)
+
+		# Megacity-Hochhäuser & Neon-Schilder entlang der Straße
+		_spawn_city_blocks(mid, side, yaw, i, acc_a, acc_b)
+
+	# Risk/Reward Wartungsschacht-Abkürzung
+	shortcut_pts.clear()
+	for sp: Vector2 in cfg.get("shortcut", []):
+		shortcut_pts.append(sp)
+	if shortcut_pts.size() >= 3:
+		_build_shortcut(shortcut_pts)
+
+	# Neon-Boost-Pads
+	for bp: Dictionary in cfg.get("boost_pads", []):
+		var p := _point_on_seg(int(bp.wp), float(bp.t))
+		var d := _dir_on_seg(int(bp.wp))
+		var drift_only := bool(bp.get("drift_only", false))
+		boost_pads.append({"pos": p, "dir": d, "drift_only": drift_only, "radius": 4.2})
+		_spawn_boost_pad(p, d, drift_only)
+
+	# Dynamische Hindernisse (Sicherheits-Schotts, Transportdrohnen, Stromausfall)
+	if _obstacles_on:
+		for sh: Dictionary in cfg.get("shutters", []):
+			var p := _point_on_seg(int(sh.wp), float(sh.t))
+			var d := _dir_on_seg(int(sh.wp))
+			var side := Vector2(-d.y, d.x)
+			var node := _spawn_shutter(p, d)
+			shutters.append({
+				"pos": p,
+				"dir": d,
+				"side": side,
+				"phase": float(sh.phase),
+				"period": float(sh.period),
+				"closed": false,
+				"node": node,
+			})
+		for dr: Dictionary in cfg.get("drones", []):
+			var p := _point_on_seg(int(dr.wp), float(dr.t))
+			var d := _dir_on_seg(int(dr.wp))
+			var side := Vector2(-d.y, d.x)
+			var node := _spawn_transport_drone(p)
+			drones.append({
+				"center": p,
+				"side": side,
+				"speed": float(dr.speed),
+				"pos": p,
+				"node": node,
+			})
+		var bwp := int(cfg.get("blackout_wp", -1))
+		if bwp >= 0 and bwp < waypoints.size():
+			blackout_center = waypoints[bwp]
+			blackout_radius = 28.0
+			_spawn_blackout_marker(blackout_center, blackout_radius)
+
+	# Quick-Hack-Würfel
+	if _hacks_on:
+		for hwp: int in cfg.get("hack_wps", []):
+			var center := _point_on_seg(hwp, 0.5)
+			var d := _dir_on_seg(hwp)
+			var side := Vector2(-d.y, d.x)
+			for off: float in [-4.5, 0.0, 4.5]:
+				var hp: Vector2 = center + side * off
+				var node := _spawn_hack_cube(hp)
+				hack_cubes.append({"pos": hp, "active": true, "respawn": 0.0, "node": node})
+
+
+func _build_arena() -> void:
+	var acc_a: Color = cfg.accent_a
+	var acc_b: Color = cfg.accent_b
+	var floor_m := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = arena_radius
+	cm.bottom_radius = arena_radius
+	cm.height = 0.2
+	cm.radial_segments = 48
+	floor_m.mesh = cm
+	floor_m.material_override = _mat(Color("161a29"), 0.22, 0.30)
+	floor_m.position.y = -0.02
+	add_child(floor_m)
+
+	# Äußerer Neon-Ringwall
+	var ring_segs := 32
+	var wall_mat := _mat(Color("1d2336"), 0.5, 0.5)
+	var glow_a := _mat(acc_a, 0.2, 0.2, acc_a, 2.8)
+	var glow_b := _mat(acc_b, 0.2, 0.2, acc_b, 2.8)
+	for i in ring_segs:
+		var ang := TAU * float(i) / float(ring_segs)
+		var pos := Vector2(cos(ang), sin(ang)) * (arena_radius + 0.8)
+		var seg_w := TAU * arena_radius / float(ring_segs) + 0.6
+		var w := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(seg_w, 3.2, 1.4)
+		w.mesh = bm
+		w.material_override = wall_mat
+		w.position = Vector3(pos.x, 1.6, pos.y)
+		w.rotation.y = -ang + PI * 0.5
+		add_child(w)
+		var g := MeshInstance3D.new()
+		var gm := BoxMesh.new()
+		gm.size = Vector3(seg_w, 0.32, 1.55)
+		g.mesh = gm
+		g.material_override = glow_a if i % 2 == 0 else glow_b
+		g.position = Vector3(pos.x, 2.5, pos.y)
+		g.rotation.y = -ang + PI * 0.5
+		add_child(g)
+
+	# 4 Neon-Säulen als Deckung & Ramm-Hindernisse
+	pillars.clear()
+	for ang_deg in [45.0, 135.0, 225.0, 315.0]:
+		var ang := deg_to_rad(ang_deg)
+		var p := Vector2(cos(ang), sin(ang)) * 26.0
+		pillars.append({"pos": p, "radius": 3.4})
+		var pm := MeshInstance3D.new()
+		var pcm := CylinderMesh.new()
+		pcm.top_radius = 3.2
+		pcm.bottom_radius = 3.4
+		pcm.height = 8.5
+		pcm.radial_segments = 16
+		pm.mesh = pcm
+		pm.material_override = wall_mat
+		pm.position = Vector3(p.x, 4.25, p.y)
+		add_child(pm)
+		var band := MeshInstance3D.new()
+		var bcm := CylinderMesh.new()
+		bcm.top_radius = 3.55
+		bcm.bottom_radius = 3.55
+		bcm.height = 0.5
+		band.mesh = bcm
+		band.material_override = glow_b
+		band.position = Vector3(p.x, 2.0, p.y)
+		add_child(band)
+
+	# Zentrales Boost-Kreuz
+	for dir: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		var bp := dir * 13.0
+		boost_pads.append({"pos": bp, "dir": dir, "drift_only": false, "radius": 4.4})
+		_spawn_boost_pad(bp, dir, false)
+
+	# 8 Quick-Hack-Würfel rund um die Arena
+	if _hacks_on:
+		for i in 8:
+			var ang := TAU * float(i) / 8.0
+			var hp := Vector2(cos(ang), sin(ang)) * (36.0 if i % 2 == 0 else 18.0)
+			var node := _spawn_hack_cube(hp)
+			hack_cubes.append({"pos": hp, "active": true, "respawn": 0.0, "node": node})
+
+
+func _spawn_checkpoint_arch(pos: Vector2, yaw: float, is_finish: bool, col: Color) -> void:
+	var arch := Node3D.new()
+	arch.position = Vector3(pos.x, 0.0, pos.y)
+	arch.rotation.y = yaw
+	add_child(arch)
+	var mat := _mat(col, 0.15, 0.2, col, 3.2)
+	var dark := _mat(Color("141b2b"), 0.5, 0.6)
+	var span := road_half_w * 2.05
+	for sgn in [-1.0, 1.0]:
+		var post := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.9, 6.2, 0.9)
+		post.mesh = pm
+		post.material_override = dark
+		post.position = Vector3(sgn * span * 0.5, 3.1, 0)
+		arch.add_child(post)
+	var top := MeshInstance3D.new()
+	var tm := BoxMesh.new()
+	tm.size = Vector3(span + 1.0, 0.85, 0.85)
+	top.mesh = tm
+	top.material_override = mat
+	top.position = Vector3(0, 6.0, 0)
+	arch.add_child(top)
+	if is_finish:
+		# Ziellinien-Muster auf Asphalt
+		var line := MeshInstance3D.new()
+		var lm := BoxMesh.new()
+		lm.size = Vector3(road_half_w * 1.95, 0.06, 2.2)
+		line.mesh = lm
+		line.material_override = _mat(Color("f4f8ff"), 0.3, 0.1, Color("00f0ff"), 1.6)
+		line.position = Vector3(0, 0.08, 0)
+		arch.add_child(line)
+
+
+func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, acc_a: Color, acc_b: Color) -> void:
+	var b_mat := _mat(Color("111724"), 0.65, 0.4)
+	var neon_cols := [acc_a, acc_b, Color("ffb833"), Color("33ff99")]
+	for sgn: float in [-1.0, 1.0]:
+		var dist := road_half_w + 11.5 + float((seed_i * 7 + int(sgn > 0.0) * 3) % 6)
+		var pos: Vector2 = mid + side * dist * sgn
+		var h := 14.0 + float((seed_i * 11 + int(sgn > 0.0) * 5) % 18)
+		var w := 11.0 + float((seed_i * 3) % 7)
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(w, h, w)
+		b.mesh = bm
+		b.material_override = b_mat
+		b.position = Vector3(pos.x, h * 0.5, pos.y)
+		b.rotation.y = yaw
+		add_child(b)
+		# Vertikales Neon-Werbeschild
+		var ncol: Color = neon_cols[(seed_i + int(sgn > 0.0)) % neon_cols.size()]
+		var sign_m := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(0.45, h * 0.45, 2.6)
+		sign_m.mesh = sm
+		sign_m.material_override = _mat(ncol, 0.15, 0.1, ncol, 3.0)
+		var inward: Vector2 = pos - side * (w * 0.52) * sgn
+		sign_m.position = Vector3(inward.x, h * 0.52, inward.y)
+		sign_m.rotation.y = yaw
+		add_child(sign_m)
+
+
+func _build_shortcut(pts: Array[Vector2]) -> void:
+	var mat := _mat(Color("241e18"), 0.35, 0.35)
+	var warn := _mat(Color("ffb833"), 0.2, 0.2, Color("ffb833"), 2.4)
+	for i in pts.size() - 1:
+		var a := pts[i]
+		var b := pts[i + 1]
+		var diff := b - a
+		var length := diff.length()
+		var dir := diff / maxf(0.01, length)
+		var mid := (a + b) * 0.5
+		var yaw := atan2(-dir.x, -dir.y)
+		var deck := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(7.2, 0.15, length)
+		deck.mesh = bm
+		deck.material_override = mat
+		deck.position = Vector3(mid.x, -0.01, mid.y)
+		deck.rotation.y = yaw
+		add_child(deck)
+		var stripe := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(0.5, 0.06, length * 0.9)
+		stripe.mesh = sm
+		stripe.material_override = warn
+		stripe.position = Vector3(mid.x, 0.08, mid.y)
+		stripe.rotation.y = yaw
+		add_child(stripe)
+
+
+func _spawn_boost_pad(pos: Vector2, dir: Vector2, drift_only: bool) -> void:
+	var col := Color("ff2a85") if drift_only else Color("00f0ff")
+	var pad := Node3D.new()
+	pad.position = Vector3(pos.x, 0.09, pos.y)
+	pad.rotation.y = atan2(-dir.x, -dir.y)
+	add_child(pad)
+	var mat := _mat(col, 0.1, 0.1, col, 3.6, 0.9)
+	for i in 3:
+		var z := -1.8 + float(i) * 1.8
+		for sgn in [-1.0, 1.0]:
+			var bar := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(2.2, 0.05, 0.45)
+			bar.mesh = bm
+			bar.material_override = mat
+			bar.position = Vector3(sgn * 0.85, 0.0, z)
+			bar.rotation_degrees.y = sgn * 28.0
+			pad.add_child(bar)
+
+
+func _spawn_shutter(pos: Vector2, dir: Vector2) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(pos.x, 0.0, pos.y)
+	root.rotation.y = atan2(-dir.x, -dir.y)
+	add_child(root)
+	var gate := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(road_half_w * 1.15, 2.4, 1.1)
+	gate.mesh = bm
+	gate.material_override = _mat(Color("ff3b30"), 0.25, 0.5, Color("ff3b30"), 2.4)
+	gate.position = Vector3(0, 1.2, 0)
+	root.add_child(gate)
+	return root
+
+
+func _spawn_transport_drone(pos: Vector2) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(pos.x, 1.35, pos.y)
+	add_child(root)
+	var body := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(3.2, 1.2, 2.4)
+	body.mesh = bm
+	body.material_override = _mat(Color("222a3a"), 0.4, 0.6)
+	root.add_child(body)
+	var ring := MeshInstance3D.new()
+	var rm := BoxMesh.new()
+	rm.size = Vector3(3.4, 0.24, 2.6)
+	ring.mesh = rm
+	ring.material_override = _mat(Color("ffb833"), 0.2, 0.2, Color("ffb833"), 3.2)
+	root.add_child(ring)
+	return root
+
+
+func _spawn_blackout_marker(center: Vector2, radius: float) -> void:
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = radius - 0.5
+	tm.outer_radius = radius
+	ring.mesh = tm
+	ring.material_override = _mat(Color("6a1fff"), 0.2, 0.0, Color("6a1fff"), 1.6, 0.32)
+	ring.position = Vector3(center.x, 0.14, center.y)
+	add_child(ring)
+
+
+func _spawn_hack_cube(pos: Vector2) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(pos.x, 1.15, pos.y)
+	add_child(root)
+	var cube := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.45, 1.45, 1.45)
+	cube.mesh = bm
+	cube.material_override = _mat(Color("ffe044"), 0.1, 0.2, Color("00f0ff"), 2.8, 0.85)
+	root.add_child(cube)
+	return root
+
+
+func _point_on_seg(wp: int, t: float) -> Vector2:
+	var i := posmod(wp, waypoints.size())
+	var a := waypoints[i]
+	var b := waypoints[(i + 1) % waypoints.size()]
+	return a.lerp(b, clampf(t, 0.0, 1.0))
+
+
+func _dir_on_seg(wp: int) -> Vector2:
+	var i := posmod(wp, waypoints.size())
+	var a := waypoints[i]
+	var b := waypoints[(i + 1) % waypoints.size()]
+	return (b - a).normalized()
+
+
+func spawn_transform(slot: int, total: int) -> Dictionary:
+	if is_arena:
+		var ang := TAU * float(slot) / float(maxi(1, total))
+		var p := Vector2(cos(ang), sin(ang)) * (arena_radius * 0.65)
+		var inward := (-p).normalized()
+		return {"pos": p, "yaw": atan2(-inward.x, -inward.y)}
+	var a := waypoints[0]
+	var dir := _dir_on_seg(0)
+	var side := Vector2(-dir.y, dir.x)
+	var row := slot / 2
+	var col := -1.0 if slot % 2 == 0 else 1.0
+	var p := a - dir * (6.0 + float(row) * 5.2) + side * (col * 3.8)
+	return {"pos": p, "yaw": atan2(-dir.x, -dir.y)}
+
+
+func step(dt: float, focus_pos: Vector2) -> void:
+	_t += dt
+	# Sicherheits-Schotts zyklisch öffnen/schließen
+	for sh in shutters:
+		var cyc := fmod(_t + float(sh.phase), float(sh.period)) / float(sh.period)
+		var closed := cyc > 0.52
+		sh.closed = closed
+		var target_y := 0.0 if closed else -2.5
+		sh.node.position.y = lerpf(sh.node.position.y, target_y, minf(1.0, dt * 8.0))
+
+	# Kreuzende Transportdrohnen
+	for dr in drones:
+		var offset := sin(_t * float(dr.speed) * 0.14) * (road_half_w - 2.6)
+		var p: Vector2 = dr.center + dr.side * offset
+		dr.pos = p
+		dr.node.position = Vector3(p.x, 1.35 + sin(_t * 4.5) * 0.18, p.y)
+
+	# Quick-Hack-Würfel rotieren & respawnen
+	for hc in hack_cubes:
+		if not hc.active:
+			hc.respawn -= dt
+			if hc.respawn <= 0.0:
+				hc.active = true
+				hc.node.visible = true
+		if hc.active:
+			hc.node.rotation.y += dt * 2.2
+			hc.node.rotation.x += dt * 1.1
+			hc.node.position.y = 1.15 + sin(_t * 3.5 + hc.pos.x) * 0.22
+
+	# Dynamischer Stromausfall-Effekt wenn Fokus-Fahrer in Blackout-Zone ist
+	if sun_light and env_node and env_node.environment:
+		var dim := in_blackout(focus_pos)
+		sun_light.light_energy = lerpf(sun_light.light_energy, 0.10 if dim else 1.15, minf(1.0, dt * 5.0))
+		env_node.environment.ambient_light_energy = lerpf(env_node.environment.ambient_light_energy, 0.12 if dim else 0.95, minf(1.0, dt * 5.0))
+
+
+func in_blackout(pos: Vector2) -> bool:
+	return blackout_radius > 0.0 and pos.distance_to(blackout_center) < blackout_radius
+
+
+func in_shortcut(pos: Vector2) -> bool:
+	if shortcut_pts.size() < 3:
+		return false
+	for i in shortcut_pts.size() - 1:
+		var d: float = float(_dist_to_segment(pos, shortcut_pts[i], shortcut_pts[i + 1]).dist)
+		if d < 3.6:
+			return true
+	return false
+
+
+func project_on_track(pos: Vector2) -> Dictionary:
+	if is_arena:
+		var dist := pos.length()
+		var nrm := -pos.normalized() if dist > 0.01 else Vector2(0, 1)
+		return {
+			"closest": pos,
+			"dist": dist,
+			"wall_gap": maxf(0.0, arena_radius - dist),
+			"normal": nrm,
+			"progress": 0.0,
+			"wp": 0,
+			"dir": Vector2(0, -1),
+		}
+	var best_d := 1e9
+	var best_pt := pos
+	var best_wp := 0
+	var best_t := 0.0
+	var best_dir := Vector2(0, -1)
+	for i in waypoints.size():
+		var a := waypoints[i]
+		var b := waypoints[(i + 1) % waypoints.size()]
+		var res := _dist_to_segment(pos, a, b)
+		if res.dist < best_d:
+			best_d = res.dist
+			best_pt = res.pt
+			best_wp = i
+			best_t = res.t
+			best_dir = (b - a).normalized()
+	var prog := (seg_cum[best_wp] + seg_lengths[best_wp] * best_t) / maxf(0.01, total_length)
+	var wall_gap := maxf(0.0, road_half_w - best_d)
+	var to_center := (best_pt - pos)
+	var normal := to_center.normalized() if to_center.length_squared() > 0.0001 else Vector2.ZERO
+	return {
+		"closest": best_pt,
+		"dist": best_d,
+		"wall_gap": wall_gap,
+		"normal": normal,
+		"progress": prog,
+		"wp": best_wp,
+		"dir": best_dir,
+	}
+
+
+static func _dist_to_segment(p: Vector2, a: Vector2, b: Vector2) -> Dictionary:
+	var ab := b - a
+	var l2 := ab.length_squared()
+	var t := clampf((p - a).dot(ab) / maxf(0.0001, l2), 0.0, 1.0)
+	var pt := a + ab * t
+	return {"pt": pt, "dist": p.distance_to(pt), "t": t}

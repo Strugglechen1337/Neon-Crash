@@ -1,0 +1,167 @@
+class_name Hud
+extends Control
+## Cyberpunk-Renn-HUD: Platzierung, Runde/Elimination/Punkte, Tacho, Plasma-Drift-Balken,
+## Overclock-Leiste, Quick-Hack-Slot, Live-Minimap, Event-Feed & Scoreboard.
+
+var game: Node3D
+var controls: Controls
+var feed: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func push_feed(text: String, col: Color) -> void:
+	feed.append({"text": text, "col": col, "life": 4.2})
+	if feed.size() > 5:
+		feed.pop_front()
+
+
+func _process(dt: float) -> void:
+	if not visible:
+		return
+	for i in range(feed.size() - 1, -1, -1):
+		feed[i].life -= dt
+		if feed[i].life <= 0.0:
+			feed.remove_at(i)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if game == null or not game.active or not is_instance_valid(game.local_racer):
+		return
+	var r: Racer = game.local_racer
+	var f := Ui.font()
+	var sz := size
+
+	# Glitch-Interferenz bei invertierter Lenkung
+	if r.glitch_t > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(1.0, 0.16, 0.52, 0.12))
+		for i in 5:
+			var gy := fmod(Time.get_ticks_msec() * 0.4 + float(i) * 140.0, sz.y)
+			draw_rect(Rect2(0, gy, sz.x, 4.0), Color(0.0, 0.94, 1.0, 0.35))
+
+	# Top-Left: Platzierung + Modus-Info
+	var tl_rect := Rect2(22, 18, 280, 96)
+	draw_style_box(Ui.box_style(Color(0.04, 0.07, 0.12, 0.84), Ui.CYAN, 0, 10, 2), tl_rect)
+	draw_string(f, Vector2(38, 62), "#%d / %d" % [r.race_rank, game.racers.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Ui.CYAN)
+	var mode_line := ""
+	match game.mode:
+		"circuit":
+			mode_line = "RUNDE %d / %d  ·  %.1f s" % [mini(r.lap, game.target_laps), game.target_laps, game.elapsed]
+		"blackout":
+			mode_line = "BLACKOUT IN %d s" % ceili(game.elim_timer)
+		"arena":
+			var left := maxf(0.0, game.time_limit - game.elapsed)
+			mode_line = "%d PKT  ·  %d:%02d" % [r.arena_score, int(left) / 60, int(left) % 60]
+	draw_string(f, Vector2(38, 96), mode_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Ui.AMBER if game.mode == "blackout" and game.elim_timer < 5.0 else Ui.TEXT)
+
+	# Top-Right: Minimap + Ping
+	_draw_minimap(Rect2(sz.x - 196, 18, 174, 152))
+	if Net.online and not Net.is_host():
+		draw_string(f, Vector2(sz.x - 196, 190), "PING %d ms" % Net.ping_ms, HORIZONTAL_ALIGNMENT_RIGHT, 174, 14, Ui.MUTED)
+
+	# Bottom-Left: Quick-Hack-Slot + Schild
+	var bl := Rect2(22, sz.y - 122, 246, 98)
+	var hack_col := Ui.MUTED
+	var hack_title := "KEIN QUICK-HACK"
+	var hack_sub := "Würfel auf der Strecke sammeln"
+	if not r.held_hack.is_empty():
+		var hd: Dictionary = Data.HACKS[r.held_hack]
+		hack_col = hd.color
+		hack_title = str(hd.name)
+		hack_sub = "[E / F / A] Auslösen"
+	draw_style_box(Ui.box_style(Color(0.04, 0.07, 0.12, 0.88), hack_col, 0, 10, 2), bl)
+	draw_string(f, Vector2(38, sz.y - 84), hack_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, hack_col)
+	draw_string(f, Vector2(38, sz.y - 54), hack_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.TEXT)
+	if r.shield_hp > 0:
+		draw_string(f, Vector2(38, sz.y - 32), "◆ FIREWALL-SCHILD AKTIV", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.GREEN)
+
+	# Bottom-Right: Tacho + Plasma-Drift + Overclock
+	var br := Rect2(sz.x - 284, sz.y - 134, 262, 110)
+	var d_col := Ui.CYAN
+	if r.drift_tier > 0:
+		d_col = Data.DRIFT_TIERS[clampi(r.drift_tier - 1, 0, Data.DRIFT_TIERS.size() - 1)].color
+	draw_style_box(Ui.box_style(Color(0.04, 0.07, 0.12, 0.88), d_col, 0, 10, 2), br)
+	var kmh := int(r.speed * 4.6)
+	draw_string(f, Vector2(br.position.x + 16, br.position.y + 42), "%d KM/H" % kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
+	# Plasma-Drift Bar
+	draw_string(f, Vector2(br.position.x + 16, br.position.y + 62), "PLASMA-DRIFT", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, d_col)
+	var d_fill := clampf(r.drift_charge / 2.2, 0.0, 1.0)
+	draw_rect(Rect2(br.position.x + 16, br.position.y + 68, 228, 10), Color("0a1220"))
+	draw_rect(Rect2(br.position.x + 16, br.position.y + 68, 228 * d_fill, 10), d_col)
+	# Overclock Bar
+	draw_string(f, Vector2(br.position.x + 16, br.position.y + 92), "OVERCLOCK (NEAR MISS)", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Ui.AMBER)
+	draw_rect(Rect2(br.position.x + 16, br.position.y + 96, 228, 8), Color("0a1220"))
+	draw_rect(Rect2(br.position.x + 16, br.position.y + 96, 228 * r.overclock, 8), Ui.AMBER)
+
+	# Event-Feed (Mitte oben)
+	var fy := 34.0
+	for ev in feed:
+		var alpha := clampf(float(ev.life), 0.0, 1.0)
+		var c: Color = ev.col
+		draw_string(f, Vector2(sz.x * 0.5 - 240, fy), str(ev.text), HORIZONTAL_ALIGNMENT_CENTER, 480, 18, Color(c.r, c.g, c.b, alpha))
+		fy += 24.0
+
+	# Zentrale Warnhinweise & Countdown
+	if game.countdown > 0.0:
+		var txt := str(ceili(game.countdown))
+		draw_string(f, Vector2(0, sz.y * 0.44), txt, HORIZONTAL_ALIGNMENT_CENTER, sz.x, 86, Ui.CYAN)
+	elif r.eliminated:
+		draw_string(f, Vector2(0, sz.y * 0.40), "AUSGELOGGT – ZUSCHAUERMODUS", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 34, Ui.MAGENTA)
+	elif r.wrong_way:
+		draw_string(f, Vector2(0, sz.y * 0.36), "⚠ FALSCHE RICHTUNG!", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 34, Ui.MAGENTA)
+	elif r.glitch_t > 0.0:
+		draw_string(f, Vector2(0, sz.y * 0.28), "GLITCH! LENKUNG INVERTIERT", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 26, Ui.MAGENTA)
+	elif r.emp_t > 0.0:
+		draw_string(f, Vector2(0, sz.y * 0.28), "EMP-TREFFER! ANTRIEB GESTÖRT", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 26, Ui.CYAN)
+	elif game.track.in_blackout(r.pos):
+		draw_string(f, Vector2(0, sz.y * 0.24), "STROMAUSFALL-SEKTOR", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 20, Ui.AMBER)
+
+	# Scoreboard bei gedrücktem Tab / Select
+	if controls and controls.scoreboard_held:
+		_draw_scoreboard()
+
+
+func _draw_minimap(rect: Rect2) -> void:
+	draw_style_box(Ui.box_style(Color(0.03, 0.05, 0.10, 0.82), Color("1f5d7a"), 0, 8, 2), rect)
+	var track: TrackBuilder = game.track
+	if track == null:
+		return
+	var center := rect.get_center()
+	var scale_f := 0.56 if not track.is_arena else 1.05
+	if track.is_arena:
+		draw_arc(center, track.arena_radius * scale_f, 0.0, TAU, 32, Ui.MAGENTA, 2.0)
+	else:
+		var pts := PackedVector2Array()
+		for p in track.waypoints:
+			pts.append(center + p * scale_f)
+		if pts.size() >= 2:
+			pts.append(pts[0])
+			draw_polyline(pts, Color("2e607a"), 5.0)
+	for r: Racer in game.racers:
+		if r.eliminated:
+			continue
+		var p: Vector2 = center + r.pos * scale_f
+		var col := Ui.CYAN if r == game.local_racer else (Ui.GREEN if not r.is_bot else Ui.MAGENTA)
+		draw_circle(p, 4.5 if r == game.local_racer else 3.2, col)
+
+
+func _draw_scoreboard() -> void:
+	var f := Ui.font()
+	var w := 560.0
+	var h := 70.0 + float(game.racers.size()) * 32.0
+	var rect := Rect2((size.x - w) * 0.5, (size.y - h) * 0.5, w, h)
+	draw_style_box(Ui.box_style(Color(0.03, 0.06, 0.11, 0.94), Ui.CYAN, 0, 12, 2), rect)
+	draw_string(f, Vector2(rect.position.x + 20, rect.position.y + 34), "RANGLISTE · %s" % Data.MODES.get(game.mode, ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Ui.CYAN)
+	var sorted: Array = game.racers.duplicate()
+	sorted.sort_custom(func(a: Racer, b: Racer) -> bool: return a.race_rank < b.race_rank)
+	var y := rect.position.y + 72.0
+	for r: Racer in sorted:
+		var col := Ui.CYAN if r == game.local_racer else (Ui.MUTED if r.eliminated else Ui.TEXT)
+		var right_txt := "%d Pkt" % r.arena_score if game.mode == "arena" else ("AUS" if r.eliminated else "Runde %d" % mini(r.lap, game.target_laps))
+		draw_string(f, Vector2(rect.position.x + 20, y), "#%d  %s  (%s)" % [r.race_rank, r.racer_name, r.stats.name], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col)
+		draw_string(f, Vector2(rect.position.x + w - 160, y), right_txt, HORIZONTAL_ALIGNMENT_RIGHT, 140, 17, col)
+		y += 30.0

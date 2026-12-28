@@ -1,0 +1,311 @@
+class_name Data
+## Stammdaten für Neon-Crash: Fahrzeug-Roster, Quick-Hacks, Strecken, Spielmodi und Cyber-Bots.
+
+const MODES := {
+	"circuit": "City-Circuit",
+	"blackout": "Blackout-Elimination",
+	"arena": "Scrap-Arena",
+}
+
+const MODE_TEXT := {
+	"circuit": "3 Runden durch Megacity-Straßen und Docks – wer zuerst über die Linie fliegt, gewinnt.",
+	"blackout": "Alle 20 Sekunden wird der Letzte ausgeloggt, bis nur noch ein Fahrer übrig ist.",
+	"arena": "Offene Neon-Arena: Rammen und Quick-Hacks bringen Punkte bis das Zeitlimit abläuft.",
+}
+
+const LAPS := [2, 3, 5]
+const ARENA_MINUTES := [2, 3, 5]
+
+const BOT_NAMES := [
+	"N3ON_01",
+	"V-BOT",
+	"KAIRO-9",
+	"SYNTH-X",
+	"HEX-04",
+	"VOLT-77",
+	"ZERO-K",
+	"PROXY-8",
+]
+
+const DRIFT_TIERS := [
+	{"time": 0.55, "color": Color("00f0ff"), "boost": 14.0, "dur": 0.65, "name": "CYAN"},
+	{"time": 1.30, "color": Color("ff8c1a"), "boost": 22.0, "dur": 1.05, "name": "ORANGE"},
+	{"time": 2.15, "color": Color("ff2a85"), "boost": 31.0, "dur": 1.50, "name": "MAGENTA"},
+]
+
+const VEHICLES := [
+	{
+		"id": "kusanagi",
+		"name": "Kusanagi-X",
+		"klass": "Cyber-Motorcycle",
+		"tag": "LIGHT / DRIFT",
+		"desc": "Leicht & wendig, starker Drift, schmale Silhouette – wird aber leicht weggerammt.",
+		"color": Color("e02438"),
+		"accent": Color("00f0ff"),
+		"speed": 45.0,
+		"accel": 34.0,
+		"handling": 3.45,
+		"drift": 1.25,
+		"weight": 0.65,
+		"boost": 1.15,
+		"radius": 1.05,
+		"bars": {"speed": 0.82, "handling": 0.94, "weight": 0.30, "boost": 0.78},
+	},
+	{
+		"id": "hazard",
+		"name": "Hazard-99",
+		"klass": "Cyber Hover-Taxi",
+		"tag": "ALL-ROUND",
+		"desc": "Allrounder mit stabilem Hover-Drift und solidem Raketen-Boost.",
+		"color": Color("f5be18"),
+		"accent": Color("00f0ff"),
+		"speed": 43.5,
+		"accel": 31.0,
+		"handling": 2.95,
+		"drift": 1.08,
+		"weight": 1.12,
+		"boost": 1.18,
+		"radius": 1.45,
+		"bars": {"speed": 0.78, "handling": 0.76, "weight": 0.66, "boost": 0.80},
+	},
+	{
+		"id": "rambot",
+		"name": "Ram-Bot",
+		"klass": "Heavy Industrial Forklift",
+		"tag": "TANK / RAM",
+		"desc": "Schwerer Tank; langsamer im Antritt, schiebt Gegner problemlos an die Bande.",
+		"color": Color("e89c14"),
+		"accent": Color("ffb833"),
+		"speed": 40.5,
+		"accel": 25.0,
+		"handling": 2.45,
+		"drift": 0.92,
+		"weight": 2.15,
+		"boost": 1.05,
+		"radius": 1.65,
+		"bars": {"speed": 0.64, "handling": 0.56, "weight": 1.00, "boost": 0.68},
+	},
+	{
+		"id": "prowler",
+		"name": "Night-Prowler",
+		"klass": "Cyber-Chopper",
+		"tag": "SPEED / AGGRESSIVE",
+		"desc": "Aggressives Cruiser-Bike mit Top-Endgeschwindigkeit und starkem Plasma-Drift.",
+		"color": Color("32394a"),
+		"accent": Color("ff2a85"),
+		"speed": 48.0,
+		"accel": 28.5,
+		"handling": 2.70,
+		"drift": 1.18,
+		"weight": 1.02,
+		"boost": 1.24,
+		"radius": 1.20,
+		"bars": {"speed": 0.98, "handling": 0.68, "weight": 0.58, "boost": 0.88},
+	},
+	{
+		"id": "express",
+		"name": "Express-44",
+		"klass": "Rocket Delivery Trike",
+		"tag": "ACCEL / AGILE",
+		"desc": "Brutale Beschleunigung und Agilität, aber empfindlich bei Seitenkollisionen.",
+		"color": Color("1cb09a"),
+		"accent": Color("ff8c1a"),
+		"speed": 43.0,
+		"accel": 40.5,
+		"handling": 3.30,
+		"drift": 1.12,
+		"weight": 0.75,
+		"boost": 1.26,
+		"radius": 1.25,
+		"bars": {"speed": 0.76, "handling": 0.88, "weight": 0.38, "boost": 0.92},
+	},
+	{
+		"id": "rebel",
+		"name": "Neon-Rebel",
+		"klass": "Cyber-Buggy / Kart",
+		"tag": "DRIFT / BOOST",
+		"desc": "Mikro-Racer mit Fokus auf Drift-Kontrolle, Boost-Ketten und engstes Kurven-Handling.",
+		"color": Color("2a223b"),
+		"accent": Color("ff2a85"),
+		"speed": 44.0,
+		"accel": 35.5,
+		"handling": 3.60,
+		"drift": 1.38,
+		"weight": 0.82,
+		"boost": 1.32,
+		"radius": 1.18,
+		"bars": {"speed": 0.80, "handling": 0.98, "weight": 0.44, "boost": 0.98},
+	},
+]
+
+const HACKS := {
+	"emp": {
+		"id": "emp",
+		"name": "EMP-IMPULS",
+		"short": "EMP",
+		"color": Color("00f0ff"),
+		"desc": "Schockwelle im Umkreis – Gegner stottern und verlieren Antrieb.",
+	},
+	"glitch": {
+		"id": "glitch",
+		"name": "GLITCH-SPUR",
+		"short": "GLITCH",
+		"color": Color("ff2a85"),
+		"desc": "Digitale Falle auf dem Asphalt – invertiert die Lenkung für 2 s.",
+	},
+	"drone": {
+		"id": "drone",
+		"name": "ZIEL-DROHNE",
+		"short": "DROHNE",
+		"color": Color("ffb833"),
+		"desc": "Verfolgt den Vordermann und wirft ihn mit einem Schubser aus der Kurve.",
+	},
+	"firewall": {
+		"id": "firewall",
+		"name": "FIREWALL-SCHILD",
+		"short": "SHIELD",
+		"color": Color("33ff99"),
+		"desc": "Blockiert 1 Angriff/Bandenprall und schützt in Wartungsschächten.",
+	},
+	"jammer": {
+		"id": "jammer",
+		"name": "SIGNAL-JAMMER",
+		"short": "JAMMER",
+		"color": Color("c44dff"),
+		"desc": "Comeback-Hack: Löst einen kurzen Lag-Spike bei den Führenden aus.",
+	},
+}
+
+const HACK_KEYS := ["emp", "glitch", "drone", "firewall", "jammer"]
+
+const TRACKS := [
+	{
+		"id": "neon_markt",
+		"name": "Neon-Markt Sektor 04",
+		"arena": false,
+		"desc": "Verregnete Megacity-Gassen, Holo-Checkpoints, Transportdrohnen & Stromausfall-Sektor.",
+		"road_w": 22.0,
+		"sky_top": Color("060914"),
+		"sky_horizon": Color("151329"),
+		"accent_a": Color("00f0ff"),
+		"accent_b": Color("ff2a85"),
+		"waypoints": [
+			Vector2(0, 72),
+			Vector2(62, 72),
+			Vector2(96, 42),
+			Vector2(94, -18),
+			Vector2(54, -58),
+			Vector2(14, -36),
+			Vector2(-24, -68),
+			Vector2(-86, -54),
+			Vector2(-98, 8),
+			Vector2(-68, 66),
+		],
+		"shortcut": [Vector2(54, -58), Vector2(14, -4), Vector2(-24, -68)],
+		"boost_pads": [
+			{"wp": 0, "t": 0.45, "drift_only": false},
+			{"wp": 2, "t": 0.5, "drift_only": true},
+			{"wp": 5, "t": 0.5, "drift_only": true},
+			{"wp": 8, "t": 0.45, "drift_only": false},
+		],
+		"shutters": [
+			{"wp": 3, "t": 0.5, "phase": 0.0, "period": 7.5},
+			{"wp": 7, "t": 0.45, "phase": 3.5, "period": 8.0},
+		],
+		"drones": [
+			{"wp": 1, "t": 0.5, "speed": 11.0},
+			{"wp": 6, "t": 0.5, "speed": 13.5},
+		],
+		"blackout_wp": 7,
+		"hack_wps": [1, 4, 6, 9],
+	},
+	{
+		"id": "industrie_docks",
+		"name": "Industrie-Docks 99",
+		"arena": false,
+		"desc": "Hochgeschwindigkeits-Hafenpiste mit Werkshallen, Sicherheits-Schotts & Drift-Boost-Ketten.",
+		"road_w": 24.0,
+		"sky_top": Color("070c12"),
+		"sky_horizon": Color("1c1512"),
+		"accent_a": Color("ffb833"),
+		"accent_b": Color("00f0ff"),
+		"waypoints": [
+			Vector2(0, 82),
+			Vector2(82, 82),
+			Vector2(118, 34),
+			Vector2(114, -44),
+			Vector2(58, -86),
+			Vector2(-12, -82),
+			Vector2(-48, -32),
+			Vector2(-108, -42),
+			Vector2(-118, 34),
+			Vector2(-74, 82),
+		],
+		"shortcut": [Vector2(58, -86), Vector2(22, -32), Vector2(-12, -82)],
+		"boost_pads": [
+			{"wp": 0, "t": 0.4, "drift_only": false},
+			{"wp": 1, "t": 0.55, "drift_only": true},
+			{"wp": 4, "t": 0.5, "drift_only": false},
+			{"wp": 6, "t": 0.5, "drift_only": true},
+			{"wp": 9, "t": 0.5, "drift_only": false},
+		],
+		"shutters": [
+			{"wp": 2, "t": 0.5, "phase": 1.0, "period": 6.5},
+			{"wp": 5, "t": 0.5, "phase": 4.0, "period": 7.0},
+			{"wp": 8, "t": 0.5, "phase": 2.2, "period": 6.8},
+		],
+		"drones": [
+			{"wp": 3, "t": 0.5, "speed": 14.0},
+			{"wp": 7, "t": 0.5, "speed": 12.5},
+		],
+		"blackout_wp": 3,
+		"hack_wps": [1, 3, 5, 8],
+	},
+	{
+		"id": "scrap_arena",
+		"name": "Scrap-Arena Null",
+		"arena": true,
+		"desc": "Offener Neon-Schrottplatz für Ramm-Chaos, Boost-Kreuz und Quick-Hack-Duelle.",
+		"road_w": 96.0,
+		"arena_radius": 56.0,
+		"sky_top": Color("090612"),
+		"sky_horizon": Color("240b24"),
+		"accent_a": Color("ff2a85"),
+		"accent_b": Color("00f0ff"),
+		"waypoints": [
+			Vector2(0, 34),
+			Vector2(34, 0),
+			Vector2(0, -34),
+			Vector2(-34, 0),
+		],
+		"shortcut": [],
+		"boost_pads": [],
+		"shutters": [],
+		"drones": [],
+		"blackout_wp": -1,
+		"hack_wps": [],
+	},
+]
+
+
+static func vehicle(idx: int) -> Dictionary:
+	return VEHICLES[clampi(idx, 0, VEHICLES.size() - 1)]
+
+
+static func track(idx: int) -> Dictionary:
+	return TRACKS[clampi(idx, 0, TRACKS.size() - 1)]
+
+
+static func race_tracks() -> Array[int]:
+	var out: Array[int] = []
+	for i in TRACKS.size():
+		if not bool(TRACKS[i].get("arena", false)):
+			out.append(i)
+	return out
+
+
+static func arena_track() -> int:
+	for i in TRACKS.size():
+		if bool(TRACKS[i].get("arena", false)):
+			return i
+	return TRACKS.size() - 1
