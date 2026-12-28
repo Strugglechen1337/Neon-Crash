@@ -23,23 +23,42 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
-	_samples["tick"] = _tone(740.0, 740.0, 0.035, 0.25, "sine")
-	_samples["click"] = _tone(520.0, 920.0, 0.065, 0.32, "tri")
-	_samples["beep"] = _tone(440.0, 440.0, 0.14, 0.42, "square")
-	_samples["go"] = _tone(660.0, 990.0, 0.32, 0.48, "saw")
-	_samples["boost"] = _tone(160.0, 560.0, 0.36, 0.45, "saw")
-	_samples["hack"] = _tone(980.0, 260.0, 0.28, 0.45, "square")
-	_samples["shield"] = _tone(420.0, 840.0, 0.24, 0.38, "sine")
-	_samples["crash"] = _noise(0.24, 0.55)
+	_samples["tick"] = _load_or("tick", _tone(740.0, 740.0, 0.035, 0.25, "sine"))
+	_samples["click"] = _load_or("click", _tone(520.0, 920.0, 0.065, 0.32, "tri"))
+	_samples["beep"] = _load_or("beep", _tone(440.0, 440.0, 0.14, 0.42, "square"))
+	_samples["go"] = _load_or("go", _tone(660.0, 990.0, 0.32, 0.48, "saw"))
+	_samples["boost"] = _load_or("boost", _tone(160.0, 560.0, 0.36, 0.45, "saw"))
+	_samples["hack"] = _load_or("hack", _tone(980.0, 260.0, 0.28, 0.45, "square"))
+	_samples["shield"] = _load_or("shield", _tone(420.0, 840.0, 0.24, 0.38, "sine"))
+	_samples["crash"] = _load_or("crash", _noise(0.24, 0.55))
+
+
+func _load_or(id: String, fallback: AudioStream) -> AudioStream:
+	for ext in [".wav", ".ogg"]:
+		var p := "res://assets/sfx/%s%s" % [id, ext]
+		if ResourceLoader.exists(p):
+			var st: AudioStream = load(p)
+			if st:
+				return st
+	return fallback
 
 	_music_player = AudioStreamPlayer.new()
-	_music_player.stream = _synth_loop(false)
 	add_child(_music_player)
 
 	_engine_player = AudioStreamPlayer.new()
 	_engine_player.stream = _engine_loop()
 	_engine_player.volume_db = -80.0
 	add_child(_engine_player)
+
+
+func _music_stream(is_race: bool) -> AudioStream:
+	var paths := ["res://assets/music/match1.ogg", "res://assets/music/match2.ogg", "res://assets/music/match3.ogg"] if is_race else ["res://assets/music/menue.ogg"]
+	var valid := paths.filter(func(p: String) -> bool: return ResourceLoader.exists(p))
+	if not valid.is_empty():
+		var st: AudioStream = load(valid.pick_random())
+		if st:
+			return st
+	return _synth_loop(is_race)
 
 
 func ui(kind: String, db := -8.0) -> void:
@@ -65,9 +84,9 @@ func start_music() -> void:
 	if music <= 0.01:
 		_music_player.stop()
 		return
-	_music_player.volume_db = -14.0 + linear_to_db(music)
+	_music_player.volume_db = -10.0 + linear_to_db(music)
 	if not _music_player.playing:
-		_music_player.stream = _synth_loop(false)
+		_music_player.stream = _music_stream(false)
 		_music_player.play()
 
 
@@ -75,8 +94,8 @@ func start_race_music() -> void:
 	if _headless or _music_player == null:
 		return
 	if music > 0.01:
-		_music_player.stream = _synth_loop(true)
-		_music_player.volume_db = -12.0 + linear_to_db(music)
+		_music_player.stream = _music_stream(true)
+		_music_player.volume_db = -9.0 + linear_to_db(music)
 		_music_player.play()
 	else:
 		_music_player.stop()

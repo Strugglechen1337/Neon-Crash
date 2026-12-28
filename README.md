@@ -3,16 +3,40 @@
 <h1 align="center">NEON-CRASH</h1>
 
 <p align="center">
-<b>Cyberpunk LAN-Fun-Racer für Windows, Linux und Android (auch AYN Thor).</b><br>
-Bis zu 8 Fahrer, 6 Fahrzeuge, 5 Quick-Hacks, 3 Spielmodi. Allein gegen Cyber-Bots oder zusammen im WLAN und übers Internet.
+<b>Cyberpunk LAN- &amp; Online-Fun-Racer für Windows, Linux und Android (auch AYN Thor).</b><br>
+Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein gegen Cyber-Bots oder gemeinsam im WLAN und übers Internet – ohne Cloud-Zwang.
 </p>
 
 <p align="center">
 <a href="https://github.com/Strugglechen1337/Neon-Crash/releases/latest"><img src="https://img.shields.io/github/v/release/Strugglechen1337/Neon-Crash?style=for-the-badge&label=Version&color=00f0ff&labelColor=090e17" alt="Neueste Version"></a>
 <a href="https://github.com/Strugglechen1337/Neon-Crash/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Strugglechen1337/Neon-Crash/ci.yml?branch=main&style=for-the-badge&label=Tests&labelColor=090e17" alt="CI Status"></a>
 <img src="https://img.shields.io/badge/Windows%20%2B%20Linux%20%2B%20Android-gemeinsam%20spielen-ff2a85?style=for-the-badge&labelColor=090e17" alt="Crossplay">
-<img src="https://img.shields.io/badge/Godot-4.7.2-ffb833?style=for-the-badge&labelColor=090e17" alt="Godot 4.7.2">
+<img src="https://img.shields.io/badge/Godot-4.7.2-ffb833?style=for-the-badge&logo=godotengine&logoColor=white&labelColor=090e17" alt="Godot 4.7.2">
 </p>
+
+<p align="center">
+<a href="https://github.com/Strugglechen1337/Neon-Crash/releases/latest"><b>⬇ Herunterladen (Windows · Linux · Android)</b></a> ·
+<a href="#fahrzeug-roster">Fahrzeuge</a> ·
+<a href="#zusammen-spielen">Zusammen spielen</a> ·
+<a href="#steuerung">Steuerung</a> ·
+<a href="docs/ASSET_WUNSCHLISTE.md">Asset-Wunschliste</a> ·
+<a href="CHANGELOG.md">Was ist neu?</a>
+</p>
+
+---
+
+## Was dich erwartet
+
+- **6 unverwechselbare Fahrzeuge:** Vom messerscharfen Cyber-Superbike bis zum schweren Industrie-Gabelstapler – jedes mit eigener Masse, Drift-Charakteristik und 3D-Modell.
+- **3-Stufen Plasma-Drift:** Driften lädt den Kondensator über **Cyan → Orange → Magenta** auf und zündet beim Loslassen den Nachbrenner samt Neon-Reifenspuren.
+- **Overclock-Leiste (Near Miss):** Knappes Vorbeirasen an Banden oder Gegnern füllt automatisch den Mini-Boost.
+- **5 Quick-Hacks:** *EMP-Impuls*, *Glitch-Spur* (invertierte Lenkung), *Ziel-Drohne*, *Firewall-Schild* und *Signal-Jammer* als Comeback-Item.
+- **Lebendige Megacity-Strecken:** Regenfeuchter PBR-Asphalt, Neon-Boost-Pads (Standard & Drift-Winkel), schließende Sicherheits-Schotts, kreuzende Transportdrohnen, Stromausfall-Zonen und Risk/Reward-Wartungsschächte.
+- **3 Modi für den LAN-Abend:** *City-Circuit*, *Blackout-Elimination* (alle 20 s fliegt der Letzte raus) und *Scrap-Arena* (Ramm- & Hack-Deathmatch).
+- **Zero-Config LAN & Serverloses Internet:** Lobbys erscheinen automatisch im WLAN; übers Internet reicht ein 15-stelliger Einladungscode per UPnP.
+- **Aktuell mit einem Klick:** Der eingebaute Auto-Updater erkennt neue GitHub-Releases, lädt sie per SHA-256 geprüft herunter und installiert sie automatisch.
+
+---
 
 ## Fahrzeug-Roster
 
@@ -20,56 +44,86 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, 5 Quick-Hacks, 3 Spielmodi. Allein gegen Cyber-Bot
 
 | Fahrzeug | Klasse | Charakteristik |
 |---|---|---|
-| **Kusanagi-X** | Cyber-Motorcycle | Leicht & wendig, starker Drift, schmale Silhouette, wird leicht weggerammt |
-| **Hazard-99** | Cyber Hover-Taxi | Allrounder mit stabilem Drift-Verhalten und solidem Raketen-Boost |
-| **Ram-Bot** | Heavy Industrial Forklift | Schwerer Tank; schiebt Gegner problemlos an die Bande |
-| **Night-Prowler** | Cyber-Chopper | Aggressives Cruiser-Bike mit hoher Endgeschwindigkeit und Plasma-Drift |
-| **Express-44** | Rocket Delivery Trike | Sehr hohe Beschleunigung und Agilität, leicht bei Seitenkollisionen |
+| **Kusanagi-X** | Cyber-Motorcycle | Leicht & wendig, starker Drift, schmale Silhouette (passt durch Lücken), wird leicht weggerammt |
+| **Hazard-99** | Cyber Hover-Taxi | Allrounder mit stabilem Hover-Drift und solidem Raketen-Boost |
+| **Ram-Bot** | Heavy Industrial Forklift | Schwerer Tank; langsam in der Beschleunigung, schiebt Gegner problemlos an die Bande |
+| **Night-Prowler** | Cyber-Chopper | Aggressives Cruiser-Bike mit Top-Endgeschwindigkeit und Plasma-Drift-System |
+| **Express-44** | Rocket Delivery Trike | Sehr hohe Beschleunigung und Agilität, aber weniger stabil bei Seitenkollisionen |
 | **Neon-Rebel** | Cyber-Buggy / Kart | Mikro-Racer mit Fokus auf Drift-Kontrolle, Boost-Ketten und enges Kurven-Handling |
 
-## Core-Gameplay & Quick-Hacks
+---
 
-- **Plasma-Drift:** Driften lädt den Kondensator in 3 Stufen auf (**Cyan → Orange → Magenta**) und zündet beim Loslassen den Nachbrenner.
-- **Overclock-Leiste:** Knappes Vorbeirasen an Banden oder Gegnern (*Near Miss*) lädt automatisch einen Mini-Boost.
-- **Dynamische Strecken:** Neon-Boost-Pads (Standard & Drift-Winkel), schließende Sicherheits-Schotts, kreuzende Transportdrohnen, Stromausfall-Zonen und Risk/Reward-Wartungsschächte.
-- **5 Quick-Hacks:**
-  - **EMP-Impuls:** Lässt Gegner im Umkreis kurz stottern.
-  - **Glitch-Spur:** Digitale Artefakte auf dem Asphalt invertieren die Lenkung für 2 Sekunden.
-  - **Ziel-Drohne:** Verfolgt den Vordermann und wirft ihn mit einem Schubser aus der Kurve.
-  - **Firewall-Schild:** Blockiert 1 Angriff oder Banden-Abprall und schützt in Wartungsschächten.
-  - **Signal-Jammer:** Comeback-Hack mit kurzem Tempo-Lag bei den Führenden.
+## Spielmodi & Quick-Hacks
 
-## Spielmodi
-
-| Modus | Ziel |
+| Modus | Regelwerk |
 |---|---|
-| **City-Circuit** | 3 Runden über Megacity-Straßen und Industrie-Docks mit Checkpoint-Wertung |
-| **Blackout-Elimination** | Alle 20 Sekunden wird der Letzte ausgeloggt, bis nur noch ein Fahrer übrig ist |
-| **Scrap-Arena** | Offene Neon-Arena – Rammen und Quick-Hacks geben Punkte bis zum Zeitlimit |
+| **City-Circuit** | Klassische Rundenrennen mit Holo-Checkpoints durch *Neon-Markt Sektor 04* und *Industrie-Docks 99* |
+| **Blackout-Elimination** | Alle 20 Sekunden wird der letztplatzierte Fahrer ausgeloggt, bis nur noch ein Sieger fährt |
+| **Scrap-Arena** | Offene Neon-Arena (*Scrap-Arena Null*): Rammen und Quick-Hack-Treffer bringen Punkte bis zum Zeitlimit |
 
-## Zusammen spielen (LAN & Internet)
+| Quick-Hack | Effekt |
+|---|---|
+| **EMP-Impuls** | Schockwelle im Umkreis – Gegner verlieren kurz den Antrieb (Stottern) |
+| **Glitch-Spur** | Digitale Falle auf dem Asphalt – wer durchfährt, lenkt 2 Sekunden invertiert |
+| **Ziel-Drohne** | Verfolgt den Vordermann und wirft ihn mit einem Schubser aus der Kurve |
+| **Firewall-Schild** | Blockiert 1 Angriff oder Bandenprall und schützt in Wartungsschächten |
+| **Signal-Jammer** | Comeback-Hack: kurzer Tempo-Lag bei allen Führenden |
 
-- **Im WLAN (Zero-Config):** Einer wählt **Netzwerkspiel → Lobby eröffnen**. Bei allen anderen erscheint die Lobby automatisch unter **Gefundene Spiele im LAN**.
-- **Übers Internet (ohne Server):** Der Gastgeber klickt in der Lobby auf **Internet öffnen** und teilt den 15-stelligen Einladungscode (UPnP-Portfreigabe).
-- **Host-Migration & Bots:** Fällt im WLAN der Gastgeber aus, übernimmt ein Mitspieler automatisch. Leere Plätze füllen Cyber-Bots (`N3ON_01`, `V-BOT`, …) auf bis zu 8 Fahrer auf.
-- **Auto-Updater:** Neue GitHub-Releases werden beim Start automatisch erkannt, stückweise geladen, per SHA-256 geprüft und auf Wunsch direkt installiert.
+---
+
+## Installieren
+
+**Windows:** `NeonCrash-windows-x86_64.zip` aus dem [neuesten Release](https://github.com/Strugglechen1337/Neon-Crash/releases/latest) laden, vollständig entpacken und `NeonCrash.exe` starten. Bei der Firewall-Abfrage private Netze erlauben, damit LAN-Lobbys gefunden werden.
+
+**Linux:** `NeonCrash-linux-x86_64.zip` entpacken und `NeonCrash.x86_64` starten (64-Bit mit Vulkan).
+
+**Android & AYN Thor:** `NeonCrash-android.apk` laden, öffnen und Installation erlauben (64-Bit mit Vulkan). Bei Nutzung von Sticks/Tasten blenden sich die Touch-Knöpfe automatisch aus.
+
+**Auto-Updater:** Neue Versionen meldet das Spiel im Hauptmenü automatisch, lädt sie stückweise herunter, prüft SHA-256 und startet selbstständig neu. Alle Einstellungen bleiben erhalten.
+
+---
+
+## Zusammen spielen
+
+**Im WLAN (Zero-Config):** Einer öffnet **Netzwerkspiel → Lobby eröffnen**. Bei allen anderen erscheint die Lobby automatisch unter **Gefundene Spiele im LAN**.
+
+**Übers Internet (ohne Server):** Der Gastgeber klickt in der Lobby auf **Internet öffnen** und verschickt den 15-stelligen Einladungscode (UPnP-Portfreigabe am Router). Die anderen geben den Code unter **Netzwerkspiel** ein.
+
+**Host-Migration & Cyber-Bots:** Fällt im WLAN der Gastgeber aus, übernimmt automatisch ein Mitspieler die Lobby. Leere Plätze füllen Cyber-Bots (`N3ON_01`, `V-BOT`, …) auf bis zu 8 Fahrer auf.
+
+---
 
 ## Steuerung
 
 | Aktion | Tastatur | Controller / AYN Thor | Touch |
 |---|---|---|---|
 | Lenken | `A / D` oder `◀ / ▶` | Linker Stick / Steuerkreuz | Links ziehen |
-| Gas / Bremse | `W / S` oder `▲ / ▼` | `RT` / `LT` | Automatisch / Bremse |
-| Plasma-Drift | `Umschalt` (`Shift`) oder `Leertaste` | `B` oder `LB` | DRIFT |
-| Quick-Hack nutzen | `E`, `F` oder `Enter` | `A`, `X` oder `RB` | HACK |
-| Scoreboard / Chat / Pause | `Tab` / `T` / `Esc` | `Select` / D-Pad runter / `Start` | Tippen |
+| Gas / Bremse | `W / S` oder `▲ / ▼` | `RT` / `LT` | Auto-Gas / `BREMS` |
+| Plasma-Drift | `Umschalt` (`Shift`) oder `Leertaste` | `B` oder `LB` | `DRIFT` |
+| Quick-Hack nutzen | `E`, `F` oder `Enter` | `A`, `X`, `Y` oder `RB` | `HACK` |
+| Rangliste / Chat | `Tab` / `T` | `Select` / D-Pad runter | – |
+| Pause / Vollbild | `Esc` / `F11` | `Start` | Tippen |
+| Fahrzeug im Menü wechseln | Maus / `◀ ▶` | `LB` / `RB` | Tippen |
 
-## Selbst bauen und testen
+---
 
-Gebaut mit **Godot 4.7.2**:
+<details>
+<summary><b>Selbst bauen, testen &amp; Assets tauschen</b></summary>
+
+<br>
+
+Gebaut mit **Godot 4.7.2** und **Blender 5.2.3**. Eigene 3D-Modelle, Texturen und Sounds lassen sich direkt austauschen – siehe [docs/ASSET_WUNSCHLISTE.md](docs/ASSET_WUNSCHLISTE.md).
 
 ```bash
-godot --headless --editor --path . --quit
+python tools/make_assets.py                                  # Icons & Boot-Splash erzeugen
+blender -b --factory-startup -P tools/blender/build_vehicles.py # Alle 6 Fahrzeug-GLBs bauen
+godot --headless --editor --path . --quit                    # Ressourcen importieren
 for t in tests/test_*.gd; do godot --headless --path . --script "res://$t" || exit 1; done
-tools/build.sh 0.1.0
+tools/build.sh 0.1.0                                         # Windows-ZIP, Linux-ZIP & Android-APK bauen
 ```
+
+</details>
+
+---
+
+<p align="center">Gebaut mit der <a href="https://godotengine.org">Godot Engine</a>. Lizenzen &amp; Quellen: <a href="QUELLEN.md">QUELLEN.md</a></p>

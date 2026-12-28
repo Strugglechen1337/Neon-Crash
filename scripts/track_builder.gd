@@ -77,28 +77,75 @@ static func _mat(col: Color, rough := 0.45, metal := 0.3, emit := Color.BLACK, e
 	return m
 
 
+static func pbr_mat(prefix: String, tint := Color.WHITE, uv_scale := Vector3(0.18, 0.18, 0.18), wet := false) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = tint
+	m.uv1_triplanar = true
+	m.uv1_scale = uv_scale
+	var alb := "res://assets/textures/%s_albedo.jpg" % prefix
+	var arm := "res://assets/textures/%s_arm.jpg" % prefix
+	var nrm := "res://assets/textures/%s_normal.jpg" % prefix
+	if ResourceLoader.exists(alb):
+		m.albedo_texture = load(alb)
+	if ResourceLoader.exists(arm):
+		var arm_tx: Texture2D = load(arm)
+		m.ao_enabled = true
+		m.ao_texture = arm_tx
+		m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		m.roughness_texture = arm_tx
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		m.metallic_texture = arm_tx
+		m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	if ResourceLoader.exists(nrm):
+		m.normal_enabled = true
+		m.normal_texture = load(nrm)
+		m.normal_scale = 0.85
+	if wet:
+		m.roughness = 0.24
+		m.metallic = 0.28
+		m.clearcoat_enabled = true
+		m.clearcoat = 0.65
+		m.clearcoat_roughness = 0.14
+	return m
+
+
+static func load_prop(prop_name: String) -> Node3D:
+	var path := "res://assets/models/props/%s.glb" % prop_name
+	if ResourceLoader.exists(path):
+		var sc: PackedScene = load(path)
+		if sc:
+			return sc.instantiate()
+	return Node3D.new()
+
+
 func _build_environment() -> void:
 	env_node = WorldEnvironment.new()
 	var env := Environment.new()
 	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = cfg.get("sky_top", Color("060914"))
-	sm.sky_horizon_color = cfg.get("sky_horizon", Color("151329"))
-	sm.ground_bottom_color = Color("04060b")
-	sm.ground_horizon_color = Color("0a0f1c")
-	sky.sky_material = sm
+	if ResourceLoader.exists("res://assets/textures/night_sky.hdr"):
+		var pm_sky := PanoramaSkyMaterial.new()
+		pm_sky.panorama = load("res://assets/textures/night_sky.hdr")
+		pm_sky.energy_multiplier = 0.55
+		sky.sky_material = pm_sky
+	else:
+		var sm := ProceduralSkyMaterial.new()
+		sm.sky_top_color = cfg.get("sky_top", Color("060914"))
+		sm.sky_horizon_color = cfg.get("sky_horizon", Color("151329"))
+		sm.ground_bottom_color = Color("04060b")
+		sm.ground_horizon_color = Color("0a0f1c")
+		sky.sky_material = sm
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("22304d")
 	env.ambient_light_energy = 0.95
 	env.glow_enabled = true
-	env.glow_intensity = 0.85
-	env.glow_bloom = 0.25
-	env.glow_hdr_threshold = 0.9
+	env.glow_intensity = 0.90
+	env.glow_bloom = 0.28
+	env.glow_hdr_threshold = 0.85
 	env.fog_enabled = true
 	env.fog_light_color = Color("0c1324")
-	env.fog_density = 0.0028
+	env.fog_density = 0.0024
 	env_node.environment = env
 	add_child(env_node)
 
@@ -109,23 +156,23 @@ func _build_environment() -> void:
 	sun_light.shadow_enabled = not OS.has_feature("mobile")
 	add_child(sun_light)
 
-	# Dunkler, regenfeuchter Megacity-Untergrund
+	# Dunkler, regenfeuchter Megacity-Untergrund (PBR)
 	var floor_m := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(460, 460)
 	floor_m.mesh = pm
 	floor_m.position.y = -0.06
-	floor_m.material_override = _mat(Color("090d16"), 0.28, 0.35)
+	floor_m.material_override = pbr_mat("concrete_floor", Color("2c3444"), Vector3(0.08, 0.08, 0.08), true)
 	add_child(floor_m)
 
 
 func _build_circuit() -> void:
 	var acc_a: Color = cfg.accent_a
 	var acc_b: Color = cfg.accent_b
-	var road_mat := _mat(Color("161c28"), 0.20, 0.28)
+	var road_mat := pbr_mat("asphalt", Color("505868"), Vector3(0.14, 0.14, 0.14), true)
 	var curb_a := _mat(acc_a, 0.2, 0.3, acc_a, 2.4)
 	var curb_b := _mat(acc_b, 0.2, 0.3, acc_b, 2.4)
-	var wall_mat := _mat(Color("1d2433"), 0.55, 0.55)
+	var wall_mat := pbr_mat("concrete_wall", Color("586478"), Vector3(0.24, 0.24, 0.24), false)
 	var stripe_mat := _mat(Color("88c8ff"), 0.3, 0.1, Color("3898cc"), 0.7)
 
 	# Fahrbahn-Segmente, Kurven-Verbindungen, Banden & Holo-Checkpoints
@@ -274,13 +321,13 @@ func _build_arena() -> void:
 	cm.height = 0.2
 	cm.radial_segments = 48
 	floor_m.mesh = cm
-	floor_m.material_override = _mat(Color("161a29"), 0.22, 0.30)
+	floor_m.material_override = pbr_mat("asphalt", Color("484e62"), Vector3(0.12, 0.12, 0.12), true)
 	floor_m.position.y = -0.02
 	add_child(floor_m)
 
 	# Äußerer Neon-Ringwall
 	var ring_segs := 32
-	var wall_mat := _mat(Color("1d2336"), 0.5, 0.5)
+	var wall_mat := pbr_mat("metal_plate", Color("556278"), Vector3(0.22, 0.22, 0.22), false)
 	var glow_a := _mat(acc_a, 0.2, 0.2, acc_a, 2.8)
 	var glow_b := _mat(acc_b, 0.2, 0.2, acc_b, 2.8)
 	for i in ring_segs:
@@ -380,7 +427,7 @@ func _spawn_checkpoint_arch(pos: Vector2, yaw: float, is_finish: bool, col: Colo
 
 
 func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, acc_a: Color, acc_b: Color) -> void:
-	var b_mat := _mat(Color("111724"), 0.65, 0.4)
+	var b_mat := pbr_mat("concrete_wall" if seed_i % 2 == 0 else "corrugated", Color("3c4558"), Vector3(0.16, 0.16, 0.16), false)
 	var neon_cols := [acc_a, acc_b, Color("ffb833"), Color("33ff99")]
 	for sgn: float in [-1.0, 1.0]:
 		var dist := road_half_w + 11.5 + float((seed_i * 7 + int(sgn > 0.0) * 3) % 6)
@@ -395,17 +442,35 @@ func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, ac
 		b.position = Vector3(pos.x, h * 0.5, pos.y)
 		b.rotation.y = yaw
 		add_child(b)
-		# Vertikales Neon-Werbeschild
-		var ncol: Color = neon_cols[(seed_i + int(sgn > 0.0)) % neon_cols.size()]
+		# Leuchtendes Cyberpunk-Billboard an der Fassade
+		var bb_path := "res://assets/textures/billboard_%d.png" % ((seed_i + int(sgn > 0.0)) % 3)
 		var sign_m := MeshInstance3D.new()
 		var sm := BoxMesh.new()
-		sm.size = Vector3(0.45, h * 0.45, 2.6)
+		sm.size = Vector3(0.45, h * 0.36, 4.4)
 		sign_m.mesh = sm
-		sign_m.material_override = _mat(ncol, 0.15, 0.1, ncol, 3.0)
+		if ResourceLoader.exists(bb_path):
+			var bmat := StandardMaterial3D.new()
+			var btx: Texture2D = load(bb_path)
+			bmat.albedo_texture = btx
+			bmat.emission_enabled = true
+			bmat.emission_texture = btx
+			bmat.emission_energy_multiplier = 1.85
+			sign_m.material_override = bmat
+		else:
+			var ncol: Color = neon_cols[(seed_i + int(sgn > 0.0)) % neon_cols.size()]
+			sign_m.material_override = _mat(ncol, 0.15, 0.1, ncol, 3.0)
 		var inward: Vector2 = pos - side * (w * 0.52) * sgn
 		sign_m.position = Vector3(inward.x, h * 0.52, inward.y)
 		sign_m.rotation.y = yaw
 		add_child(sign_m)
+
+		# Echte 3D Street-Props am Straßenrand (Laternen, Barrikaden, Kisten, Fässer, Klimageräte)
+		var prop_pos: Vector2 = mid + side * (road_half_w + 3.4) * sgn
+		var prop_kind: String = ["streetlamp", "barrier", "crate", "barrel", "hvac", "generator"][(seed_i * 2 + int(sgn > 0.0)) % 6]
+		var prop := load_prop(prop_kind)
+		prop.position = Vector3(prop_pos.x, 0.0, prop_pos.y)
+		prop.rotation.y = yaw + (0.0 if sgn > 0.0 else PI)
+		add_child(prop)
 
 
 func _build_shortcut(pts: Array[Vector2]) -> void:

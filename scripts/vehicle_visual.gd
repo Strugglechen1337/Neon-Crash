@@ -1,7 +1,7 @@
 class_name VehicleVisual
 extends Node3D
-## Stilisiertes 3D-Fahrzeugmodell für alle 6 Fahrzeuge aus dem Roster,
-## inklusive Plasma-Drift-Glow, Firewall-Schild, Scheinwerfer und Neon-Reifenspuren.
+## Lädt das 3D-Modell (.glb) aus assets/models/vehicles/<id>.glb (mit automatischem Fallback)
+## und ergänzt Plasma-Drift-Glow, Firewall-Schild, Scheinwerfer und Neon-Reifenspuren.
 
 var vehicle_id := "kusanagi"
 var body_root: Node3D
@@ -13,7 +13,6 @@ var underglow: MeshInstance3D
 var underglow_mat: StandardMaterial3D
 var flame_mat: StandardMaterial3D
 var headlight_beam: MeshInstance3D
-var wheels: Array[Node3D] = []
 
 # Neon-Drift-Spur (Weltkoordinaten)
 var trail_mesh_inst: MeshInstance3D
@@ -21,7 +20,6 @@ var trail_mesh: ImmediateMesh
 var trail_mat: StandardMaterial3D
 var trail_pts: Array[Dictionary] = []
 var _trail_acc := 0.0
-var _spin := 0.0
 
 
 static func create(vehicle_idx: int, with_trail := true) -> VehicleVisual:
@@ -47,18 +45,6 @@ static func _mat(col: Color, rough := 0.35, metal := 0.45, emit := Color.BLACK, 
 	return m
 
 
-func _box(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material, rot_deg := Vector3.ZERO) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = sz
-	mi.mesh = bm
-	mi.material_override = mat
-	mi.position = pos
-	mi.rotation_degrees = rot_deg
-	parent.add_child(mi)
-	return mi
-
-
 func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, mat: Material, rot_deg := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -74,132 +60,32 @@ func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, mat: Material, rot_d
 	return mi
 
 
-func _wheel(parent: Node3D, pos: Vector3, radius: float, width: float, rim_col: Color) -> Node3D:
-	var pivot := Node3D.new()
-	pivot.position = pos
-	parent.add_child(pivot)
-	var tire_mat := _mat(Color("151922"), 0.85, 0.1)
-	var rim_mat := _mat(rim_col, 0.2, 0.6, rim_col, 2.6)
-	_cyl(pivot, radius, width, Vector3.ZERO, tire_mat, Vector3(0, 0, 90))
-	_cyl(pivot, radius * 0.68, width + 0.04, Vector3.ZERO, rim_mat, Vector3(0, 0, 90))
-	wheels.append(pivot)
-	return pivot
-
-
 func _build(cfg: Dictionary, with_trail: bool) -> void:
 	body_root = Node3D.new()
 	add_child(body_root)
-	var main_col: Color = cfg.color
 	var acc_col: Color = cfg.accent
-	var paint := _mat(main_col, 0.28, 0.62)
-	var dark := _mat(Color("161c28"), 0.55, 0.55)
-	var chrome := _mat(Color("8fa2b8"), 0.22, 0.85)
-	var neon := _mat(acc_col, 0.15, 0.2, acc_col, 3.2)
-	var warn := _mat(Color("ffb833"), 0.35, 0.3, Color("ffb833"), 1.6)
-	var glass := _mat(Color("10263b"), 0.12, 0.8, Color("00f0ff"), 0.55)
 
-	match vehicle_id:
-		"kusanagi":
-			# Cyber-Motorcycle: schlanke Rennsilhouette + Fahrer + Neon-Felgen
-			_wheel(body_root, Vector3(0, 0.42, -1.12), 0.42, 0.28, acc_col)
-			_wheel(body_root, Vector3(0, 0.42, 1.05), 0.44, 0.36, acc_col)
-			_box(body_root, Vector3(0.56, 0.52, 1.95), Vector3(0, 0.72, -0.05), paint)
-			_box(body_root, Vector3(0.52, 0.34, 0.85), Vector3(0, 0.96, -0.78), paint, Vector3(22, 0, 0))
-			_box(body_root, Vector3(0.42, 0.22, 0.52), Vector3(0, 1.15, -0.72), glass, Vector3(32, 0, 0))
-			_box(body_root, Vector3(0.62, 0.10, 1.55), Vector3(0, 0.78, -0.05), neon)
-			# Fahrer
-			_box(body_root, Vector3(0.48, 0.52, 0.58), Vector3(0, 1.24, 0.18), dark, Vector3(-28, 0, 0))
-			var helm := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = 0.24
-			sm.height = 0.46
-			helm.mesh = sm
-			helm.material_override = _mat(Color("1a1f2e"), 0.2, 0.6, Color("ff2a85"), 0.8)
-			helm.position = Vector3(0, 1.56, -0.05)
-			body_root.add_child(helm)
-		"hazard":
-			# Cyber Hover-Taxi: gelbes Retro-Taxi, 4 Hover-Triebwerke, Turbo-Haube, Dachschild
-			_box(body_root, Vector3(1.85, 0.58, 3.35), Vector3(0, 0.66, 0.0), paint)
-			_box(body_root, Vector3(1.56, 0.52, 1.65), Vector3(0, 1.18, 0.15), paint)
-			_box(body_root, Vector3(1.50, 0.38, 1.48), Vector3(0, 1.18, 0.15), glass)
-			_box(body_root, Vector3(0.62, 0.22, 0.28), Vector3(0, 1.54, 0.10), warn)
-			# Boost-Injektoren auf Motorhaube
-			_cyl(body_root, 0.16, 0.62, Vector3(-0.34, 1.05, -0.95), chrome, Vector3(90, 0, 0))
-			_cyl(body_root, 0.16, 0.62, Vector3(0.34, 1.05, -0.95), chrome, Vector3(90, 0, 0))
-			_box(body_root, Vector3(1.92, 0.10, 3.10), Vector3(0, 0.52, 0.0), dark)
-			# 4 Hover-Triebwerke
-			for hp in [Vector3(-0.92, 0.26, -1.05), Vector3(0.92, 0.26, -1.05), Vector3(-0.92, 0.26, 1.05), Vector3(0.92, 0.26, 1.05)]:
-				_cyl(body_root, 0.36, 0.24, hp, dark)
-				_cyl(body_root, 0.28, 0.08, hp - Vector3(0, 0.14, 0), neon)
-		"rambot":
-			# Heavy Industrial Forklift: schwerer Gabelstapler mit Mast, Gabeln & Käfig
-			_wheel(body_root, Vector3(-1.02, 0.46, -0.92), 0.46, 0.42, Color("ffb833"))
-			_wheel(body_root, Vector3(1.02, 0.46, -0.92), 0.46, 0.42, Color("ffb833"))
-			_wheel(body_root, Vector3(-0.96, 0.42, 0.96), 0.42, 0.38, Color("ffb833"))
-			_wheel(body_root, Vector3(0.96, 0.42, 0.96), 0.42, 0.38, Color("ffb833"))
-			_box(body_root, Vector3(1.92, 0.85, 2.35), Vector3(0, 0.78, 0.25), paint)
-			_box(body_root, Vector3(1.75, 0.30, 0.55), Vector3(0, 0.60, 1.38), dark)
-			# Roll-Käfig
-			_box(body_root, Vector3(1.58, 0.10, 1.55), Vector3(0, 2.02, 0.22), dark)
-			for p in [Vector3(-0.74, 1.52, -0.46), Vector3(0.74, 1.52, -0.46), Vector3(-0.74, 1.52, 0.92), Vector3(0.74, 1.52, 0.92)]:
-				_box(body_root, Vector3(0.10, 0.95, 0.10), p, dark)
-			# Front-Mast & Ramm-Gabeln
-			_box(body_root, Vector3(0.16, 1.85, 0.18), Vector3(-0.56, 1.15, -1.06), warn)
-			_box(body_root, Vector3(0.16, 1.85, 0.18), Vector3(0.56, 1.15, -1.06), warn)
-			_box(body_root, Vector3(1.32, 0.24, 0.16), Vector3(0, 0.48, -1.16), dark)
-			_box(body_root, Vector3(0.16, 0.08, 1.25), Vector3(-0.46, 0.30, -1.78), chrome)
-			_box(body_root, Vector3(0.16, 0.08, 1.25), Vector3(0.46, 0.30, -1.78), chrome)
-			# Auspuffrohre hinten
-			_cyl(body_root, 0.09, 0.85, Vector3(-0.68, 1.52, 1.28), chrome)
-			_cyl(body_root, 0.09, 0.85, Vector3(0.68, 1.52, 1.28), chrome)
-		"prowler":
-			# Cyber-Chopper: gestreckter Cruiser mit Magenta-Felgen & Twin-Pipes
-			_wheel(body_root, Vector3(0, 0.44, -1.35), 0.44, 0.28, acc_col)
-			_wheel(body_root, Vector3(0, 0.46, 1.18), 0.46, 0.44, acc_col)
-			_box(body_root, Vector3(0.64, 0.48, 2.15), Vector3(0, 0.68, 0.02), paint)
-			_box(body_root, Vector3(0.56, 0.32, 0.85), Vector3(0, 0.94, -0.45), _mat(Color("454e66"), 0.25, 0.75))
-			# Lange Gabel & Lenker
-			_cyl(body_root, 0.07, 1.15, Vector3(-0.22, 0.95, -0.98), chrome, Vector3(-34, 0, 0))
-			_cyl(body_root, 0.07, 1.15, Vector3(0.22, 0.95, -0.98), chrome, Vector3(-34, 0, 0))
-			_box(body_root, Vector3(1.05, 0.08, 0.10), Vector3(0, 1.32, -0.68), chrome)
-			# Twin-Pipes + Neon-Akzente
-			_cyl(body_root, 0.08, 1.45, Vector3(-0.42, 0.50, 0.62), chrome, Vector3(90, 0, 0))
-			_cyl(body_root, 0.08, 1.45, Vector3(0.42, 0.50, 0.62), chrome, Vector3(90, 0, 0))
-			_box(body_root, Vector3(0.72, 0.10, 1.45), Vector3(0, 0.72, 0.0), neon)
-		"express":
-			# Rocket Delivery Trike: 3 Räder, Paketbox mit Neon-Bändern & Raketen-Düsen
-			_wheel(body_root, Vector3(0, 0.42, -1.25), 0.42, 0.28, acc_col)
-			_wheel(body_root, Vector3(-0.88, 0.44, 0.88), 0.44, 0.34, acc_col)
-			_wheel(body_root, Vector3(0.88, 0.44, 0.88), 0.44, 0.34, acc_col)
-			_box(body_root, Vector3(0.72, 0.48, 1.95), Vector3(0, 0.64, -0.15), paint)
-			_box(body_root, Vector3(1.52, 0.24, 1.15), Vector3(0, 0.56, 0.75), dark)
-			# Liefer-Kiste hinten
-			_box(body_root, Vector3(1.22, 0.92, 1.12), Vector3(0, 1.12, 0.78), _mat(Color("b68a52"), 0.75, 0.1))
-			_box(body_root, Vector3(1.26, 0.12, 1.16), Vector3(0, 1.14, 0.78), neon)
-			# Zwei Raketen-Triebwerke seitlich
-			_cyl(body_root, 0.20, 0.92, Vector3(-0.82, 0.82, 1.05), chrome, Vector3(90, 0, 0))
-			_cyl(body_root, 0.20, 0.92, Vector3(0.82, 0.82, 1.05), chrome, Vector3(90, 0, 0))
-		_:
-			# Neon-Rebel: Cyber-Buggy / Kart mit Neon-Käfig & Spoiler
-			_wheel(body_root, Vector3(-0.96, 0.38, -0.96), 0.38, 0.34, acc_col)
-			_wheel(body_root, Vector3(0.96, 0.38, -0.96), 0.38, 0.34, acc_col)
-			_wheel(body_root, Vector3(-1.02, 0.44, 0.92), 0.44, 0.40, Color("00f0ff"))
-			_wheel(body_root, Vector3(1.02, 0.44, 0.92), 0.44, 0.40, Color("00f0ff"))
-			_box(body_root, Vector3(1.42, 0.46, 2.48), Vector3(0, 0.56, 0.0), paint)
-			_box(body_root, Vector3(1.18, 0.12, 0.55), Vector3(0, 0.48, -1.28), neon)
-			# Neon-Überrollkäfig
-			_box(body_root, Vector3(1.10, 0.08, 1.05), Vector3(0, 1.24, 0.10), neon)
-			_box(body_root, Vector3(0.08, 0.62, 0.08), Vector3(-0.52, 0.94, -0.36), neon, Vector3(22, 0, 0))
-			_box(body_root, Vector3(0.08, 0.62, 0.08), Vector3(0.52, 0.94, -0.36), neon, Vector3(22, 0, 0))
-			_box(body_root, Vector3(0.08, 0.62, 0.08), Vector3(-0.52, 0.94, 0.58), neon)
-			_box(body_root, Vector3(0.08, 0.62, 0.08), Vector3(0.52, 0.94, 0.58), neon)
-			# Heckspoiler
-			_box(body_root, Vector3(1.62, 0.10, 0.42), Vector3(0, 1.28, 1.22), _mat(Color("00f0ff"), 0.2, 0.5, Color("00f0ff"), 2.2), Vector3(-12, 0, 0))
+	# Primär: echtes Blender/Custom GLB laden (Drop-In unter res://assets/models/vehicles/<id>.glb)
+	var glb_path := "res://assets/models/vehicles/%s.glb" % vehicle_id
+	var loaded := false
+	if ResourceLoader.exists(glb_path):
+		var scene: PackedScene = load(glb_path)
+		if scene:
+			var inst := scene.instantiate()
+			body_root.add_child(inst)
+			loaded = true
 
-	# Frontscheinwerfer + Boden-Lichtkegel (für Stromausfall-Zonen)
-	var hl_mat := _mat(Color("e8fbff"), 0.1, 0.1, Color("b8f4ff"), 4.2)
-	_box(body_root, Vector3(0.24, 0.14, 0.10), Vector3(-0.42, 0.68, -1.52), hl_mat)
-	_box(body_root, Vector3(0.24, 0.14, 0.10), Vector3(0.42, 0.68, -1.52), hl_mat)
+	if not loaded:
+		# Fallback falls kein GLB vorhanden (z. B. Minimal-Test)
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.5, 0.7, 2.8)
+		mi.mesh = bm
+		mi.material_override = _mat(cfg.color, 0.3, 0.5)
+		mi.position = Vector3(0, 0.55, 0)
+		body_root.add_child(mi)
+
+	# Boden-Lichtkegel für Stromausfall-Zonen
 	var beam_mat := _mat(Color("88f4ff"), 0.5, 0.0, Color("66e8ff"), 1.3, 0.18)
 	headlight_beam = MeshInstance3D.new()
 	var cone := CylinderMesh.new()
@@ -268,21 +154,16 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 
 
 func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: float, shield_hp: int, emp_t: float, glitch_t: float, in_blackout: bool) -> void:
-	_spin += dt * speed * 0.65
-	for w in wheels:
-		w.rotation.x = -_spin
 	# Dynamisches Neigen in der Kurve / beim Driften
-	var target_roll := clampf(-steer * (0.24 if vehicle_id in ["kusanagi", "prowler"] else 0.10), -0.35, 0.35)
+	var target_roll := clampf(-steer * (0.26 if vehicle_id in ["kusanagi", "prowler"] else 0.10), -0.36, 0.36)
 	body_root.rotation.z = lerpf(body_root.rotation.z, target_roll, minf(1.0, dt * 10.0))
 	if vehicle_id == "hazard":
 		body_root.position.y = sin(Time.get_ticks_msec() * 0.006) * 0.08
 
-	# Scheinwerfer heller in Stromausfall-Zonen
 	headlight_beam.visible = in_blackout or speed > 4.0
 	var bmat: StandardMaterial3D = headlight_beam.material_override
 	bmat.albedo_color.a = 0.42 if in_blackout else 0.14
 
-	# Plasma-Drift-Farbe & Nachbrenner
 	var active_col := Color("00f0ff")
 	if drift_tier > 0:
 		active_col = Data.DRIFT_TIERS[clampi(drift_tier - 1, 0, Data.DRIFT_TIERS.size() - 1)].color

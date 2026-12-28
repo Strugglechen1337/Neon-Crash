@@ -196,13 +196,43 @@ func _stage() -> void:
 	rim_m.position = Vector3(-1.4, 2.2, -2.6)
 	stage.add_child(rim_m)
 
-	# Nasser Asphalt-Drehteller
+	# Nasser PBR Asphalt-Drehteller + Cyberpunk-Garage
 	var floor_m := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(36, 36)
 	floor_m.mesh = pm
-	floor_m.material_override = TrackBuilder._mat(Color("0d1320"), 0.20, 0.35)
+	floor_m.material_override = TrackBuilder.pbr_mat("asphalt", Color("505868"), Vector3(0.25, 0.25, 0.25), true)
 	stage.add_child(floor_m)
+
+	var wall := MeshInstance3D.new()
+	var wm := BoxMesh.new()
+	wm.size = Vector3(18, 7.5, 0.8)
+	wall.mesh = wm
+	wall.material_override = TrackBuilder.pbr_mat("concrete_wall", Color("505866"), Vector3(0.22, 0.22, 0.22), false)
+	wall.position = Vector3(1.5, 3.75, -5.2)
+	stage.add_child(wall)
+
+	if ResourceLoader.exists("res://assets/textures/billboard_0.png"):
+		var board := MeshInstance3D.new()
+		var bm := PlaneMesh.new()
+		bm.size = Vector2(5.2, 2.4)
+		board.mesh = bm
+		board.rotation_degrees = Vector3(90, 0, 0)
+		board.position = Vector3(1.4, 3.3, -4.74)
+		var bmat := StandardMaterial3D.new()
+		var btx: Texture2D = load("res://assets/textures/billboard_0.png")
+		bmat.albedo_texture = btx
+		bmat.emission_enabled = true
+		bmat.emission_texture = btx
+		bmat.emission_energy_multiplier = 1.75
+		board.material_override = bmat
+		stage.add_child(board)
+
+	for pr_cfg in [["barrier", Vector3(3.6, 0, -2.6), -24.0], ["crate", Vector3(-1.3, 0, -2.5), 28.0], ["barrel", Vector3(3.1, 0, -1.2), 0.0], ["streetlamp", Vector3(4.2, 0, -3.5), 150.0]]:
+		var pr := TrackBuilder.load_prop(pr_cfg[0])
+		pr.position = pr_cfg[1]
+		pr.rotation_degrees = Vector3(0, pr_cfg[2], 0)
+		stage.add_child(pr)
 
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
