@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/match2.ogg-31f03eae773625f0c9683244f555bed3.o
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

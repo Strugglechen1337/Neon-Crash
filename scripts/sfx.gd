@@ -32,6 +32,14 @@ func _ready() -> void:
 	_samples["shield"] = _load_or("shield", _tone(420.0, 840.0, 0.24, 0.38, "sine"))
 	_samples["crash"] = _load_or("crash", _noise(0.24, 0.55))
 
+	_music_player = AudioStreamPlayer.new()
+	add_child(_music_player)
+
+	_engine_player = AudioStreamPlayer.new()
+	_engine_player.stream = _engine_loop()
+	_engine_player.volume_db = -80.0
+	add_child(_engine_player)
+
 
 func _load_or(id: String, fallback: AudioStream) -> AudioStream:
 	for ext in [".wav", ".ogg"]:
@@ -41,14 +49,6 @@ func _load_or(id: String, fallback: AudioStream) -> AudioStream:
 			if st:
 				return st
 	return fallback
-
-	_music_player = AudioStreamPlayer.new()
-	add_child(_music_player)
-
-	_engine_player = AudioStreamPlayer.new()
-	_engine_player.stream = _engine_loop()
-	_engine_player.volume_db = -80.0
-	add_child(_engine_player)
 
 
 func _music_stream(is_race: bool) -> AudioStream:

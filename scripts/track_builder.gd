@@ -247,6 +247,10 @@ func _build_circuit() -> void:
 		if i == 0 or i % 3 == 0:
 			_spawn_checkpoint_arch(a, yaw, i == 0, acc_a if i == 0 else acc_b)
 
+		# Hochbahn-Überführung (Monorail) über ausgewählte Geraden
+		if i in [1, 5, 8]:
+			_spawn_monorail(mid, yaw)
+
 		# Megacity-Hochhäuser & Neon-Schilder entlang der Straße
 		_spawn_city_blocks(mid, side, yaw, i, acc_a, acc_b)
 
@@ -397,24 +401,30 @@ func _spawn_checkpoint_arch(pos: Vector2, yaw: float, is_finish: bool, col: Colo
 	arch.position = Vector3(pos.x, 0.0, pos.y)
 	arch.rotation.y = yaw
 	add_child(arch)
-	var mat := _mat(col, 0.15, 0.2, col, 3.2)
-	var dark := _mat(Color("141b2b"), 0.5, 0.6)
-	var span := road_half_w * 2.05
-	for sgn in [-1.0, 1.0]:
-		var post := MeshInstance3D.new()
-		var pm := BoxMesh.new()
-		pm.size = Vector3(0.9, 6.2, 0.9)
-		post.mesh = pm
-		post.material_override = dark
-		post.position = Vector3(sgn * span * 0.5, 3.1, 0)
-		arch.add_child(post)
-	var top := MeshInstance3D.new()
-	var tm := BoxMesh.new()
-	tm.size = Vector3(span + 1.0, 0.85, 0.85)
-	top.mesh = tm
-	top.material_override = mat
-	top.position = Vector3(0, 6.0, 0)
-	arch.add_child(top)
+	var x_scale := (road_half_w * 2.0) / 22.0
+	if ResourceLoader.exists("res://assets/models/props/checkpoint_arch.glb"):
+		var model := load_prop("checkpoint_arch")
+		model.scale = Vector3(x_scale, 1.0, 1.0)
+		arch.add_child(model)
+	else:
+		var mat := _mat(col, 0.15, 0.2, col, 3.2)
+		var dark := _mat(Color("141b2b"), 0.5, 0.6)
+		var span := road_half_w * 2.05
+		for sgn in [-1.0, 1.0]:
+			var post := MeshInstance3D.new()
+			var pm := BoxMesh.new()
+			pm.size = Vector3(0.9, 6.2, 0.9)
+			post.mesh = pm
+			post.material_override = dark
+			post.position = Vector3(sgn * span * 0.5, 3.1, 0)
+			arch.add_child(post)
+		var top := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(span + 1.0, 0.85, 0.85)
+		top.mesh = tm
+		top.material_override = mat
+		top.position = Vector3(0, 6.0, 0)
+		arch.add_child(top)
 	if is_finish:
 		# Ziellinien-Muster auf Asphalt
 		var line := MeshInstance3D.new()
@@ -424,6 +434,16 @@ func _spawn_checkpoint_arch(pos: Vector2, yaw: float, is_finish: bool, col: Colo
 		line.material_override = _mat(Color("f4f8ff"), 0.3, 0.1, Color("00f0ff"), 1.6)
 		line.position = Vector3(0, 0.08, 0)
 		arch.add_child(line)
+
+
+func _spawn_monorail(pos: Vector2, yaw: float) -> void:
+	if not ResourceLoader.exists("res://assets/models/props/monorail.glb"):
+		return
+	var bridge := load_prop("monorail")
+	bridge.position = Vector3(pos.x, 0.0, pos.y)
+	bridge.rotation.y = yaw
+	bridge.scale = Vector3((road_half_w * 2.0) / 22.0, 1.0, 1.0)
+	add_child(bridge)
 
 
 func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, acc_a: Color, acc_b: Color) -> void:
@@ -442,11 +462,11 @@ func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, ac
 		b.position = Vector3(pos.x, h * 0.5, pos.y)
 		b.rotation.y = yaw
 		add_child(b)
-		# Leuchtendes Cyberpunk-Billboard an der Fassade
+		# Leuchtendes 2:1 Cyberpunk-Billboard an der Fassade (1024x512)
 		var bb_path := "res://assets/textures/billboard_%d.png" % ((seed_i + int(sgn > 0.0)) % 3)
 		var sign_m := MeshInstance3D.new()
 		var sm := BoxMesh.new()
-		sm.size = Vector3(0.45, h * 0.36, 4.4)
+		sm.size = Vector3(0.45, 3.8, 7.6)
 		sign_m.mesh = sm
 		if ResourceLoader.exists(bb_path):
 			var bmat := StandardMaterial3D.new()
@@ -460,17 +480,26 @@ func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, ac
 			var ncol: Color = neon_cols[(seed_i + int(sgn > 0.0)) % neon_cols.size()]
 			sign_m.material_override = _mat(ncol, 0.15, 0.1, ncol, 3.0)
 		var inward: Vector2 = pos - side * (w * 0.52) * sgn
-		sign_m.position = Vector3(inward.x, h * 0.52, inward.y)
+		sign_m.position = Vector3(inward.x, maxf(6.5, h * 0.48), inward.y)
 		sign_m.rotation.y = yaw
 		add_child(sign_m)
 
-		# Echte 3D Street-Props am Straßenrand (Laternen, Barrikaden, Kisten, Fässer, Klimageräte)
-		var prop_pos: Vector2 = mid + side * (road_half_w + 3.4) * sgn
-		var prop_kind: String = ["streetlamp", "barrier", "crate", "barrel", "hvac", "generator"][(seed_i * 2 + int(sgn > 0.0)) % 6]
-		var prop := load_prop(prop_kind)
-		prop.position = Vector3(prop_pos.x, 0.0, prop_pos.y)
-		prop.rotation.y = yaw + (0.0 if sgn > 0.0 else PI)
-		add_child(prop)
+		# Echte 3D Street-Props am Straßenrand (inkl. Neon-Marktstände zur Straße gedreht)
+		var use_stall := (seed_i % 2 == 0 and sgn > 0.0) and ResourceLoader.exists("res://assets/models/props/market_stall.glb")
+		if use_stall:
+			var stall_pos: Vector2 = mid + side * (road_half_w + 4.4) * sgn
+			var stall := load_prop("market_stall")
+			stall.position = Vector3(stall_pos.x, 0.0, stall_pos.y)
+			# Marktfront ist -Z -> nach innen zur Fahrbahn drehen
+			stall.rotation.y = atan2(side.x * sgn, side.y * sgn)
+			add_child(stall)
+		else:
+			var prop_pos: Vector2 = mid + side * (road_half_w + 3.4) * sgn
+			var prop_kind: String = ["streetlamp", "barrier", "crate", "barrel", "hvac", "generator"][(seed_i * 2 + int(sgn > 0.0)) % 6]
+			var prop := load_prop(prop_kind)
+			prop.position = Vector3(prop_pos.x, 0.0, prop_pos.y)
+			prop.rotation.y = yaw + (0.0 if sgn > 0.0 else PI)
+			add_child(prop)
 
 
 func _build_shortcut(pts: Array[Vector2]) -> void:
@@ -541,18 +570,21 @@ func _spawn_transport_drone(pos: Vector2) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(pos.x, 1.35, pos.y)
 	add_child(root)
-	var body := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(3.2, 1.2, 2.4)
-	body.mesh = bm
-	body.material_override = _mat(Color("222a3a"), 0.4, 0.6)
-	root.add_child(body)
-	var ring := MeshInstance3D.new()
-	var rm := BoxMesh.new()
-	rm.size = Vector3(3.4, 0.24, 2.6)
-	ring.mesh = rm
-	ring.material_override = _mat(Color("ffb833"), 0.2, 0.2, Color("ffb833"), 3.2)
-	root.add_child(ring)
+	if ResourceLoader.exists("res://assets/models/props/transport_drone.glb"):
+		root.add_child(load_prop("transport_drone"))
+	else:
+		var body := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(3.2, 1.2, 2.4)
+		body.mesh = bm
+		body.material_override = _mat(Color("222a3a"), 0.4, 0.6)
+		root.add_child(body)
+		var ring := MeshInstance3D.new()
+		var rm := BoxMesh.new()
+		rm.size = Vector3(3.4, 0.24, 2.6)
+		ring.mesh = rm
+		ring.material_override = _mat(Color("ffb833"), 0.2, 0.2, Color("ffb833"), 3.2)
+		root.add_child(ring)
 	return root
 
 

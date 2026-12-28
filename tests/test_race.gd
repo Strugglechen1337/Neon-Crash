@@ -51,11 +51,19 @@ func _initialize() -> void:
 	_assert(racer.apply_glitch(2.0) and racer.glitch_t > 0.0, "Glitch-Spur applies when unshielded")
 	_assert(racer.apply_jammer(2.0) and racer.jammer_t > 0.0, "Signal-Jammer applies when unshielded")
 
-	# 4. Alle 6 3D-Fahrzeugmodelle lassen sich ohne Fehler erzeugen
+	# 4. Alle 6 3D-Fahrzeugmodelle + neue Street-Props + Audio-Assets verifizieren
 	for i in Data.VEHICLES.size():
 		var vis := VehicleVisual.create(i, false)
 		_assert(vis != null and vis.body_root != null, "VehicleVisual builds for idx %d" % i)
 		vis.free()
+	for prop_name in ["checkpoint_arch", "market_stall", "monorail", "transport_drone"]:
+		var pnode := TrackBuilder.load_prop(prop_name)
+		_assert(pnode != null and pnode.get_child_count() > 0 or pnode is MeshInstance3D, "Prop %s loads cleanly" % prop_name)
+		pnode.free()
+	for sfx_name in ["boost", "crash", "hack", "shield", "beep", "go"]:
+		_assert(ResourceLoader.exists("res://assets/sfx/%s.wav" % sfx_name), "SFX %s.wav exists" % sfx_name)
+	for mus_name in ["menue", "match1", "match2", "match3"]:
+		_assert(ResourceLoader.exists("res://assets/music/%s.ogg" % mus_name), "Music %s.ogg exists" % mus_name)
 
 	# 5. Scrap-Arena lässt sich bauen & Bot-Steuerung liefert valide Inputs
 	var arena := TrackBuilder.new()
