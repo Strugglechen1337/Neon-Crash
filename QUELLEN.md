@@ -10,9 +10,19 @@
 - **3D-Stadtgebäude:** `building-small-a..d.glb`, `building-garage.glb` (Kenney City Kit / Starter-Kit-City-Builder, CC0)
 - **Eigene Cyberpunk-Props:** streetlamp.glb, hvac.glb, skyline_albedo.png, skyline_emis.png (aus dem eigenen Projekt Chrome Protocol, frei verwendbar)
 
-## Neue Original-Assets (28.12.2026)
+## Fahrzeuge: CC0 1.0 (Mint)
 
-- **Fahrzeuge:** kusanagi, hazard, rambot, prowler, express, rebel. Detaillierte Weiterentwicklung der eigenen Neon-Crash-Blender-Modelle (tools/blender/build_vehicles.py), mit neu modellierten Details und eingebetteten, eigens erzeugten Texturen. Keine Drittanbieter-Modelle oder Fremdtexturen.
+Alle 6 Fahrzeugmodelle stammen von [Mint](https://mint.gg/free-3d-models) (**CC0 1.0 Universal**), in Blender 5.2.3 auf Spielmaßstab & Ausrichtung gebracht:
+
+- **Kusanagi-X** (`kusanagi.glb`): *Cyberpunk Motorcycle*
+- **Hazard-99** (`hazard.glb`): *Vintage Yellow Taxi*
+- **Ram-Bot** (`rambot.glb`): *Forklift*
+- **Night-Prowler** (`prowler.glb`): *Chopper Motorcycle*
+- **Express-44** (`express.glb`): *Cargo Motor Tricycle*
+- **Neon-Rebel** (`rebel.glb`): *Orange Dune Buggy*
+
+## Eigene Street-Props, Billboards & Audio (28.12.2026)
+
 - **Street-Props:** market_stall, monorail, transport_drone, checkpoint_arch. Eigene Blender-Modellierung mit PBR-Farbmaterial und Emission, ohne externe Dateien.
 - **Billboards:** billboard_0..2.png. Eigene rasterisierte Grafikdesigns (1024×512), keine fremden Bilder oder Logos; keine Schriftdateien verteilt.
 - **Soundeffekte:** boost, crash, hack, shield, beep, go. Eigenständige prozedurale Synthese ohne Fremdsamples.
