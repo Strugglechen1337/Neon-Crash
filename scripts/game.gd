@@ -85,6 +85,7 @@ func start(match_cfg: Dictionary) -> void:
 	cam.far = 420.0
 	add_child(cam)
 	cam.make_current()
+	_attach_rain(cam)
 	if is_instance_valid(local_racer):
 		_cam_yaw = local_racer.yaw
 		var fwd := local_racer.forward_vec()
@@ -93,6 +94,34 @@ func start(match_cfg: Dictionary) -> void:
 
 	active = true
 	Sfx.start_race_music()
+
+
+func _attach_rain(parent_cam: Camera3D) -> void:
+	if OS.has_feature("mobile") or DisplayServer.get_name() == "headless":
+		return
+	var rain := GPUParticles3D.new()
+	rain.amount = 360
+	rain.lifetime = 0.85
+	rain.preprocess = 0.6
+	rain.position = Vector3(0, 12.0, -14.0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(26.0, 4.0, 26.0)
+	pm.direction = Vector3(0.06, -1.0, 0.0)
+	pm.spread = 3.0
+	pm.initial_velocity_min = 24.0
+	pm.initial_velocity_max = 32.0
+	pm.gravity = Vector3.ZERO
+	rain.process_material = pm
+	var drop := BoxMesh.new()
+	drop.size = Vector3(0.025, 0.65, 0.025)
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.albedo_color = Color(0.72, 0.88, 1.0, 0.24)
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	drop.material = dm
+	rain.draw_pass_1 = drop
+	parent_cam.add_child(rain)
 
 
 func cleanup() -> void:

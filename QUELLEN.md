@@ -7,19 +7,18 @@
 - **PBR-Materialien:** asphalt_04, concrete_floor_worn_001, concrete_wall_003, metal_plate_02, corrugated_iron_02, container_side
 - **HDRI-Nachthimmel:** rogland_moonlit_night
 - **3D-Props:** `concrete_road_barrier_02`, `old_military_crate`, `portable_generator`, `Barrel_01`, `flood_lights`, `fire_hydrant`, `WetFloorSign_01` (Poly Haven, CC0)
-- **3D-Stadtgebäude:** `building-small-a..d.glb`, `building-garage.glb` (Kenney City Kit / Starter-Kit-City-Builder, CC0)
-- **Eigene Cyberpunk-Props:** streetlamp.glb, hvac.glb, skyline_albedo.png, skyline_emis.png (aus dem eigenen Projekt Chrome Protocol, frei verwendbar)
+- **Eigene Cyberpunk-Props & Shader:** `streetlamp.glb`, `hvac.glb`, `skyline_albedo.png`, `skyline_emis.png`, `wet_asphalt.gdshader`, `shop.gdshader` (aus dem eigenen Projekt *Chrome Protocol*, frei verwendbar)
 
 ## Fahrzeuge: CC0 1.0 (Mint)
 
 Alle 6 Fahrzeugmodelle stammen von [Mint](https://mint.gg/free-3d-models) (**CC0 1.0 Universal**), in Blender 5.2.3 auf Spielmaßstab & Ausrichtung gebracht:
 
 - **Kusanagi-X** (`kusanagi.glb`): *Cyberpunk Motorcycle*
-- **Hazard-99** (`hazard.glb`): *Vintage Yellow Taxi*
+- **Hazard-99** (`hazard.glb`): *Yellow Taxi Cab*
 - **Ram-Bot** (`rambot.glb`): *Forklift*
 - **Night-Prowler** (`prowler.glb`): *Chopper Motorcycle*
 - **Express-44** (`express.glb`): *Cargo Motor Tricycle*
-- **Neon-Rebel** (`rebel.glb`): *Orange Dune Buggy*
+- **Neon-Rebel** (`rebel.glb`): *Cyberpunk Sports Car*
 
 ## Eigene Street-Props, Billboards & Audio (28.12.2026)
 

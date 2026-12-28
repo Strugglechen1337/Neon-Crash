@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.3.0 – Realistische Cyberpunk-Megacity & Fahrzeug-Rendering
+- **Regenpfützen-Asphalt-Shader (`wet_asphalt.gdshader`) + SSR-Spiegelungen + SSAO + ACES Filmic Tonemapping** für echte Nachtrenn-Atmosphäre.
+- **Realistische Megacity-Kulisse:** Comic-Gebäude entfernt und ersetzt durch dunkle Wolkenkratzer mit beleuchteten Fensterreihen (`skyline_albedo/emis`), **3D-Parallax-Schaufenster (`shop.gdshader`)**, 360°-Fern-Skyline, Straßenlaternen mit echten Lichtkegeln auf dem nassen Asphalt und fallende Regenpartikel.
+- **Realistische Fahrzeuge & Effekte:** PBR-Klarlack auf allen 6 Fahrzeugen, echte `SpotLight3D`-Scheinwerfer, LED-Rücklichter, dezenter Unterboden-Lichtschein, schmale Doppel-Reifen-Driftspuren, realistisches Fresnel-Firewall-Schild (`shield.gdshader`) sowie aufgewertete Mint-CC0-Modelle für **Hazard-99** (*Yellow Taxi Cab*) und **Neon-Rebel** (*Cyberpunk Sports Car*).
+
 ## 0.2.1 – Hochdetaillierte 3D-Fahrzeuge (Mint CC0)
 - Alle 6 Fahrzeuge im Roster durch hochdetaillierte ~19k-Tri PBR-Modelle von **Mint (CC0 1.0)** ersetzt: *Cyberpunk Motorcycle* (**Kusanagi-X**), *Vintage Yellow Taxi* (**Hazard-99**), *Industrial Forklift* (**Ram-Bot**), *Chopper Motorcycle* (**Night-Prowler**), *Cargo Motor Tricycle* (**Express-44**) und *Dune Buggy* (**Neon-Rebel**).
 - Frische 3rd-Person Vulkan-Screenshots im GitHub-README.

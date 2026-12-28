@@ -1,7 +1,7 @@
 class_name VehicleVisual
 extends Node3D
-## Lädt das 3D-Modell (.glb) aus assets/models/vehicles/<id>.glb (mit automatischem Fallback)
-## und ergänzt Plasma-Drift-Glow, Firewall-Schild, Scheinwerfer und Neon-Reifenspuren.
+## Realistische 3D-Fahrzeugdarstellung: PBR-Klarlack, echte SpotLight3D-Scheinwerfer,
+## Rücklichter, realistischer Unterboden-Lichtschein, Fresnel-Firewall-Schild & schmale Reifen-Driftspuren.
 
 var vehicle_id := "kusanagi"
 var body_root: Node3D
@@ -9,12 +9,11 @@ var shield_mesh: MeshInstance3D
 var emp_mesh: MeshInstance3D
 var flame_l: MeshInstance3D
 var flame_r: MeshInstance3D
-var underglow: MeshInstance3D
-var underglow_mat: StandardMaterial3D
+var underglow_light: OmniLight3D
+var headlight_spot: SpotLight3D
 var flame_mat: StandardMaterial3D
-var headlight_beam: MeshInstance3D
 
-# Neon-Drift-Spur (Weltkoordinaten)
+# Schmale Doppel-Reifen-Driftspuren (links + rechts)
 var trail_mesh_inst: MeshInstance3D
 var trail_mesh: ImmediateMesh
 var trail_mat: StandardMaterial3D
@@ -45,13 +44,31 @@ static func _mat(col: Color, rough := 0.35, metal := 0.45, emit := Color.BLACK, 
 	return m
 
 
-func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, mat: Material, rot_deg := Vector3.ZERO) -> MeshInstance3D:
+func _enhance_car_materials(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if mi.mesh:
+			for s in mi.mesh.get_surface_count():
+				var orig := mi.get_active_material(s)
+				if orig is StandardMaterial3D:
+					var dup: StandardMaterial3D = orig.duplicate()
+					dup.clearcoat_enabled = true
+					dup.clearcoat = 0.72
+					dup.clearcoat_roughness = 0.14
+					dup.roughness = clampf(dup.roughness * 0.85, 0.18, 0.82)
+					mi.set_surface_override_material(s, dup)
+	for ch in node.get_children():
+		_enhance_car_materials(ch)
+
+
+func _cyl(parent: Node3D, r1: float, r2: float, h: float, pos: Vector3, mat: Material, rot_deg := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = r
-	cm.bottom_radius = r
+	cm.top_radius = r1
+	cm.bottom_radius = r2
 	cm.height = h
-	cm.radial_segments = 14
+	cm.radial_segments = 12
 	mi.mesh = cm
 	mi.material_override = mat
 	mi.position = pos
@@ -64,8 +81,9 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 	body_root = Node3D.new()
 	add_child(body_root)
 	var acc_col: Color = cfg.accent
+	var is_bike := vehicle_id in ["kusanagi", "prowler"]
 
-	# Primär: echtes Blender/Custom GLB laden (Drop-In unter res://assets/models/vehicles/<id>.glb)
+	# Echtes PBR-GLB laden
 	var glb_path := "res://assets/models/vehicles/%s.glb" % vehicle_id
 	var loaded := false
 	if ResourceLoader.exists(glb_path):
@@ -73,58 +91,79 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 		if scene:
 			var inst := scene.instantiate()
 			body_root.add_child(inst)
+			_enhance_car_materials(inst)
 			loaded = true
 
 	if not loaded:
-		# Fallback falls kein GLB vorhanden (z. B. Minimal-Test)
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(1.5, 0.7, 2.8)
 		mi.mesh = bm
-		mi.material_override = _mat(cfg.color, 0.3, 0.5)
+		mi.material_override = _mat(cfg.color, 0.28, 0.6)
 		mi.position = Vector3(0, 0.55, 0)
 		body_root.add_child(mi)
 
-	# Boden-Lichtkegel für Stromausfall-Zonen
-	var beam_mat := _mat(Color("88f4ff"), 0.5, 0.0, Color("66e8ff"), 1.3, 0.18)
-	headlight_beam = MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.45
-	cone.bottom_radius = 2.65
-	cone.height = 9.5
-	headlight_beam.mesh = cone
-	headlight_beam.material_override = beam_mat
-	headlight_beam.position = Vector3(0, 0.22, -6.2)
-	headlight_beam.rotation_degrees = Vector3(90, 0, 0)
-	body_root.add_child(headlight_beam)
+	# Dezente LED-Rücklichter für echte 3rd-Person-Rennoptik
+	var tail_mat := _mat(Color("ff1e38"), 0.15, 0.1, Color("ff1430"), 3.2)
+	var tail_x := 0.16 if is_bike else 0.58
+	var tail_z := 1.38 if is_bike else 1.72
+	for sgn in [-1.0, 1.0]:
+		var tl := MeshInstance3D.new()
+		var tbm := BoxMesh.new()
+		tbm.size = Vector3(0.14 if is_bike else 0.34, 0.08, 0.06)
+		tl.mesh = tbm
+		tl.material_override = tail_mat
+		tl.position = Vector3(sgn * tail_x, 0.66, tail_z)
+		body_root.add_child(tl)
 
-	# Unterboden-Neon-Glow (reagiert auf Plasma-Drift-Stufe)
-	underglow_mat = _mat(acc_col, 0.2, 0.0, acc_col, 2.2, 0.42)
-	underglow = MeshInstance3D.new()
-	var ug := PlaneMesh.new()
-	ug.size = Vector2(2.15, 3.4)
-	underglow.mesh = ug
-	underglow.material_override = underglow_mat
-	underglow.position = Vector3(0, 0.06, 0.0)
-	body_root.add_child(underglow)
+	# Echter SpotLight3D-Scheinwerfer (beleuchtet nassen Asphalt realistisch)
+	if with_trail:
+		headlight_spot = SpotLight3D.new()
+		headlight_spot.light_color = Color("dff4ff")
+		headlight_spot.light_energy = 4.2
+		headlight_spot.spot_range = 32.0
+		headlight_spot.spot_attenuation = 1.3
+		headlight_spot.spot_angle = 36.0
+		headlight_spot.position = Vector3(0, 0.78, -1.55)
+		headlight_spot.rotation_degrees = Vector3(-9, 0, 0)
+		body_root.add_child(headlight_spot)
 
-	# Nachbrenner-Flammen hinten
-	flame_mat = _mat(Color("00f0ff"), 0.1, 0.0, Color("00f0ff"), 4.5, 0.85)
-	flame_l = _cyl(body_root, 0.18, 1.15, Vector3(-0.45, 0.56, 1.88), flame_mat, Vector3(90, 0, 0))
-	flame_r = _cyl(body_root, 0.18, 1.15, Vector3(0.45, 0.56, 1.88), flame_mat, Vector3(90, 0, 0))
+	# Realistischer Unterboden-Lichtschein (echtes OmniLight3D auf dem nassen Asphalt statt flachem Rechteck!)
+	underglow_light = OmniLight3D.new()
+	underglow_light.light_color = acc_col
+	underglow_light.light_energy = 1.6
+	underglow_light.omni_range = 5.2
+	underglow_light.omni_attenuation = 1.6
+	underglow_light.position = Vector3(0, 0.38, 0.15)
+	body_root.add_child(underglow_light)
+
+	# Schlanke Nachbrenner-Düsenflammen (additiv, nicht klobig)
+	flame_mat = _mat(Color("00e5ff"), 0.1, 0.0, Color("00e5ff"), 3.6, 0.78)
+	flame_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var fx := 0.18 if is_bike else 0.42
+	var fz := 1.62 if is_bike else 1.98
+	flame_l = _cyl(body_root, 0.02, 0.13, 0.85, Vector3(-fx, 0.44, fz), flame_mat, Vector3(90, 0, 0))
+	flame_r = _cyl(body_root, 0.02, 0.13, 0.85, Vector3(fx, 0.44, fz), flame_mat, Vector3(90, 0, 0))
 	flame_l.visible = false
 	flame_r.visible = false
 
-	# Firewall-Schild-Kuppel
+	# Realistisches Fresnel-Firewall-Schild (durchsichtig, nur Kanten leuchten)
 	shield_mesh = MeshInstance3D.new()
 	var sh := SphereMesh.new()
-	sh.radius = 2.35
-	sh.height = 3.1
-	sh.radial_segments = 20
-	sh.rings = 10
+	sh.radius = 2.25
+	sh.height = 2.85
+	sh.radial_segments = 28
+	sh.rings = 14
 	shield_mesh.mesh = sh
-	shield_mesh.material_override = _mat(Color("00f0ff"), 0.1, 0.2, Color("33ff99"), 2.4, 0.24)
-	shield_mesh.position = Vector3(0, 0.9, 0)
+	if ResourceLoader.exists("res://shaders/shield.gdshader"):
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://shaders/shield.gdshader")
+		sm.set_shader_parameter("shield_color", Color("00f0ff"))
+		sm.set_shader_parameter("intensity", 1.75)
+		shield_mesh.material_override = sm
+	else:
+		shield_mesh.material_override = _mat(Color("00f0ff"), 0.1, 0.2, Color("33ff99"), 1.6, 0.18)
+	shield_mesh.position = Vector3(0, 0.88, 0)
 	shield_mesh.visible = false
 	add_child(shield_mesh)
 
@@ -132,10 +171,10 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 	emp_mesh = MeshInstance3D.new()
 	var em := TorusMesh.new()
 	em.inner_radius = 1.65
-	em.outer_radius = 2.05
+	em.outer_radius = 1.82
 	emp_mesh.mesh = em
-	emp_mesh.material_override = _mat(Color("ff2a85"), 0.1, 0.0, Color("ff2a85"), 3.8, 0.72)
-	emp_mesh.position = Vector3(0, 0.45, 0)
+	emp_mesh.material_override = _mat(Color("ff2a85"), 0.1, 0.0, Color("ff2a85"), 3.2, 0.65)
+	emp_mesh.position = Vector3(0, 0.42, 0)
 	emp_mesh.visible = false
 	add_child(emp_mesh)
 
@@ -143,6 +182,7 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 		trail_mesh = ImmediateMesh.new()
 		trail_mat = StandardMaterial3D.new()
 		trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		trail_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		trail_mat.vertex_color_use_as_albedo = true
 		trail_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		trail_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -154,53 +194,46 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 
 
 func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: float, shield_hp: int, emp_t: float, glitch_t: float, in_blackout: bool) -> void:
-	# Dynamisches Neigen in der Kurve / beim Driften
-	var target_roll := clampf(-steer * (0.26 if vehicle_id in ["kusanagi", "prowler"] else 0.10), -0.36, 0.36)
+	var target_roll := clampf(-steer * (0.26 if vehicle_id in ["kusanagi", "prowler"] else 0.08), -0.34, 0.34)
 	body_root.rotation.z = lerpf(body_root.rotation.z, target_roll, minf(1.0, dt * 10.0))
-	if vehicle_id == "hazard":
-		body_root.position.y = sin(Time.get_ticks_msec() * 0.006) * 0.08
 
-	headlight_beam.visible = in_blackout
-	var bmat: StandardMaterial3D = headlight_beam.material_override
-	bmat.albedo_color.a = 0.24 if in_blackout else 0.05
+	if headlight_spot:
+		headlight_spot.light_energy = 10.5 if in_blackout else 4.2
 
-	var active_col := Color("00f0ff")
+	var active_col := Color("00e5ff")
 	if drift_tier > 0:
 		active_col = Data.DRIFT_TIERS[clampi(drift_tier - 1, 0, Data.DRIFT_TIERS.size() - 1)].color
-		underglow_mat.albedo_color = Color(active_col.r, active_col.g, active_col.b, 0.72)
-		underglow_mat.emission = active_col
-		underglow_mat.emission_energy_multiplier = 3.2 + drift_tier * 1.1
+		underglow_light.light_color = active_col
+		underglow_light.light_energy = 2.6 + float(drift_tier) * 0.9
 	elif boost_t > 0.0:
-		active_col = Color("ff2a85") if boost_t > 0.8 else Color("ffb833")
-		underglow_mat.albedo_color = Color(active_col.r, active_col.g, active_col.b, 0.65)
-		underglow_mat.emission = active_col
-		underglow_mat.emission_energy_multiplier = 4.2
+		active_col = Color("ff2a85") if boost_t > 0.8 else Color("ff9922")
+		underglow_light.light_color = active_col
+		underglow_light.light_energy = 3.8
 	else:
-		underglow_mat.albedo_color = Color(0.0, 0.94, 1.0, 0.25)
-		underglow_mat.emission = Color("00f0ff")
-		underglow_mat.emission_energy_multiplier = 1.6
+		underglow_light.light_color = Color("00c8ff")
+		underglow_light.light_energy = 1.15
 
 	var boosting := boost_t > 0.0 or drift_tier > 0
 	flame_l.visible = boosting
 	flame_r.visible = boosting
 	if boosting:
-		var pulse := 0.85 + 0.35 * sin(Time.get_ticks_msec() * 0.04)
-		var sc := (1.45 if boost_t > 0.0 else 0.65 + drift_tier * 0.25) * pulse
+		var pulse := 0.82 + 0.36 * sin(Time.get_ticks_msec() * 0.045)
+		var sc := (1.35 if boost_t > 0.0 else 0.55 + drift_tier * 0.22) * pulse
 		flame_l.scale = Vector3(1.0, sc, 1.0)
 		flame_r.scale = Vector3(1.0, sc, 1.0)
-		flame_mat.albedo_color = Color(active_col.r, active_col.g, active_col.b, 0.88)
+		flame_mat.albedo_color = Color(active_col.r, active_col.g, active_col.b, 0.78)
 		flame_mat.emission = active_col
 
 	shield_mesh.visible = shield_hp > 0
 	if shield_hp > 0:
-		shield_mesh.rotation.y += dt * 1.8
+		shield_mesh.rotation.y += dt * 1.4
 
 	emp_mesh.visible = emp_t > 0.0 or glitch_t > 0.0
 	if emp_mesh.visible:
 		emp_mesh.rotation.y += dt * 6.5
 		var em_mat: StandardMaterial3D = emp_mesh.material_override
 		var c := Color("00f0ff") if emp_t > 0.0 else Color("ff2a85")
-		em_mat.albedo_color = Color(c.r, c.g, c.b, 0.72)
+		em_mat.albedo_color = Color(c.r, c.g, c.b, 0.65)
 		em_mat.emission = c
 
 	if trail_mesh != null:
@@ -214,25 +247,31 @@ func _update_trail(dt: float, speed: float, drift_tier: int, boost_t: float, col
 		trail_pts.pop_front()
 
 	_trail_acc += dt
-	if (drift_tier > 0 or boost_t > 0.0) and speed > 8.0 and _trail_acc >= 0.03:
+	var is_bike := vehicle_id in ["kusanagi", "prowler"]
+	if (drift_tier > 0 or boost_t > 0.0) and speed > 8.0 and _trail_acc >= 0.025:
 		_trail_acc = 0.0
 		var basis := global_transform.basis
-		var right := basis.x.normalized() * (0.55 if vehicle_id in ["kusanagi", "prowler"] else 0.82)
-		var rear := global_position + basis.z.normalized() * 1.25 + Vector3(0, 0.12, 0)
-		trail_pts.append({"l": rear - right, "r": rear + right, "col": col, "life": 0.55})
-		if trail_pts.size() > 28:
+		var rgt := basis.x.normalized()
+		var rear := global_position + basis.z.normalized() * (1.15 if is_bike else 1.38) + Vector3(0, 0.06, 0)
+		var wheel_off := 0.0 if is_bike else 0.68
+		trail_pts.append({"c": rear, "r": rgt, "off": wheel_off, "col": col, "life": 0.48})
+		if trail_pts.size() > 26:
 			trail_pts.pop_front()
 
 	trail_mesh.clear_surfaces()
 	if trail_pts.size() < 2:
 		return
-	trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for p in trail_pts:
-		var a := clampf(float(p.life) / 0.55, 0.0, 1.0) * 0.72
-		var c: Color = p.col
-		var vc := Color(c.r, c.g, c.b, a)
-		trail_mesh.surface_set_color(vc)
-		trail_mesh.surface_add_vertex(p.l)
-		trail_mesh.surface_set_color(vc)
-		trail_mesh.surface_add_vertex(p.r)
-	trail_mesh.surface_end()
+	var tracks: Array = [0.0] if is_bike else [-1.0, 1.0]
+	for sgn: float in tracks:
+		trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for p in trail_pts:
+			var a := clampf(float(p.life) / 0.48, 0.0, 1.0) * 0.52
+			var c: Color = p.col
+			var vc := Color(c.r, c.g, c.b, a)
+			var center: Vector3 = p.c + p.r * (float(p.off) * sgn)
+			var half_w: Vector3 = p.r * 0.13
+			trail_mesh.surface_set_color(vc)
+			trail_mesh.surface_add_vertex(center - half_w)
+			trail_mesh.surface_set_color(vc)
+			trail_mesh.surface_add_vertex(center + half_w)
+		trail_mesh.surface_end()

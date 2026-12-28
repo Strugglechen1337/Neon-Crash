@@ -173,43 +173,66 @@ func _stage() -> void:
 
 	var env_node := WorldEnvironment.new()
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("070b14")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("243658")
-	env.ambient_light_energy = 1.1
+	var sky := Sky.new()
+	if ResourceLoader.exists("res://assets/textures/night_sky.hdr"):
+		var pm_sky := PanoramaSkyMaterial.new()
+		pm_sky.panorama = load("res://assets/textures/night_sky.hdr")
+		pm_sky.energy_multiplier = 0.72
+		sky.sky_material = pm_sky
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.55
+	env.ambient_light_color = Color("1b273b")
+	env.ambient_light_energy = 0.58
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.0
+	var is_pc := not OS.has_feature("mobile")
+	env.ssao_enabled = is_pc
+	env.ssr_enabled = is_pc
 	env.glow_enabled = true
-	env.glow_intensity = 0.9
-	env.glow_bloom = 0.25
+	env.glow_intensity = 0.45
+	env.glow_bloom = 0.10
+	env.glow_hdr_threshold = 1.15
 	env_node.environment = env
 	stage.add_child(env_node)
 
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color("b6dcff")
-	sun.light_energy = 1.25
+	sun.light_energy = 0.95
 	sun.rotation_degrees = Vector3(-35, -24, 0)
+	sun.shadow_enabled = is_pc
 	stage.add_child(sun)
+
+	var key := SpotLight3D.new()
+	key.light_color = Color("e8f6ff")
+	key.light_energy = 6.5
+	key.spot_range = 14.0
+	key.spot_angle = 48.0
+	stage.add_child(key)
+	key.look_at_from_position(Vector3(2.4, 4.6, 3.0), Vector3(1.0, 0.7, 0.0))
 
 	var rim_c := OmniLight3D.new()
 	rim_c.light_color = Ui.CYAN
-	rim_c.light_energy = 3.2
-	rim_c.omni_range = 12.0
-	rim_c.position = Vector3(2.8, 2.4, 2.2)
+	rim_c.light_energy = 2.6
+	rim_c.omni_range = 10.0
+	rim_c.position = Vector3(3.2, 2.2, 2.0)
 	stage.add_child(rim_c)
 
 	var rim_m := OmniLight3D.new()
 	rim_m.light_color = Ui.MAGENTA
-	rim_m.light_energy = 2.8
-	rim_m.omni_range = 12.0
-	rim_m.position = Vector3(-1.4, 2.2, -2.6)
+	rim_m.light_energy = 2.2
+	rim_m.omni_range = 10.0
+	rim_m.position = Vector3(-1.4, 2.1, -2.4)
 	stage.add_child(rim_m)
 
-	# Nasser PBR Asphalt-Drehteller + Cyberpunk-Garage
+	# Nasser Regenpfützen-Asphalt-Drehteller + Cyberpunk-Garage
 	var floor_m := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(36, 36)
 	floor_m.mesh = pm
-	floor_m.material_override = TrackBuilder.pbr_mat("asphalt", Color("505868"), Vector3(0.25, 0.25, 0.25), true)
+	floor_m.material_override = TrackBuilder.wet_asphalt_mat(Color(0.46, 0.50, 0.58), 0.88)
 	stage.add_child(floor_m)
 
 	var wall := MeshInstance3D.new()

@@ -109,6 +109,50 @@ static func pbr_mat(prefix: String, tint := Color.WHITE, uv_scale := Vector3(0.1
 	return m
 
 
+static func wet_asphalt_mat(tint := Color(0.46, 0.50, 0.58), wetness := 0.84) -> Material:
+	if ResourceLoader.exists("res://shaders/wet_asphalt.gdshader"):
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://shaders/wet_asphalt.gdshader")
+		if ResourceLoader.exists("res://assets/textures/asphalt_albedo.jpg"):
+			sm.set_shader_parameter("albedo_tex", load("res://assets/textures/asphalt_albedo.jpg"))
+		if ResourceLoader.exists("res://assets/textures/asphalt_normal.jpg"):
+			sm.set_shader_parameter("normal_tex", load("res://assets/textures/asphalt_normal.jpg"))
+		if ResourceLoader.exists("res://assets/textures/asphalt_arm.jpg"):
+			sm.set_shader_parameter("arm_tex", load("res://assets/textures/asphalt_arm.jpg"))
+		sm.set_shader_parameter("tint", tint)
+		sm.set_shader_parameter("wetness", wetness)
+		sm.set_shader_parameter("uv_scale", 0.20)
+		return sm
+	return pbr_mat("asphalt", tint, Vector3(0.14, 0.14, 0.14), true)
+
+
+static func skyscraper_window_mat() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("242b38")
+	m.roughness = 0.42
+	m.metallic = 0.45
+	if ResourceLoader.exists("res://assets/textures/skyline_albedo.png"):
+		m.albedo_texture = load("res://assets/textures/skyline_albedo.png")
+	if ResourceLoader.exists("res://assets/textures/skyline_emis.png"):
+		m.emission_enabled = true
+		m.emission_texture = load("res://assets/textures/skyline_emis.png")
+		m.emission_energy_multiplier = 1.55
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(0.055, 0.032, 0.055)
+	return m
+
+
+static func shop_window_mat(light_col: Color, accent_col: Color) -> Material:
+	if ResourceLoader.exists("res://shaders/shop.gdshader"):
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://shaders/shop.gdshader")
+		sm.set_shader_parameter("light", light_col)
+		sm.set_shader_parameter("accent", accent_col)
+		sm.set_shader_parameter("energy", 0.85)
+		return sm
+	return _mat(light_col, 0.2, 0.2, accent_col, 1.4)
+
+
 static func load_prop(prop_name: String) -> Node3D:
 	var path := "res://assets/models/props/%s.glb" % prop_name
 	if ResourceLoader.exists(path):
@@ -125,7 +169,7 @@ func _build_environment() -> void:
 	if ResourceLoader.exists("res://assets/textures/night_sky.hdr"):
 		var pm_sky := PanoramaSkyMaterial.new()
 		pm_sky.panorama = load("res://assets/textures/night_sky.hdr")
-		pm_sky.energy_multiplier = 0.55
+		pm_sky.energy_multiplier = 0.78
 		sky.sky_material = pm_sky
 	else:
 		var sm := ProceduralSkyMaterial.new()
@@ -136,44 +180,81 @@ func _build_environment() -> void:
 		sky.sky_material = sm
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("22304d")
-	env.ambient_light_energy = 0.95
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.55
+	env.ambient_light_color = Color("1b273b")
+	env.ambient_light_energy = 0.52
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# Realistisches ACES Filmic Tonemapping + SSAO + SSR (Spiegelungen auf Regenpfützen!)
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.98
+	var is_pc := not OS.has_feature("mobile")
+	env.ssao_enabled = is_pc
+	env.ssao_radius = 1.8
+	env.ssao_intensity = 1.9
+	env.ssr_enabled = is_pc
+	env.ssr_max_steps = 48
+	env.ssr_fade_in = 0.12
+	env.ssr_fade_out = 1.8
 	env.glow_enabled = true
-	env.glow_intensity = 0.90
-	env.glow_bloom = 0.28
-	env.glow_hdr_threshold = 0.85
+	env.glow_intensity = 0.44
+	env.glow_bloom = 0.10
+	env.glow_hdr_threshold = 1.15
 	env.fog_enabled = true
-	env.fog_light_color = Color("0c1324")
-	env.fog_density = 0.0024
+	env.fog_light_color = Color("0e1626")
+	env.fog_light_energy = 0.65
+	env.fog_density = 0.0042
 	env_node.environment = env
 	add_child(env_node)
 
 	sun_light = DirectionalLight3D.new()
-	sun_light.light_color = Color("a6d2ff")
-	sun_light.light_energy = 1.15
-	sun_light.rotation_degrees = Vector3(-48, -32, 0)
-	sun_light.shadow_enabled = not OS.has_feature("mobile")
+	sun_light.light_color = Color("90bce8")
+	sun_light.light_energy = 0.72
+	sun_light.rotation_degrees = Vector3(-44, 34, 0)
+	sun_light.shadow_enabled = is_pc
 	add_child(sun_light)
 
-	# Dunkler, regenfeuchter Megacity-Untergrund (PBR)
+	# Regenfeuchter Megacity-Untergrund (PBR)
 	var floor_m := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(460, 460)
+	pm.size = Vector2(560, 560)
 	floor_m.mesh = pm
-	floor_m.position.y = -0.06
-	floor_m.material_override = pbr_mat("concrete_floor", Color("2c3444"), Vector3(0.08, 0.08, 0.08), true)
+	floor_m.position.y = -0.08
+	floor_m.material_override = pbr_mat("concrete_floor", Color("242b38"), Vector3(0.08, 0.08, 0.08), true)
 	add_child(floor_m)
+
+	# Ferne 360°-Megacity-Skyline am Horizont (verhindert leeren Horizont in der 3rd-Person-Ansicht!)
+	_build_distant_skyline()
+
+
+func _build_distant_skyline() -> void:
+	var win_mat := skyscraper_window_mat()
+	var dark_mat := pbr_mat("concrete_wall", Color("232a36"), Vector3(0.12, 0.12, 0.12), false)
+	var ring_r := 185.0 if not is_arena else 125.0
+	for i in 28:
+		var ang := TAU * float(i) / 28.0
+		var r := ring_r + float((i * 19) % 38)
+		var h := 48.0 + float((i * 23) % 68)
+		var w := 18.0 + float((i * 11) % 18)
+		var tower := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(w, h, w)
+		tower.mesh = bm
+		tower.material_override = win_mat if i % 3 != 0 else dark_mat
+		tower.position = Vector3(cos(ang) * r, h * 0.5 - 1.0, sin(ang) * r)
+		tower.rotation.y = -ang
+		add_child(tower)
 
 
 func _build_circuit() -> void:
 	var acc_a: Color = cfg.accent_a
 	var acc_b: Color = cfg.accent_b
-	var road_mat := pbr_mat("asphalt", Color("505868"), Vector3(0.14, 0.14, 0.14), true)
-	var curb_a := _mat(acc_a, 0.2, 0.3, acc_a, 2.4)
-	var curb_b := _mat(acc_b, 0.2, 0.3, acc_b, 2.4)
-	var wall_mat := pbr_mat("concrete_wall", Color("586478"), Vector3(0.24, 0.24, 0.24), false)
-	var stripe_mat := _mat(Color("88c8ff"), 0.3, 0.1, Color("3898cc"), 0.7)
+	var road_mat := wet_asphalt_mat(Color(0.48, 0.52, 0.60), 0.86)
+	var curb_a := _mat(acc_a, 0.2, 0.3, acc_a, 2.2)
+	var curb_b := _mat(acc_b, 0.2, 0.3, acc_b, 2.2)
+	var wall_mat := pbr_mat("concrete_wall", Color("505866"), Vector3(0.24, 0.24, 0.24), false)
+	var sidewalk_mat := pbr_mat("concrete_floor", Color("485260"), Vector3(0.22, 0.22, 0.22), true)
+	var stripe_mat := _mat(Color("b6c8dc"), 0.45, 0.05, Color("6688aa"), 0.22)
 
 	# Fahrbahn-Segmente, Kurven-Verbindungen, Banden & Holo-Checkpoints
 	for i in waypoints.size():
@@ -222,26 +303,36 @@ func _build_circuit() -> void:
 			dash.rotation.y = yaw
 			add_child(dash)
 
-		# Leitplanken mit Neon-Streifen links & rechts
+		# Beton-Leitplanken + schmale LED-Leitlinie + Gehweg links & rechts
 		for sgn: float in [-1.0, 1.0]:
 			var wp: Vector2 = mid + side * (road_half_w + 0.65) * sgn
 			var rail := MeshInstance3D.new()
 			var rm := BoxMesh.new()
-			rm.size = Vector3(0.9, 1.35, length * 0.92)
+			rm.size = Vector3(0.85, 1.15, length * 0.94)
 			rail.mesh = rm
 			rail.material_override = wall_mat
-			rail.position = Vector3(wp.x, 0.68, wp.y)
+			rail.position = Vector3(wp.x, 0.58, wp.y)
 			rail.rotation.y = yaw
 			add_child(rail)
 
 			var glow := MeshInstance3D.new()
 			var gm := BoxMesh.new()
-			gm.size = Vector3(1.02, 0.22, length * 0.90)
+			gm.size = Vector3(0.92, 0.10, length * 0.92)
 			glow.mesh = gm
 			glow.material_override = curb_a if sgn < 0.0 else curb_b
-			glow.position = Vector3(wp.x, 1.05, wp.y)
+			glow.position = Vector3(wp.x, 0.92, wp.y)
 			glow.rotation.y = yaw
 			add_child(glow)
+
+			var sw_p: Vector2 = mid + side * (road_half_w + 3.8) * sgn
+			var sw := MeshInstance3D.new()
+			var swm := BoxMesh.new()
+			swm.size = Vector3(5.6, 0.24, length * 0.96)
+			sw.mesh = swm
+			sw.material_override = sidewalk_mat
+			sw.position = Vector3(sw_p.x, 0.08, sw_p.y)
+			sw.rotation.y = yaw
+			add_child(sw)
 
 		# Holo-Checkpoint-Bogen an ausgewählten Waypoints (Start/Ziel bei i == 0)
 		if i == 0 or i % 3 == 0:
@@ -325,13 +416,13 @@ func _build_arena() -> void:
 	cm.height = 0.2
 	cm.radial_segments = 48
 	floor_m.mesh = cm
-	floor_m.material_override = pbr_mat("asphalt", Color("484e62"), Vector3(0.12, 0.12, 0.12), true)
+	floor_m.material_override = wet_asphalt_mat(Color(0.44, 0.48, 0.56), 0.85)
 	floor_m.position.y = -0.02
 	add_child(floor_m)
 
-	# Äußerer Neon-Ringwall
+	# Äußerer Industrie-Ringwall
 	var ring_segs := 32
-	var wall_mat := pbr_mat("metal_plate", Color("556278"), Vector3(0.22, 0.22, 0.22), false)
+	var wall_mat := pbr_mat("metal_plate", Color("485264"), Vector3(0.22, 0.22, 0.22), false)
 	var glow_a := _mat(acc_a, 0.2, 0.2, acc_a, 2.8)
 	var glow_b := _mat(acc_b, 0.2, 0.2, acc_b, 2.8)
 	for i in ring_segs:
@@ -362,13 +453,16 @@ func _build_arena() -> void:
 			fl.rotation.y = atan2(-fl_p.x, -fl_p.y)
 			add_child(fl)
 		elif i % 4 == 2:
-			var bld := load_city_building(i)
-			if bld:
-				var bp2 := Vector2(cos(ang), sin(ang)) * (arena_radius + 14.0)
-				bld.position = Vector3(bp2.x, 0.0, bp2.y)
-				bld.rotation.y = atan2(-bp2.x, -bp2.y)
-				bld.scale = Vector3(11.0, 14.0, 11.0)
-				add_child(bld)
+			var tower := MeshInstance3D.new()
+			var tbm := BoxMesh.new()
+			var th := 28.0 + float((i * 7) % 24)
+			tbm.size = Vector3(14.0, th, 14.0)
+			tower.mesh = tbm
+			tower.material_override = skyscraper_window_mat()
+			var bp2 := Vector2(cos(ang), sin(ang)) * (arena_radius + 14.0)
+			tower.position = Vector3(bp2.x, th * 0.5, bp2.y)
+			tower.rotation.y = -ang
+			add_child(tower)
 
 	# 4 Neon-Säulen als Deckung & Ramm-Hindernisse
 	pillars.clear()
@@ -461,46 +555,54 @@ func _spawn_monorail(pos: Vector2, yaw: float) -> void:
 	add_child(bridge)
 
 
-static func load_city_building(idx: int) -> Node3D:
-	var names := ["building-small-a", "building-small-b", "building-small-c", "building-small-d", "building-garage"]
-	var path := "res://assets/models/city/%s.glb" % names[posmod(idx, names.size())]
-	if ResourceLoader.exists(path):
-		var sc: PackedScene = load(path)
-		if sc:
-			return sc.instantiate()
-	return null
-
-
 func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, acc_a: Color, acc_b: Color) -> void:
-	var b_mat := pbr_mat("concrete_wall" if seed_i % 2 == 0 else "corrugated", Color("3c4558"), Vector3(0.16, 0.16, 0.16), false)
+	var win_mat := skyscraper_window_mat()
+	var conc_mat := pbr_mat("concrete_wall", Color("3a4252"), Vector3(0.18, 0.18, 0.18), false)
+	var corr_mat := pbr_mat("corrugated", Color("363e4c"), Vector3(0.18, 0.18, 0.18), false)
+	var shop_warm := shop_window_mat(Color("ffb870"), acc_b)
+	var shop_cool := shop_window_mat(Color("7ad8ff"), acc_a)
 	var neon_cols := [acc_a, acc_b, Color("ffb833"), Color("33ff99")]
+
 	for sgn: float in [-1.0, 1.0]:
-		var dist := road_half_w + 11.5 + float((seed_i * 7 + int(sgn > 0.0) * 3) % 6)
+		var dist := road_half_w + 13.5 + float((seed_i * 7 + int(sgn > 0.0) * 3) % 5)
 		var pos: Vector2 = mid + side * dist * sgn
-		var h := 14.0 + float((seed_i * 11 + int(sgn > 0.0) * 5) % 18)
-		var w := 11.0 + float((seed_i * 3) % 7)
-		var building := load_city_building(seed_i + int(sgn > 0.0) * 2)
-		if building != null:
-			building.position = Vector3(pos.x, 0.0, pos.y)
-			# Gebäude-Front zur Fahrbahn ausrichten & auf Megacity-Größe skalieren
-			building.rotation.y = atan2(side.x * sgn, side.y * sgn)
-			var b_scale := 9.0 + float((seed_i * 3 + int(sgn > 0.0)) % 4) * 1.4
-			building.scale = Vector3(b_scale, b_scale * (1.15 + float(seed_i % 3) * 0.25), b_scale)
-			add_child(building)
-		else:
-			var b := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(w, h, w)
-			b.mesh = bm
-			b.material_override = b_mat
-			b.position = Vector3(pos.x, h * 0.5, pos.y)
-			b.rotation.y = yaw
-			add_child(b)
-		# Leuchtendes 2:1 Cyberpunk-Billboard an der Fassade (1024x512), auf Straßenhöhe gut sichtbar
+		var h := 24.0 + float((seed_i * 13 + int(sgn > 0.0) * 7) % 26)
+		var w := 13.5 + float((seed_i * 3) % 6)
+		var d := 16.0 + float((seed_i * 5) % 8)
+
+		# Realistischer dunkler Cyberpunk-Wolkenkratzer mit beleuchteten Fensterreihen
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(w, h, d)
+		b.mesh = bm
+		b.material_override = win_mat if (seed_i + int(sgn > 0.0)) % 3 != 0 else (conc_mat if seed_i % 2 == 0 else corr_mat)
+		b.position = Vector3(pos.x, h * 0.5, pos.y)
+		b.rotation.y = yaw
+		add_child(b)
+
+		# Erdgeschoss-Schaufenster (Parallax-3D-Innenraum-Shader zur Straße!)
+		var shop_pos: Vector2 = pos - side * (w * 0.51) * sgn
+		var shop := MeshInstance3D.new()
+		var shm := BoxMesh.new()
+		shm.size = Vector3(0.35, 3.6, d * 0.78)
+		shop.mesh = shm
+		shop.material_override = shop_warm if (seed_i + int(sgn > 0.0)) % 2 == 0 else shop_cool
+		shop.position = Vector3(shop_pos.x, 1.9, shop_pos.y)
+		shop.rotation.y = yaw
+		add_child(shop)
+
+		# Dach-Technik (HVAC-Klimaanlage)
+		var hvac := load_prop("hvac")
+		hvac.position = Vector3(pos.x, h, pos.y)
+		hvac.rotation.y = yaw
+		hvac.scale = Vector3(2.2, 2.2, 2.2)
+		add_child(hvac)
+
+		# Leuchtendes 2:1 Cyberpunk-Billboard an der Fassade (1024x512)
 		var bb_path := "res://assets/textures/billboard_%d.png" % ((seed_i + int(sgn > 0.0)) % 3)
 		var sign_m := MeshInstance3D.new()
 		var sm := BoxMesh.new()
-		sm.size = Vector3(0.35, 3.8, 7.6)
+		sm.size = Vector3(0.30, 3.8, 7.6)
 		sign_m.mesh = sm
 		if ResourceLoader.exists(bb_path):
 			var bmat := StandardMaterial3D.new()
@@ -508,17 +610,32 @@ func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, ac
 			bmat.albedo_texture = btx
 			bmat.emission_enabled = true
 			bmat.emission_texture = btx
-			bmat.emission_energy_multiplier = 2.0
+			bmat.emission_energy_multiplier = 1.65
 			sign_m.material_override = bmat
 		else:
 			var ncol: Color = neon_cols[(seed_i + int(sgn > 0.0)) % neon_cols.size()]
-			sign_m.material_override = _mat(ncol, 0.15, 0.1, ncol, 3.0)
-		var inward: Vector2 = mid + side * (road_half_w + 5.8) * sgn
-		sign_m.position = Vector3(inward.x, 5.4 + float(seed_i % 3) * 1.6, inward.y)
+			sign_m.material_override = _mat(ncol, 0.15, 0.1, ncol, 2.4)
+		var inward: Vector2 = pos - side * (w * 0.52) * sgn
+		sign_m.position = Vector3(inward.x, 6.2 + float(seed_i % 3) * 1.8, inward.y)
 		sign_m.rotation.y = yaw
 		add_child(sign_m)
 
-		# Echte 3D Street-Props am Straßenrand (Marktstände, Flutlichter, Hydranten, Warnschilder, Laternen)
+		# Realistische Straßenlaterne + echtes Licht auf dem nassen Asphalt
+		var lamp_pos: Vector2 = mid + side * (road_half_w + 2.2) * sgn
+		var lamp := load_prop("streetlamp")
+		lamp.position = Vector3(lamp_pos.x, 0.0, lamp_pos.y)
+		lamp.rotation.y = atan2(side.x * sgn, side.y * sgn)
+		add_child(lamp)
+		if seed_i % 2 == 0 and sgn < 0.0:
+			var sl := OmniLight3D.new()
+			sl.light_color = Color("7ad8ff") if seed_i % 4 == 0 else Color("ff80b0")
+			sl.light_energy = 5.5
+			sl.omni_range = 22.0
+			sl.omni_attenuation = 1.5
+			sl.position = Vector3(lamp_pos.x, 6.2, lamp_pos.y)
+			add_child(sl)
+
+		# Street-Props am Gehweg (Neon-Marktstände, Flutlichter, Hydranten, Barrikaden, Kisten, Fässer)
 		var use_stall := (seed_i % 2 == 0 and sgn > 0.0) and ResourceLoader.exists("res://assets/models/props/market_stall.glb")
 		if use_stall:
 			var stall_pos: Vector2 = mid + side * (road_half_w + 4.4) * sgn
@@ -527,8 +644,8 @@ func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, ac
 			stall.rotation.y = atan2(side.x * sgn, side.y * sgn)
 			add_child(stall)
 		else:
-			var prop_pos: Vector2 = mid + side * (road_half_w + 3.2) * sgn
-			var prop_kind: String = ["streetlamp", "flood_lights", "barrier", "fire_hydrant", "wet_sign", "crate", "barrel", "hvac", "generator"][(seed_i * 3 + int(sgn > 0.0)) % 9]
+			var prop_pos: Vector2 = mid + side * (road_half_w + 3.4) * sgn
+			var prop_kind: String = ["flood_lights", "barrier", "fire_hydrant", "wet_sign", "crate", "barrel", "generator"][(seed_i * 3 + int(sgn > 0.0)) % 7]
 			var prop := load_prop(prop_kind)
 			prop.position = Vector3(prop_pos.x, 0.0, prop_pos.y)
 			prop.rotation.y = atan2(side.x * sgn, side.y * sgn) if prop_kind in ["flood_lights", "wet_sign", "fire_hydrant"] else (yaw + (0.0 if sgn > 0.0 else PI))
