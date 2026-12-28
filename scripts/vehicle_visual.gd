@@ -160,9 +160,9 @@ func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: 
 	if vehicle_id == "hazard":
 		body_root.position.y = sin(Time.get_ticks_msec() * 0.006) * 0.08
 
-	headlight_beam.visible = in_blackout or speed > 4.0
+	headlight_beam.visible = in_blackout
 	var bmat: StandardMaterial3D = headlight_beam.material_override
-	bmat.albedo_color.a = 0.42 if in_blackout else 0.14
+	bmat.albedo_color.a = 0.24 if in_blackout else 0.05
 
 	var active_col := Color("00f0ff")
 	if drift_tier > 0:

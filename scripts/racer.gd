@@ -396,8 +396,8 @@ func _update_progress(track: TrackBuilder) -> void:
 	var proj := track.project_on_track(pos)
 	var p := float(proj.progress)
 	wrong_way = speed > 6.0 and forward_vec().dot(Vector2(proj.dir)) < -0.35
-	# Rundenübergang erkennen (von > 0.82 auf < 0.18)
-	if checkpoint_progress > 0.82 and p < 0.18:
+	# Rundenübergang erkennen (nur wenn mindestens 72 % der Runde gefahren wurden)
+	if checkpoint_progress > 0.82 and p < 0.18 and max_progress > 0.72:
 		lap += 1
 		max_progress = p
 	elif p > checkpoint_progress and p - checkpoint_progress < 0.45:

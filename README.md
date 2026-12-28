@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/concept_gameplay.jpg" alt="Neon-Crash: Cyberpunk LAN-Fun-Racer" width="100%"></p>
+<p align="center"><img src="docs/screenshots/titel.jpg" alt="Neon-Crash: 3D-Garage mit Kusanagi-X" width="100%"></p>
 
 <h1 align="center">NEON-CRASH</h1>
 
@@ -14,8 +14,16 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein g
 <img src="https://img.shields.io/badge/Godot-4.7.2-ffb833?style=for-the-badge&logo=godotengine&logoColor=white&labelColor=090e17" alt="Godot 4.7.2">
 </p>
 
+<h3 align="center">
+<a href="https://github.com/Strugglechen1337/Neon-Crash/releases/latest/download/NeonCrash-windows-x86_64.zip">⬇ Windows</a>
+&nbsp;·&nbsp;
+<a href="https://github.com/Strugglechen1337/Neon-Crash/releases/latest/download/NeonCrash-android.apk">⬇ Android</a>
+&nbsp;·&nbsp;
+<a href="https://github.com/Strugglechen1337/Neon-Crash/releases/latest/download/NeonCrash-linux-x86_64.zip">⬇ Linux</a>
+</h3>
+
 <p align="center">
-<a href="https://github.com/Strugglechen1337/Neon-Crash/releases/latest"><b>⬇ Herunterladen (Windows · Linux · Android)</b></a> ·
+<a href="#bilder">Bilder</a> ·
 <a href="#fahrzeug-roster">Fahrzeuge</a> ·
 <a href="#zusammen-spielen">Zusammen spielen</a> ·
 <a href="#steuerung">Steuerung</a> ·
@@ -27,14 +35,24 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein g
 
 ## Was dich erwartet
 
-- **6 unverwechselbare Fahrzeuge:** Vom messerscharfen Cyber-Superbike bis zum schweren Industrie-Gabelstapler – jedes mit eigener Masse, Drift-Charakteristik und 3D-Modell.
+- **6 unverwechselbare Fahrzeuge:** Vom messerscharfen Cyber-Superbike bis zum schweren Industrie-Gabelstapler – jedes mit eigener Masse, Drift-Charakteristik und eigenem 3D-Modell.
 - **3-Stufen Plasma-Drift:** Driften lädt den Kondensator über **Cyan → Orange → Magenta** auf und zündet beim Loslassen den Nachbrenner samt Neon-Reifenspuren.
 - **Overclock-Leiste (Near Miss):** Knappes Vorbeirasen an Banden oder Gegnern füllt automatisch den Mini-Boost.
 - **5 Quick-Hacks:** *EMP-Impuls*, *Glitch-Spur* (invertierte Lenkung), *Ziel-Drohne*, *Firewall-Schild* und *Signal-Jammer* als Comeback-Item.
-- **Lebendige Megacity-Strecken:** Regenfeuchter PBR-Asphalt, Neon-Boost-Pads (Standard & Drift-Winkel), schließende Sicherheits-Schotts, kreuzende Transportdrohnen, Stromausfall-Zonen und Risk/Reward-Wartungsschächte.
+- **Lebendige Megacity-Strecken:** Regenfeuchter PBR-Asphalt, Holo-Checkpoints, Hochbahn-Brücken, Neon-Marktstände, Boost-Pads, Sicherheits-Schotts, Transportdrohnen, Stromausfall-Zonen und Wartungsschacht-Abkürzungen.
 - **3 Modi für den LAN-Abend:** *City-Circuit*, *Blackout-Elimination* (alle 20 s fliegt der Letzte raus) und *Scrap-Arena* (Ramm- & Hack-Deathmatch).
 - **Zero-Config LAN & Serverloses Internet:** Lobbys erscheinen automatisch im WLAN; übers Internet reicht ein 15-stelliger Einladungscode per UPnP.
 - **Aktuell mit einem Klick:** Der eingebaute Auto-Updater erkennt neue GitHub-Releases, lädt sie per SHA-256 geprüft herunter und installiert sie automatisch.
+
+---
+
+## Bilder
+
+| Neon-Markt Sektor 04 | Industrie-Docks 99 |
+|:---:|:---:|
+| ![City-Circuit in Neon-Markt Sektor 04](docs/screenshots/rennen.jpg) | ![Drift-Duell in den Industrie-Docks 99](docs/screenshots/docks.jpg) |
+| **Scrap-Arena Null** | **LAN- &amp; Online-Lobby** |
+| ![EMP-Schockwelle in der Scrap-Arena Null](docs/screenshots/arena.jpg) | ![Neon-Lobby mit Hazard-99 und UPnP-Einladungscode](docs/screenshots/lobby.jpg) |
 
 ---
 
@@ -53,7 +71,7 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein g
 
 ---
 
-## Spielmodi & Quick-Hacks
+## Spielmodi &amp; Quick-Hacks
 
 | Modus | Regelwerk |
 |---|---|
@@ -77,7 +95,7 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein g
 
 **Linux:** `NeonCrash-linux-x86_64.zip` entpacken und `NeonCrash.x86_64` starten (64-Bit mit Vulkan).
 
-**Android & AYN Thor:** `NeonCrash-android.apk` laden, öffnen und Installation erlauben (64-Bit mit Vulkan). Bei Nutzung von Sticks/Tasten blenden sich die Touch-Knöpfe automatisch aus.
+**Android &amp; AYN Thor:** `NeonCrash-android.apk` laden, öffnen und Installation erlauben (64-Bit mit Vulkan). Bei Nutzung von Sticks/Tasten blenden sich die Touch-Knöpfe automatisch aus.
 
 **Auto-Updater:** Neue Versionen meldet das Spiel im Hauptmenü automatisch, lädt sie stückweise herunter, prüft SHA-256 und startet selbstständig neu. Alle Einstellungen bleiben erhalten.
 
@@ -89,7 +107,7 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein g
 
 **Übers Internet (ohne Server):** Der Gastgeber klickt in der Lobby auf **Internet öffnen** und verschickt den 15-stelligen Einladungscode (UPnP-Portfreigabe am Router). Die anderen geben den Code unter **Netzwerkspiel** ein.
 
-**Host-Migration & Cyber-Bots:** Fällt im WLAN der Gastgeber aus, übernimmt automatisch ein Mitspieler die Lobby. Leere Plätze füllen Cyber-Bots (`N3ON_01`, `V-BOT`, …) auf bis zu 8 Fahrer auf.
+**Host-Migration &amp; Cyber-Bots:** Fällt im WLAN der Gastgeber aus, übernimmt automatisch ein Mitspieler die Lobby. Leere Plätze füllen Cyber-Bots (`N3ON_01`, `V-BOT`, …) auf bis zu 8 Fahrer auf.
 
 ---
 
@@ -115,11 +133,11 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein g
 Gebaut mit **Godot 4.7.2** und **Blender 5.2.3**. Eigene 3D-Modelle, Texturen und Sounds lassen sich direkt austauschen – siehe [docs/ASSET_WUNSCHLISTE.md](docs/ASSET_WUNSCHLISTE.md).
 
 ```bash
-python tools/make_assets.py                                  # Icons & Boot-Splash erzeugen
+python tools/make_assets.py                                     # Icons & Boot-Splash erzeugen
 blender -b --factory-startup -P tools/blender/build_vehicles.py # Alle 6 Fahrzeug-GLBs bauen
-godot --headless --editor --path . --quit                    # Ressourcen importieren
+godot --headless --editor --path . --quit                       # Ressourcen importieren
 for t in tests/test_*.gd; do godot --headless --path . --script "res://$t" || exit 1; done
-tools/build.sh 0.1.0                                         # Windows-ZIP, Linux-ZIP & Android-APK bauen
+tools/build.sh 0.1.0                                            # Windows-ZIP, Linux-ZIP & Android-APK bauen
 ```
 
 </details>

@@ -70,6 +70,13 @@ func _ready() -> void:
 	Net.found.connect(_found)
 	multiplayer.peer_disconnected.connect(game.peer_left)
 	_home()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shots="):
+			var sc: Node = load("res://tools/screenshots.gd").new()
+			sc.main = self
+			sc.out_dir = a.trim_prefix("--shots=")
+			add_child(sc)
+			return
 	updater = ReleaseUpdater.new()
 	add_child(updater)
 
@@ -218,7 +225,7 @@ func _stage() -> void:
 		bm.size = Vector2(5.2, 2.4)
 		board.mesh = bm
 		board.rotation_degrees = Vector3(90, 0, 0)
-		board.position = Vector3(1.4, 3.3, -4.74)
+		board.position = Vector3(1.9, 2.75, -4.74)
 		var bmat := StandardMaterial3D.new()
 		var btx: Texture2D = load("res://assets/textures/billboard_0.png")
 		bmat.albedo_texture = btx
