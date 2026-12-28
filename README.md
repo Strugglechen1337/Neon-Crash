@@ -119,6 +119,7 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein g
 | Gas / Bremse | `W / S` oder `▲ / ▼` | `RT` / `LT` | Auto-Gas / `BREMS` |
 | Plasma-Drift | `Umschalt` (`Shift`) oder `Leertaste` | `B` oder `LB` | `DRIFT` |
 | Quick-Hack nutzen | `E`, `F` oder `Enter` | `A`, `X`, `Y` oder `RB` | `HACK` |
+| Kamera wechseln (3rd-Person / Nah / Iso) | `C` | Rechter Stick drücken (`R3`) | – |
 | Rangliste / Chat | `Tab` / `T` | `Select` / D-Pad runter | – |
 | Pause / Vollbild | `Esc` / `F11` | `Start` | Tippen |
 | Fahrzeug im Menü wechseln | Maus / `◀ ▶` | `LB` / `RB` | Tippen |

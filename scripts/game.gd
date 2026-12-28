@@ -36,6 +36,8 @@ var _shake := 0.0
 var _finished_match := false
 var _finish_wait := 0.0
 var _last_count_int := 4
+var cam_mode := 0  # 0 = 3rd-Person Mario-Kart, 1 = Nah, 2 = Isometrisch
+var _cam_yaw := 0.0
 
 
 func start(match_cfg: Dictionary) -> void:
@@ -79,10 +81,14 @@ func start(match_cfg: Dictionary) -> void:
 		local_racer = racers[0]
 
 	cam = Camera3D.new()
-	cam.fov = 48.0
-	cam.far = 360.0
+	cam.fov = 62.0
+	cam.far = 420.0
 	add_child(cam)
 	cam.make_current()
+	if is_instance_valid(local_racer):
+		_cam_yaw = local_racer.yaw
+		var fwd := local_racer.forward_vec()
+		cam.position = Vector3(local_racer.pos.x - fwd.x * 7.6, 3.3, local_racer.pos.y - fwd.y * 7.6)
 	_place_camera(1.0)
 
 	active = true
@@ -543,18 +549,47 @@ func _finish_match(results: Array, match_mode: String) -> void:
 	ended.emit(typed, match_mode)
 
 
+func cycle_camera() -> void:
+	cam_mode = (cam_mode + 1) % 3
+	var names := ["3RD-PERSON (MARIO-KART)", "3RD-PERSON NAH", "ISOMETRISCH"]
+	feed_event.emit("KAMERA: " + names[cam_mode], Ui.CYAN)
+
+
 func _place_camera(dt: float) -> void:
 	if cam == null or not is_instance_valid(local_racer):
 		return
 	var r := local_racer
-	# Isometrische / schräge Top-Down Cyberpunk-Rennkamera wie im Konzeptbild
-	var speed_zoom := clampf(r.speed / 45.0, 0.0, 1.0)
-	var look_ahead := r.forward_vec() * (6.5 + speed_zoom * 5.0)
-	var target := Vector3(r.pos.x + look_ahead.x, 0.6, r.pos.y + look_ahead.y)
-	var offset := Vector3(0.0, 26.0 + speed_zoom * 5.5, 22.0 + speed_zoom * 4.0)
-	var desired := Vector3(r.pos.x, 0.0, r.pos.y) + offset
+	var speed_norm := clampf(r.speed / 46.0, 0.0, 1.2)
+	var boosting := r.boost_t > 0.0
 	_shake = maxf(0.0, _shake - dt * 2.4)
+
+	if cam_mode == 2:
+		# Klassische isometrische Übersichtskamera
+		cam.fov = lerpf(cam.fov, 48.0, minf(1.0, dt * 6.0))
+		var look_ahead := r.forward_vec() * (6.5 + speed_norm * 4.5)
+		var target := Vector3(r.pos.x + look_ahead.x, 0.6, r.pos.y + look_ahead.y)
+		var desired := Vector3(r.pos.x, 26.0 + speed_norm * 5.0, r.pos.y + 22.0 + speed_norm * 4.0)
+		if _shake > 0.0:
+			desired += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.85
+		cam.position = cam.position.lerp(desired, minf(1.0, dt * 7.5))
+		cam.look_at(target, Vector3.UP)
+		return
+
+	# 3rd-Person Mario-Kart Chase-Kamera direkt hinter dem Fahrzeug
+	var yaw_follow := 5.2 if r.drifting else 7.8
+	_cam_yaw = lerp_angle(_cam_yaw, r.yaw, minf(1.0, dt * yaw_follow))
+	var cam_fwd := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
+	var dist := (5.4 if cam_mode == 1 else 7.4) + (1.15 if boosting else speed_norm * 0.55)
+	var height := (2.35 if cam_mode == 1 else 3.25) + speed_norm * 0.25
+	var desired := Vector3(r.pos.x - cam_fwd.x * dist, height, r.pos.y - cam_fwd.y * dist)
 	if _shake > 0.0:
-		desired += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.85
-	cam.position = cam.position.lerp(desired, minf(1.0, dt * 7.5))
+		desired += Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * _shake * 0.45
+	var pos_lerp := 1.0 if dt >= 0.99 else minf(1.0, dt * 11.5)
+	cam.position = cam.position.lerp(desired, pos_lerp)
+
+	var look_dist := 11.5 if cam_mode == 1 else 13.5
+	var target := Vector3(r.pos.x + cam_fwd.x * look_dist, 1.45, r.pos.y + cam_fwd.y * look_dist)
 	cam.look_at(target, Vector3.UP)
+
+	var target_fov := (66.0 if cam_mode == 1 else 62.0) + speed_norm * 6.5 + (8.0 if boosting else 0.0)
+	cam.fov = lerpf(cam.fov, target_fov, minf(1.0, dt * 6.5))

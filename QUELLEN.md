@@ -6,7 +6,8 @@
 
 - **PBR-Materialien:** asphalt_04, concrete_floor_worn_001, concrete_wall_003, metal_plate_02, corrugated_iron_02, container_side
 - **HDRI-Nachthimmel:** rogland_moonlit_night
-- **3D-Props:** concrete_road_barrier_02, old_military_crate, portable_generator, Barrel_01
+- **3D-Props:** `concrete_road_barrier_02`, `old_military_crate`, `portable_generator`, `Barrel_01`, `flood_lights`, `fire_hydrant`, `WetFloorSign_01` (Poly Haven, CC0)
+- **3D-Stadtgebäude:** `building-small-a..d.glb`, `building-garage.glb` (Kenney City Kit / Starter-Kit-City-Builder, CC0)
 - **Eigene Cyberpunk-Props:** streetlamp.glb, hvac.glb, skyline_albedo.png, skyline_emis.png (aus dem eigenen Projekt Chrome Protocol, frei verwendbar)
 
 ## Neue Original-Assets (28.12.2026)

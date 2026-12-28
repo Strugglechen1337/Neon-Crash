@@ -4,6 +4,7 @@ extends Control
 
 signal pause_pressed
 signal chat_pressed
+signal camera_pressed
 signal device_changed(dev: String)
 
 var device := "kb"  # "kb", "pad", "touch"
@@ -86,6 +87,9 @@ func _input(e: InputEvent) -> void:
 			KEY_T:
 				chat_pressed.emit()
 				get_viewport().set_input_as_handled()
+			KEY_C:
+				camera_pressed.emit()
+				get_viewport().set_input_as_handled()
 			KEY_E, KEY_F, KEY_ENTER:
 				_hack_queued = true
 	elif e is InputEventJoypadButton and e.pressed:
@@ -95,6 +99,8 @@ func _input(e: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			JOY_BUTTON_DPAD_DOWN:
 				chat_pressed.emit()
+			JOY_BUTTON_RIGHT_STICK:
+				camera_pressed.emit()
 			JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_RIGHT_SHOULDER:
 				_hack_queued = true
 	elif e is InputEventScreenTouch:

@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.2.0 – 3rd-Person Mario-Kart-Kamera & echte 3D-Stadt-Assets
+- Neue **3rd-Person Verfolgerkamera** direkt hinter dem Fahrzeug wie in Mario Kart (mit dynamischem Drift-Winkel, Boost-FOV-Kick und Kamera-Umschalter via `C` / `R3`: 3rd-Person / Nah / Isometrisch).
+- Echte CC0-3D-Gebäude aus dem **Kenney City Kit** (`building-small-a..d`, `building-garage`) und fotorealistische **Poly Haven PBR-Street-Props** (`flood_lights`, `fire_hydrant`, `wet_sign`) entlang der Strecken und rund um die Scrap-Arena.
+- Alle 23 eigenen Assets (6 detaillierte Fahrzeuge, 4 Streckenobjekte, 3 Neon-Billboards, 6 SFX, 4 Synthwave-Tracks) voll eingebunden.
+
 ## 0.1.0 – Grundgerüst, Auto-Updater & LAN/Internet-Multiplayer
 - Godot 4.7.2 Projekt-Setup für Windows, Linux und Android (inkl. AYN Thor).
 - In-Game Auto-Updater mit GitHub-Release-Prüfung, Range-Downloads, SHA-256-Verifikation und atomarem Tausch.

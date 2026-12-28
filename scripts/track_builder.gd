@@ -354,6 +354,21 @@ func _build_arena() -> void:
 		g.position = Vector3(pos.x, 2.5, pos.y)
 		g.rotation.y = -ang + PI * 0.5
 		add_child(g)
+		# Flutlichter & Gebäude rund um die Scrap-Arena für echte 3rd-Person-Kulisse
+		if i % 4 == 0:
+			var fl := load_prop("flood_lights")
+			var fl_p := Vector2(cos(ang), sin(ang)) * (arena_radius + 3.5)
+			fl.position = Vector3(fl_p.x, 0.0, fl_p.y)
+			fl.rotation.y = atan2(-fl_p.x, -fl_p.y)
+			add_child(fl)
+		elif i % 4 == 2:
+			var bld := load_city_building(i)
+			if bld:
+				var bp2 := Vector2(cos(ang), sin(ang)) * (arena_radius + 14.0)
+				bld.position = Vector3(bp2.x, 0.0, bp2.y)
+				bld.rotation.y = atan2(-bp2.x, -bp2.y)
+				bld.scale = Vector3(11.0, 14.0, 11.0)
+				add_child(bld)
 
 	# 4 Neon-Säulen als Deckung & Ramm-Hindernisse
 	pillars.clear()
@@ -446,6 +461,16 @@ func _spawn_monorail(pos: Vector2, yaw: float) -> void:
 	add_child(bridge)
 
 
+static func load_city_building(idx: int) -> Node3D:
+	var names := ["building-small-a", "building-small-b", "building-small-c", "building-small-d", "building-garage"]
+	var path := "res://assets/models/city/%s.glb" % names[posmod(idx, names.size())]
+	if ResourceLoader.exists(path):
+		var sc: PackedScene = load(path)
+		if sc:
+			return sc.instantiate()
+	return null
+
+
 func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, acc_a: Color, acc_b: Color) -> void:
 	var b_mat := pbr_mat("concrete_wall" if seed_i % 2 == 0 else "corrugated", Color("3c4558"), Vector3(0.16, 0.16, 0.16), false)
 	var neon_cols := [acc_a, acc_b, Color("ffb833"), Color("33ff99")]
@@ -454,19 +479,28 @@ func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, ac
 		var pos: Vector2 = mid + side * dist * sgn
 		var h := 14.0 + float((seed_i * 11 + int(sgn > 0.0) * 5) % 18)
 		var w := 11.0 + float((seed_i * 3) % 7)
-		var b := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(w, h, w)
-		b.mesh = bm
-		b.material_override = b_mat
-		b.position = Vector3(pos.x, h * 0.5, pos.y)
-		b.rotation.y = yaw
-		add_child(b)
-		# Leuchtendes 2:1 Cyberpunk-Billboard an der Fassade (1024x512)
+		var building := load_city_building(seed_i + int(sgn > 0.0) * 2)
+		if building != null:
+			building.position = Vector3(pos.x, 0.0, pos.y)
+			# Gebäude-Front zur Fahrbahn ausrichten & auf Megacity-Größe skalieren
+			building.rotation.y = atan2(side.x * sgn, side.y * sgn)
+			var b_scale := 9.0 + float((seed_i * 3 + int(sgn > 0.0)) % 4) * 1.4
+			building.scale = Vector3(b_scale, b_scale * (1.15 + float(seed_i % 3) * 0.25), b_scale)
+			add_child(building)
+		else:
+			var b := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(w, h, w)
+			b.mesh = bm
+			b.material_override = b_mat
+			b.position = Vector3(pos.x, h * 0.5, pos.y)
+			b.rotation.y = yaw
+			add_child(b)
+		# Leuchtendes 2:1 Cyberpunk-Billboard an der Fassade (1024x512), auf Straßenhöhe gut sichtbar
 		var bb_path := "res://assets/textures/billboard_%d.png" % ((seed_i + int(sgn > 0.0)) % 3)
 		var sign_m := MeshInstance3D.new()
 		var sm := BoxMesh.new()
-		sm.size = Vector3(0.45, 3.8, 7.6)
+		sm.size = Vector3(0.35, 3.8, 7.6)
 		sign_m.mesh = sm
 		if ResourceLoader.exists(bb_path):
 			var bmat := StandardMaterial3D.new()
@@ -474,31 +508,30 @@ func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, ac
 			bmat.albedo_texture = btx
 			bmat.emission_enabled = true
 			bmat.emission_texture = btx
-			bmat.emission_energy_multiplier = 1.85
+			bmat.emission_energy_multiplier = 2.0
 			sign_m.material_override = bmat
 		else:
 			var ncol: Color = neon_cols[(seed_i + int(sgn > 0.0)) % neon_cols.size()]
 			sign_m.material_override = _mat(ncol, 0.15, 0.1, ncol, 3.0)
-		var inward: Vector2 = pos - side * (w * 0.52) * sgn
-		sign_m.position = Vector3(inward.x, maxf(6.5, h * 0.48), inward.y)
+		var inward: Vector2 = mid + side * (road_half_w + 5.8) * sgn
+		sign_m.position = Vector3(inward.x, 5.4 + float(seed_i % 3) * 1.6, inward.y)
 		sign_m.rotation.y = yaw
 		add_child(sign_m)
 
-		# Echte 3D Street-Props am Straßenrand (inkl. Neon-Marktstände zur Straße gedreht)
+		# Echte 3D Street-Props am Straßenrand (Marktstände, Flutlichter, Hydranten, Warnschilder, Laternen)
 		var use_stall := (seed_i % 2 == 0 and sgn > 0.0) and ResourceLoader.exists("res://assets/models/props/market_stall.glb")
 		if use_stall:
 			var stall_pos: Vector2 = mid + side * (road_half_w + 4.4) * sgn
 			var stall := load_prop("market_stall")
 			stall.position = Vector3(stall_pos.x, 0.0, stall_pos.y)
-			# Marktfront ist -Z -> nach innen zur Fahrbahn drehen
 			stall.rotation.y = atan2(side.x * sgn, side.y * sgn)
 			add_child(stall)
 		else:
-			var prop_pos: Vector2 = mid + side * (road_half_w + 3.4) * sgn
-			var prop_kind: String = ["streetlamp", "barrier", "crate", "barrel", "hvac", "generator"][(seed_i * 2 + int(sgn > 0.0)) % 6]
+			var prop_pos: Vector2 = mid + side * (road_half_w + 3.2) * sgn
+			var prop_kind: String = ["streetlamp", "flood_lights", "barrier", "fire_hydrant", "wet_sign", "crate", "barrel", "hvac", "generator"][(seed_i * 3 + int(sgn > 0.0)) % 9]
 			var prop := load_prop(prop_kind)
 			prop.position = Vector3(prop_pos.x, 0.0, prop_pos.y)
-			prop.rotation.y = yaw + (0.0 if sgn > 0.0 else PI)
+			prop.rotation.y = atan2(side.x * sgn, side.y * sgn) if prop_kind in ["flood_lights", "wet_sign", "fire_hydrant"] else (yaw + (0.0 if sgn > 0.0 else PI))
 			add_child(prop)
 
 

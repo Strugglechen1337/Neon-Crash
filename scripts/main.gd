@@ -60,6 +60,7 @@ func _ready() -> void:
 	game.feed_event.connect(hud.push_feed)
 	controls.pause_pressed.connect(_pause)
 	controls.chat_pressed.connect(_talk)
+	controls.camera_pressed.connect(game.cycle_camera)
 	Net.begin.connect(_begin)
 	Net.left.connect(_net_left)
 	Net.host_moved.connect(_host_moved)
@@ -419,7 +420,7 @@ func _home() -> void:
 	box.add_child(Ui.button("Spiel beenden", _quit))
 	box.add_child(Ui.neon_bar(Color(Ui.CYAN, 0.35), 1.0))
 	box.add_child(Ui.label("Version %s  ·  Windows, Linux & Android" % ReleaseUpdater.version(), 14, Ui.MUTED))
-	var hint := Ui.label("Tastatur: WASD/Pfeile · Shift/Space Drift · E/F Quick-Hack · Tab Rangliste · F11 Vollbild\nController: Stick Lenken · RT Gas · B/LB Drift · X/RB Hack · LB/RB im Menü Fahrzeug", 13, Ui.MUTED)
+	var hint := Ui.label("Tastatur: WASD/Pfeile · Shift/Space Drift · E/F Quick-Hack · C Kamera · Tab Rangliste · F11 Vollbild\nController: Stick Lenken · RT Gas · B/LB Drift · X/RB Hack · R3 Kamera · LB/RB im Menü Fahrzeug", 13, Ui.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(hint)
 	b_solo.grab_focus.call_deferred()
