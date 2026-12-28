@@ -153,13 +153,18 @@ static func shop_window_mat(light_col: Color, accent_col: Color) -> Material:
 	return _mat(light_col, 0.2, 0.2, accent_col, 1.4)
 
 
+static var _prop_cache := {}
+
+
 static func load_prop(prop_name: String) -> Node3D:
 	var path := "res://assets/models/props/%s.glb" % prop_name
-	if ResourceLoader.exists(path):
-		var sc: PackedScene = load(path)
-		if sc:
-			return sc.instantiate()
-	return Node3D.new()
+	if not _prop_cache.has(path):
+		if ResourceLoader.exists(path):
+			_prop_cache[path] = load(path)
+		else:
+			return Node3D.new()
+	var sc: PackedScene = _prop_cache[path]
+	return sc.instantiate() if sc else Node3D.new()
 
 
 func _build_environment() -> void:
@@ -338,9 +343,14 @@ func _build_circuit() -> void:
 		if i == 0 or i % 3 == 0:
 			_spawn_checkpoint_arch(a, yaw, i == 0, acc_a if i == 0 else acc_b)
 
-		# Hochbahn-Überführung (Monorail) über ausgewählte Geraden
+		# Hochbahn-Überführung (Monorail) & Flyover-Brücke über ausgewählte Geraden
 		if i in [1, 5, 8]:
 			_spawn_monorail(mid, yaw)
+		elif i == 4 and ResourceLoader.exists("res://assets/models/props/overpass.glb"):
+			var ov := load_prop("overpass")
+			ov.position = Vector3(mid.x, 0.0, mid.y)
+			ov.rotation.y = yaw
+			add_child(ov)
 
 		# Megacity-Hochhäuser & Neon-Schilder entlang der Straße
 		_spawn_city_blocks(mid, side, yaw, i, acc_a, acc_b)
@@ -445,24 +455,41 @@ func _build_arena() -> void:
 		g.position = Vector3(pos.x, 2.5, pos.y)
 		g.rotation.y = -ang + PI * 0.5
 		add_child(g)
-		# Flutlichter & Gebäude rund um die Scrap-Arena für echte 3rd-Person-Kulisse
+		# Flutlichter, Container, Hafenkräne & Gebäude rund um die Scrap-Arena
 		if i % 4 == 0:
 			var fl := load_prop("flood_lights")
 			var fl_p := Vector2(cos(ang), sin(ang)) * (arena_radius + 3.5)
 			fl.position = Vector3(fl_p.x, 0.0, fl_p.y)
 			fl.rotation.y = atan2(-fl_p.x, -fl_p.y)
 			add_child(fl)
+			if i % 8 == 0 and ResourceLoader.exists("res://assets/models/props/container.glb"):
+				var cont := load_prop("container")
+				var cp := Vector2(cos(ang + 0.14), sin(ang + 0.14)) * (arena_radius + 5.0)
+				cont.position = Vector3(cp.x, 0.0, cp.y)
+				cont.rotation.y = -ang
+				add_child(cont)
 		elif i % 4 == 2:
-			var tower := MeshInstance3D.new()
-			var tbm := BoxMesh.new()
-			var th := 28.0 + float((i * 7) % 24)
-			tbm.size = Vector3(14.0, th, 14.0)
-			tower.mesh = tbm
-			tower.material_override = skyscraper_window_mat()
 			var bp2 := Vector2(cos(ang), sin(ang)) * (arena_radius + 14.0)
-			tower.position = Vector3(bp2.x, th * 0.5, bp2.y)
-			tower.rotation.y = -ang
-			add_child(tower)
+			if i % 8 == 2 and ResourceLoader.exists("res://assets/models/props/crane.glb"):
+				var cr := load_prop("crane")
+				cr.position = Vector3(bp2.x, 0.0, bp2.y)
+				cr.rotation.y = atan2(-bp2.x, -bp2.y)
+				add_child(cr)
+			elif ResourceLoader.exists("res://assets/models/props/building_cyber_1.glb"):
+				var cb := load_prop("building_cyber_1")
+				cb.position = Vector3(bp2.x, 0.0, bp2.y)
+				cb.rotation.y = atan2(-bp2.x, -bp2.y)
+				add_child(cb)
+			else:
+				var tower := MeshInstance3D.new()
+				var tbm := BoxMesh.new()
+				var th := 28.0 + float((i * 7) % 24)
+				tbm.size = Vector3(14.0, th, 14.0)
+				tower.mesh = tbm
+				tower.material_override = skyscraper_window_mat()
+				tower.position = Vector3(bp2.x, th * 0.5, bp2.y)
+				tower.rotation.y = -ang
+				add_child(tower)
 
 	# 4 Neon-Säulen als Deckung & Ramm-Hindernisse
 	pillars.clear()
@@ -562,69 +589,111 @@ func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, ac
 	var shop_warm := shop_window_mat(Color("ffb870"), acc_b)
 	var shop_cool := shop_window_mat(Color("7ad8ff"), acc_a)
 	var neon_cols := [acc_a, acc_b, Color("ffb833"), Color("33ff99")]
+	var is_docks := str(cfg.get("id", "")) == "industrie_docks"
 
 	for sgn: float in [-1.0, 1.0]:
-		var dist := road_half_w + 13.5 + float((seed_i * 7 + int(sgn > 0.0) * 3) % 5)
+		var face_road := atan2(side.x * sgn, side.y * sgn)
+		var slot := (seed_i * 2 + int(sgn > 0.0))
+		var dist := road_half_w + 13.5 + float((seed_i * 7 + int(sgn > 0.0) * 3) % 4)
 		var pos: Vector2 = mid + side * dist * sgn
-		var h := 24.0 + float((seed_i * 13 + int(sgn > 0.0) * 7) % 26)
-		var w := 13.5 + float((seed_i * 3) % 6)
-		var d := 16.0 + float((seed_i * 5) % 8)
+		var placed_real_building := false
 
-		# Realistischer dunkler Cyberpunk-Wolkenkratzer mit beleuchteten Fensterreihen
-		var b := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(w, h, d)
-		b.mesh = bm
-		b.material_override = win_mat if (seed_i + int(sgn > 0.0)) % 3 != 0 else (conc_mat if seed_i % 2 == 0 else corr_mat)
-		b.position = Vector3(pos.x, h * 0.5, pos.y)
-		b.rotation.y = yaw
-		add_child(b)
-
-		# Erdgeschoss-Schaufenster (Parallax-3D-Innenraum-Shader zur Straße!)
-		var shop_pos: Vector2 = pos - side * (w * 0.51) * sgn
-		var shop := MeshInstance3D.new()
-		var shm := BoxMesh.new()
-		shm.size = Vector3(0.35, 3.6, d * 0.78)
-		shop.mesh = shm
-		shop.material_override = shop_warm if (seed_i + int(sgn > 0.0)) % 2 == 0 else shop_cool
-		shop.position = Vector3(shop_pos.x, 1.9, shop_pos.y)
-		shop.rotation.y = yaw
-		add_child(shop)
-
-		# Dach-Technik (HVAC-Klimaanlage)
-		var hvac := load_prop("hvac")
-		hvac.position = Vector3(pos.x, h, pos.y)
-		hvac.rotation.y = yaw
-		hvac.scale = Vector3(2.2, 2.2, 2.2)
-		add_child(hvac)
-
-		# Leuchtendes 2:1 Cyberpunk-Billboard an der Fassade (1024x512)
-		var bb_path := "res://assets/textures/billboard_%d.png" % ((seed_i + int(sgn > 0.0)) % 3)
-		var sign_m := MeshInstance3D.new()
-		var sm := BoxMesh.new()
-		sm.size = Vector3(0.30, 3.8, 7.6)
-		sign_m.mesh = sm
-		if ResourceLoader.exists(bb_path):
-			var bmat := StandardMaterial3D.new()
-			var btx: Texture2D = load(bb_path)
-			bmat.albedo_texture = btx
-			bmat.emission_enabled = true
-			bmat.emission_texture = btx
-			bmat.emission_energy_multiplier = 1.65
-			sign_m.material_override = bmat
+		if is_docks:
+			# Industrie-Docks 99: echte Lagerhallen, Hafenkräne & Schiffscontainer-Stapel
+			if slot % 3 == 0 and ResourceLoader.exists("res://assets/models/props/building_industrial.glb"):
+				var wh := load_prop("building_industrial")
+				var wh_p: Vector2 = mid + side * (road_half_w + 16.5) * sgn
+				wh.position = Vector3(wh_p.x, 0.0, wh_p.y)
+				wh.rotation.y = face_road
+				wh.scale = Vector3(0.46, 0.72, 0.46)
+				add_child(wh)
+				placed_real_building = true
+			elif slot % 3 == 1 and ResourceLoader.exists("res://assets/models/props/crane.glb"):
+				var crane := load_prop("crane")
+				var cr_p: Vector2 = mid + side * (road_half_w + 18.0) * sgn
+				crane.position = Vector3(cr_p.x, 0.0, cr_p.y)
+				crane.rotation.y = face_road
+				add_child(crane)
+				if ResourceLoader.exists("res://assets/models/props/container.glb"):
+					for lvl in 2:
+						var cont := load_prop("container")
+						var cp: Vector2 = mid + side * (road_half_w + 7.5) * sgn
+						cont.position = Vector3(cp.x, float(lvl) * 2.6, cp.y)
+						cont.rotation.y = yaw
+						add_child(cont)
+				placed_real_building = true
 		else:
-			var ncol: Color = neon_cols[(seed_i + int(sgn > 0.0)) % neon_cols.size()]
-			sign_m.material_override = _mat(ncol, 0.15, 0.1, ncol, 2.4)
-		var inward: Vector2 = pos - side * (w * 0.52) * sgn
-		sign_m.position = Vector3(inward.x, 6.2 + float(seed_i % 3) * 1.8, inward.y)
-		sign_m.rotation.y = yaw
-		add_child(sign_m)
+			# Neon-Markt Sektor 04: echte Cyberpunk-Hochhäuser & Retro-Ladenzeilen
+			if slot % 3 == 0 and ResourceLoader.exists("res://assets/models/props/building_cyber_1.glb"):
+				var cb1 := load_prop("building_cyber_1")
+				cb1.position = Vector3(pos.x, 0.0, pos.y)
+				cb1.rotation.y = face_road
+				add_child(cb1)
+				placed_real_building = true
+			elif slot % 3 == 1 and ResourceLoader.exists("res://assets/models/props/building_cyber_2.glb"):
+				var cb2 := load_prop("building_cyber_2")
+				var p2: Vector2 = mid + side * (road_half_w + 12.2) * sgn
+				cb2.position = Vector3(p2.x, 0.0, p2.y)
+				cb2.rotation.y = face_road
+				add_child(cb2)
+				placed_real_building = true
+
+		if not placed_real_building:
+			var h := 24.0 + float((seed_i * 13 + int(sgn > 0.0) * 7) % 26)
+			var w := 13.5 + float((seed_i * 3) % 6)
+			var d := 16.0 + float((seed_i * 5) % 8)
+			var b := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(w, h, d)
+			b.mesh = bm
+			b.material_override = win_mat if slot % 2 == 0 else (conc_mat if seed_i % 2 == 0 else corr_mat)
+			b.position = Vector3(pos.x, h * 0.5, pos.y)
+			b.rotation.y = yaw
+			add_child(b)
+
+			var shop_pos: Vector2 = pos - side * (w * 0.51) * sgn
+			var shop := MeshInstance3D.new()
+			var shm := BoxMesh.new()
+			shm.size = Vector3(0.35, 3.6, d * 0.78)
+			shop.mesh = shm
+			shop.material_override = shop_warm if slot % 2 == 0 else shop_cool
+			shop.position = Vector3(shop_pos.x, 1.9, shop_pos.y)
+			shop.rotation.y = yaw
+			add_child(shop)
+
+			var hvac := load_prop("hvac")
+			hvac.position = Vector3(pos.x, h, pos.y)
+			hvac.rotation.y = yaw
+			hvac.scale = Vector3(2.2, 2.2, 2.2)
+			add_child(hvac)
+
+			# Leuchtendes 2:1 Cyberpunk-Billboard an der Fassade (1024x512)
+			var bb_path := "res://assets/textures/billboard_%d.png" % (slot % 3)
+			var sign_m := MeshInstance3D.new()
+			var sm := BoxMesh.new()
+			sm.size = Vector3(0.30, 3.8, 7.6)
+			sign_m.mesh = sm
+			if ResourceLoader.exists(bb_path):
+				var bmat := StandardMaterial3D.new()
+				var btx: Texture2D = load(bb_path)
+				bmat.albedo_texture = btx
+				bmat.emission_enabled = true
+				bmat.emission_texture = btx
+				bmat.emission_energy_multiplier = 1.65
+				sign_m.material_override = bmat
+			else:
+				var ncol: Color = neon_cols[slot % neon_cols.size()]
+				sign_m.material_override = _mat(ncol, 0.15, 0.1, ncol, 2.4)
+			var inward: Vector2 = pos - side * (w * 0.52) * sgn
+			sign_m.position = Vector3(inward.x, 6.2 + float(seed_i % 3) * 1.8, inward.y)
+			sign_m.rotation.y = yaw
+			add_child(sign_m)
 
 		# Realistische Straßenlaterne + echtes Licht auf dem nassen Asphalt
 		var lamp_pos: Vector2 = mid + side * (road_half_w + 2.2) * sgn
 		var lamp := load_prop("streetlamp")
 		lamp.position = Vector3(lamp_pos.x, 0.0, lamp_pos.y)
-		lamp.rotation.y = atan2(side.x * sgn, side.y * sgn)
+		lamp.rotation.y = face_road
 		add_child(lamp)
 		if seed_i % 2 == 0 and sgn < 0.0:
 			var sl := OmniLight3D.new()
@@ -635,20 +704,40 @@ func _spawn_city_blocks(mid: Vector2, side: Vector2, yaw: float, seed_i: int, ac
 			sl.position = Vector3(lamp_pos.x, 6.2, lamp_pos.y)
 			add_child(sl)
 
-		# Street-Props am Gehweg (Neon-Marktstände, Flutlichter, Hydranten, Barrikaden, Kisten, Fässer)
-		var use_stall := (seed_i % 2 == 0 and sgn > 0.0) and ResourceLoader.exists("res://assets/models/props/market_stall.glb")
-		if use_stall:
-			var stall_pos: Vector2 = mid + side * (road_half_w + 4.4) * sgn
+		# Street-Props am Gehweg (Neon-Schilder, Automaten, Marktstände, Container, Flutlichter, Hydranten)
+		var prop_pos: Vector2 = mid + side * (road_half_w + 3.8) * sgn
+		if slot % 5 == 0 and ResourceLoader.exists("res://assets/models/props/neon_sign_2.glb"):
+			var ns2 := load_prop("neon_sign_2")
+			ns2.position = Vector3(prop_pos.x, 0.0, prop_pos.y)
+			ns2.rotation.y = face_road
+			add_child(ns2)
+		elif slot % 5 == 1 and ResourceLoader.exists("res://assets/models/props/vending_machine.glb"):
+			var vm := load_prop("vending_machine")
+			vm.position = Vector3(prop_pos.x, 0.0, prop_pos.y)
+			vm.rotation.y = face_road
+			add_child(vm)
+			var vml := OmniLight3D.new()
+			vml.light_color = Color("00e5ff")
+			vml.light_energy = 1.6
+			vml.omni_range = 5.5
+			vml.position = Vector3(prop_pos.x, 1.4, prop_pos.y)
+			add_child(vml)
+		elif slot % 5 == 2 and ResourceLoader.exists("res://assets/models/props/market_stall.glb") and not is_docks:
 			var stall := load_prop("market_stall")
-			stall.position = Vector3(stall_pos.x, 0.0, stall_pos.y)
-			stall.rotation.y = atan2(side.x * sgn, side.y * sgn)
+			stall.position = Vector3(prop_pos.x, 0.0, prop_pos.y)
+			stall.rotation.y = face_road
 			add_child(stall)
+		elif slot % 5 == 3 and ResourceLoader.exists("res://assets/models/props/neon_sign_1.glb"):
+			var ns1 := load_prop("neon_sign_1")
+			ns1.position = Vector3(prop_pos.x, 3.2, prop_pos.y)
+			ns1.rotation.y = face_road
+			ns1.scale = Vector3(3.6, 3.6, 3.6)
+			add_child(ns1)
 		else:
-			var prop_pos: Vector2 = mid + side * (road_half_w + 3.4) * sgn
-			var prop_kind: String = ["flood_lights", "barrier", "fire_hydrant", "wet_sign", "crate", "barrel", "generator"][(seed_i * 3 + int(sgn > 0.0)) % 7]
+			var prop_kind: String = ["flood_lights", "container", "barrier", "fire_hydrant", "wet_sign", "crate", "barrel", "generator"][(seed_i * 3 + int(sgn > 0.0)) % 8]
 			var prop := load_prop(prop_kind)
 			prop.position = Vector3(prop_pos.x, 0.0, prop_pos.y)
-			prop.rotation.y = atan2(side.x * sgn, side.y * sgn) if prop_kind in ["flood_lights", "wet_sign", "fire_hydrant"] else (yaw + (0.0 if sgn > 0.0 else PI))
+			prop.rotation.y = face_road if prop_kind in ["flood_lights", "wet_sign", "fire_hydrant"] else yaw
 			add_child(prop)
 
 
@@ -718,9 +807,17 @@ func _spawn_shutter(pos: Vector2, dir: Vector2) -> Node3D:
 
 func _spawn_transport_drone(pos: Vector2) -> Node3D:
 	var root := Node3D.new()
-	root.position = Vector3(pos.x, 1.35, pos.y)
+	root.position = Vector3(pos.x, 1.55, pos.y)
 	add_child(root)
-	if ResourceLoader.exists("res://assets/models/props/transport_drone.glb"):
+	if ResourceLoader.exists("res://assets/models/props/drone_cargo.glb"):
+		root.add_child(load_prop("drone_cargo"))
+		var dl := OmniLight3D.new()
+		dl.light_color = Color("ffb833")
+		dl.light_energy = 2.6
+		dl.omni_range = 8.0
+		dl.position = Vector3(0, -0.5, 0)
+		root.add_child(dl)
+	elif ResourceLoader.exists("res://assets/models/props/transport_drone.glb"):
 		root.add_child(load_prop("transport_drone"))
 	else:
 		var body := MeshInstance3D.new()

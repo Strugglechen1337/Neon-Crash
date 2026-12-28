@@ -259,7 +259,7 @@ func _stage() -> void:
 		board.material_override = bmat
 		stage.add_child(board)
 
-	for pr_cfg in [["barrier", Vector3(3.6, 0, -2.6), -24.0], ["crate", Vector3(-1.3, 0, -2.5), 28.0], ["barrel", Vector3(3.1, 0, -1.2), 0.0], ["streetlamp", Vector3(4.2, 0, -3.5), 150.0]]:
+	for pr_cfg in [["barrier", Vector3(3.6, 0, -2.6), -24.0], ["crate", Vector3(-1.3, 0, -2.5), 28.0], ["barrel", Vector3(3.1, 0, -1.2), 0.0], ["streetlamp", Vector3(4.2, 0, -3.5), 150.0], ["vending_machine", Vector3(-1.8, 0, -4.1), 16.0]]:
 		var pr := TrackBuilder.load_prop(pr_cfg[0])
 		pr.position = pr_cfg[1]
 		pr.rotation_degrees = Vector3(0, pr_cfg[2], 0)

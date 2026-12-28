@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.4.0 – 10 neue 3D-Megacity- & Industrie-Docks-Modelle
+- **Neon-Markt Sektor 04:** Echte 3D-Cyberpunk-Hochhäuser (`building_cyber_1.glb`), Retro-Ladenzeilen (`building_cyber_2.glb`), leuchtende Neon-Werbetafeln & Motel-Pylonen (`neon_sign_1.glb`, `neon_sign_2.glb`), Outdoor-Automaten (`vending_machine.glb`), Flyover-Überführung (`overpass.glb`) und hochdetaillierte Lieferdrohnen (`drone_cargo.glb`).
+- **Industrie-Docks 99 & Scrap-Arena Null:** Echte 27-Meter-Hafenkräne (`crane.glb`), gestapelte 20-Fuß-Schiffscontainer (`container.glb`) und Industrie-Lagerhallen (`building_industrial.glb`).
+- Alle 10 neuen CC0-Modelle in Blender auf reale Meter & Bodenhöhe normalisiert, im Prop-Cache optimiert und mit frischen 3rd-Person-Vulkan-Screenshots im README versehen.
+
 ## 0.3.0 – Realistische Cyberpunk-Megacity & Fahrzeug-Rendering
 - **Regenpfützen-Asphalt-Shader (`wet_asphalt.gdshader`) + SSR-Spiegelungen + SSAO + ACES Filmic Tonemapping** für echte Nachtrenn-Atmosphäre.
 - **Realistische Megacity-Kulisse:** Comic-Gebäude entfernt und ersetzt durch dunkle Wolkenkratzer mit beleuchteten Fensterreihen (`skyline_albedo/emis`), **3D-Parallax-Schaufenster (`shop.gdshader`)**, 360°-Fern-Skyline, Straßenlaternen mit echten Lichtkegeln auf dem nassen Asphalt und fallende Regenpartikel.

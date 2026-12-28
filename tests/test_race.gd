@@ -56,9 +56,9 @@ func _initialize() -> void:
 		var vis := VehicleVisual.create(i, false)
 		_assert(vis != null and vis.body_root != null, "VehicleVisual builds for idx %d" % i)
 		vis.free()
-	for prop_name in ["checkpoint_arch", "market_stall", "monorail", "transport_drone"]:
+	for prop_name in ["checkpoint_arch", "market_stall", "monorail", "transport_drone", "building_cyber_1", "building_cyber_2", "building_industrial", "crane", "container", "neon_sign_1", "neon_sign_2", "vending_machine", "overpass", "drone_cargo"]:
 		var pnode := TrackBuilder.load_prop(prop_name)
-		_assert(pnode != null and pnode.get_child_count() > 0 or pnode is MeshInstance3D, "Prop %s loads cleanly" % prop_name)
+		_assert(pnode != null and (pnode.get_child_count() > 0 or pnode is MeshInstance3D), "Prop %s loads cleanly" % prop_name)
 		pnode.free()
 	for sfx_name in ["boost", "crash", "hack", "shield", "beep", "go"]:
 		_assert(ResourceLoader.exists("res://assets/sfx/%s.wav" % sfx_name), "SFX %s.wav exists" % sfx_name)

@@ -50,3 +50,27 @@ Vier neu komponierte, loopfähige Synthwave-Tracks, erzeugt aus lokalen Oszillat
 
 - [Godot Engine 4.7.2](https://godotengine.org/license) (MIT-Lizenz)
 - [Blender 5.2.3](https://www.blender.org/) (GPL – erzeugte Assets gehören dem Projekt)
+
+## Weitere Strecken- und Deko-Modelle (28.12.2026)
+
+Original-GLBs aus der öffentlichen, kostenlos herunterladbaren Mint-Bibliothek (Autor/Anbieter: Mint Modeler, KI-generierte Bibliotheksmodelle). Lizenz laut jeweiliger Objektseite: [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Modell und Texturen zur Bearbeitung und Weitergabe freigegeben; keine Hinweise auf Rips, NoAI oder geschützte Spiel-/Filmvorlagen erkannt. Skalierung/Ausrichtung wird in Blender für das Projekt angepasst.
+
+| Asset | Originalquelle | Dreiecke | Lizenz |
+| --- | --- | ---: | --- |
+| `vending_machine.glb` | [Outdoor Vending Machine](https://mint.gg/free-3d-models/outdoor-vending-machine) | 19.850 | CC0 1.0 |
+| `overpass.glb` | [Flyover Bridge](https://mint.gg/free-3d-models/flyover-bridge) | 19.756 | CC0 1.0 |
+| `drone_cargo.glb` | [Delivery Drone](https://mint.gg/free-3d-models/package-delivery-drone) | 19.428 | CC0 1.0 |
+
+## Neue Streckengebaeude, Kran, Container und Neon-Reklame (28.12.2026)
+
+Grab3D: laut Quelle prozedurale Blender-Skripte mit KI-Programmierassistenz; keine direkte generative KI fuer Mesh/Textur. Mint: Mint Modeler Bibliotheksmodell. Jeweils ausdruecklich CC0 1.0 (Modelle und Texturen). Original-GLBs mit eingebetteten 2K-Texturen.
+
+| Asset | Autor und Originalquelle | Dreiecke | Lizenz |
+| --- | --- | ---: | --- |
+| `building_cyber_1.glb` | [Grab3D](https://grab3d.com/models/sci-fi/cyberpunk-building/) | 17588 | CC0 1.0 |
+| `building_cyber_2.glb` | [Grab3D](https://grab3d.com/models/buildings/retro-video-store-front/) | 39492 | CC0 1.0 |
+| `building_industrial.glb` | [Grab3D](https://grab3d.com/models/buildings/warehouse/) | 32456 | CC0 1.0 |
+| `container.glb` | [Grab3D](https://grab3d.com/models/city/shipping-container-proz/) | 4208 | CC0 1.0 |
+| `crane.glb` | [Mint](https://mint.gg/free-3d-models/port-container-crane) | 19456 | CC0 1.0 |
+| `neon_sign_1.glb` | [Grab3D](https://grab3d.com/models/city/neon-sign/) | 15988 | CC0 1.0 |
+| `neon_sign_2.glb` | [Grab3D](https://grab3d.com/models/city/motel-sign-pole/) | 14932 | CC0 1.0 |
