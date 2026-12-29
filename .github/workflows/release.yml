@@ -74,6 +74,12 @@ jobs:
           fi
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
           keytool -list -keystore "$keystore" -storepass android -alias androiddebugkey > /dev/null
+          expected='190f96c7535a2dabd9922c698b821b208fb538cc53a9a078d34b5c99e0868887'
+          actual=$(keytool -exportcert -keystore "$keystore" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          if [ "$actual" != "$expected" ]; then
+            echo '::error::Android signing certificate does not match the established release key'
+            exit 1
+          fi
       - name: Import and export
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/neoncrash-debug.keystore
