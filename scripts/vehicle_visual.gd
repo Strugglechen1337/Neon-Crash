@@ -12,6 +12,10 @@ var flame_r: MeshInstance3D
 var underglow_light: OmniLight3D
 var headlight_spot: SpotLight3D
 var flame_mat: StandardMaterial3D
+var boost_particles: GPUParticles3D
+var drift_particles: GPUParticles3D
+var boost_particle_mat: ParticleProcessMaterial
+var drift_particle_mat: ParticleProcessMaterial
 
 # Schmale Doppel-Reifen-Driftspuren (links + rechts)
 var trail_mesh_inst: MeshInstance3D
@@ -53,17 +57,9 @@ func _enhance_car_materials(node: Node) -> void:
 				var orig := mi.get_active_material(s)
 				if orig is StandardMaterial3D:
 					var dup: StandardMaterial3D = orig.duplicate()
-					dup.albedo_color = Color(
-						dup.albedo_color.r * 0.84,
-						dup.albedo_color.g * 0.85,
-						dup.albedo_color.b * 0.88,
-						dup.albedo_color.a
-					)
-					dup.clearcoat_enabled = true
-					dup.clearcoat = 0.88
-					dup.clearcoat_roughness = 0.11
-					dup.metallic = maxf(dup.metallic, 0.30)
-					dup.roughness = clampf(dup.roughness * 0.78, 0.16, 0.76)
+					# Preserve the artist's PBR textures and material values. A blanket
+					# metallic clearcoat also makes rubber, glass and lamps look like paint.
+					dup.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 					mi.set_surface_override_material(s, dup)
 	for ch in node.get_children():
 		_enhance_car_materials(ch)
@@ -165,6 +161,14 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 	flame_l.visible = false
 	flame_r.visible = false
 
+	# Short-lived sparks stay in world space as the vehicle moves past them.
+	# Keep the particle count bounded for races with eight vehicles on mobile.
+	if with_trail:
+		boost_particles = _make_sparks(Vector3(0, 0.45, fz + 0.25), 20, 0.28, 4.5, 0.065)
+		boost_particle_mat = boost_particles.process_material
+		drift_particles = _make_sparks(Vector3(0, 0.13, 1.15 if is_bike else 1.38), 16, 0.42, 2.4, 0.045)
+		drift_particle_mat = drift_particles.process_material
+
 	# Realistisches Fresnel-Firewall-Schild (durchsichtig, nur Kanten leuchten)
 	shield_mesh = MeshInstance3D.new()
 	var sh := SphereMesh.new()
@@ -211,6 +215,40 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 		add_child(trail_mesh_inst)
 
 
+func _make_sparks(pos: Vector3, count: int, lifetime: float, velocity: float, particle_size: float) -> GPUParticles3D:
+	var particles := GPUParticles3D.new()
+	particles.position = pos
+	particles.amount = count
+	particles.lifetime = lifetime
+	particles.local_coords = false
+	particles.emitting = false
+	particles.visibility_aabb = AABB(Vector3(-5, -2, -3), Vector3(10, 5, 12))
+	var process := ParticleProcessMaterial.new()
+	process.direction = Vector3(0, 0.18, 1)
+	process.spread = 22.0
+	process.initial_velocity_min = velocity * 0.55
+	process.initial_velocity_max = velocity
+	process.gravity = Vector3(0, -3.0, 0)
+	process.scale_min = 0.5
+	process.scale_max = 1.2
+	particles.process_material = process
+	var mesh := SphereMesh.new()
+	mesh.radius = particle_size
+	mesh.height = particle_size * 2.0
+	mesh.radial_segments = 6
+	mesh.rings = 3
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.emission_enabled = true
+	material.emission = Color.WHITE
+	material.emission_energy_multiplier = 2.0
+	mesh.material = material
+	particles.draw_pass_1 = mesh
+	body_root.add_child(particles)
+	return particles
+
+
 func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: float, shield_hp: int, emp_t: float, glitch_t: float, in_blackout: bool) -> void:
 	var target_roll := clampf(-steer * (0.26 if vehicle_id in ["kusanagi", "prowler"] else 0.08), -0.34, 0.34)
 	body_root.rotation.z = lerpf(body_root.rotation.z, target_roll, minf(1.0, dt * 10.0))
@@ -241,6 +279,13 @@ func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: 
 		flame_r.scale = Vector3(1.0, sc, 1.0)
 		flame_mat.albedo_color = Color(active_col.r, active_col.g, active_col.b, 0.78)
 		flame_mat.emission = active_col
+
+	if boost_particles:
+		boost_particles.emitting = boost_t > 0.0 and speed > 8.0
+		boost_particle_mat.color = active_col
+	if drift_particles:
+		drift_particles.emitting = drift_tier > 0 and speed > 8.0
+		drift_particle_mat.color = active_col
 
 	shield_mesh.visible = shield_hp > 0
 	if shield_hp > 0:

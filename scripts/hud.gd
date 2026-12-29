@@ -45,7 +45,7 @@ func _draw() -> void:
 
 	# Top-Left: Platzierung + Modus-Info
 	var tl_rect := Rect2(22, 18, 280, 96)
-	draw_style_box(Ui.box_style(Color(0.04, 0.07, 0.12, 0.84), Ui.CYAN, 0, 10, 2), tl_rect)
+	_panel(tl_rect, Ui.CYAN)
 	draw_string(f, Vector2(38, 62), "#%d / %d" % [r.race_rank, game.racers.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Ui.CYAN)
 	var mode_line := ""
 	match game.mode:
@@ -73,7 +73,7 @@ func _draw() -> void:
 		hack_col = hd.color
 		hack_title = str(hd.name)
 		hack_sub = "[E / F / A] Auslösen"
-	draw_style_box(Ui.box_style(Color(0.04, 0.07, 0.12, 0.88), hack_col, 0, 10, 2), bl)
+	_panel(bl, hack_col)
 	draw_string(f, Vector2(38, sz.y - 84), hack_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, hack_col)
 	draw_string(f, Vector2(38, sz.y - 54), hack_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.TEXT)
 	if r.shield_hp > 0:
@@ -84,7 +84,7 @@ func _draw() -> void:
 	var d_col := Ui.CYAN
 	if r.drift_tier > 0:
 		d_col = Data.DRIFT_TIERS[clampi(r.drift_tier - 1, 0, Data.DRIFT_TIERS.size() - 1)].color
-	draw_style_box(Ui.box_style(Color(0.04, 0.07, 0.12, 0.88), d_col, 0, 10, 2), br)
+	_panel(br, d_col)
 	var kmh := int(r.speed * 4.6)
 	draw_string(f, Vector2(br.position.x + 16, br.position.y + 42), "%d KM/H" % kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
 	# Plasma-Drift Bar
@@ -92,10 +92,12 @@ func _draw() -> void:
 	var d_fill := clampf(r.drift_charge / 2.2, 0.0, 1.0)
 	draw_rect(Rect2(br.position.x + 16, br.position.y + 68, 228, 10), Color("0a1220"))
 	draw_rect(Rect2(br.position.x + 16, br.position.y + 68, 228 * d_fill, 10), d_col)
+	for i in range(1, 6):
+		draw_rect(Rect2(br.position.x + 16 + 38 * i, br.position.y + 68, 2, 10), Color(0.02, 0.04, 0.07, 0.8))
 	# Overclock Bar
 	draw_string(f, Vector2(br.position.x + 16, br.position.y + 92), "OVERCLOCK (NEAR MISS)", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Ui.AMBER)
 	draw_rect(Rect2(br.position.x + 16, br.position.y + 96, 228, 8), Color("0a1220"))
-	draw_rect(Rect2(br.position.x + 16, br.position.y + 96, 228 * r.overclock, 8), Ui.AMBER)
+	draw_rect(Rect2(br.position.x + 16, br.position.y + 96, 228 * clampf(r.overclock, 0.0, 1.0), 8), Ui.AMBER)
 
 	# Event-Feed (Mitte oben)
 	var fy := 34.0
@@ -125,8 +127,17 @@ func _draw() -> void:
 		_draw_scoreboard()
 
 
+# Layered glass panels and a short luminous edge keep the HUD legible without
+# covering the race with a heavy neon outline.
+func _panel(rect: Rect2, accent: Color) -> void:
+	draw_rect(rect, Color(0.018, 0.035, 0.065, 0.88))
+	draw_rect(Rect2(rect.position, Vector2(rect.size.x, 3)), Color(accent.r, accent.g, accent.b, 0.20))
+	draw_rect(Rect2(rect.position, Vector2(4, rect.size.y)), accent)
+	draw_line(rect.position + Vector2(4, rect.size.y), rect.end, Color(accent.r, accent.g, accent.b, 0.30), 1.0)
+
+
 func _draw_minimap(rect: Rect2) -> void:
-	draw_style_box(Ui.box_style(Color(0.03, 0.05, 0.10, 0.82), Color("1f5d7a"), 0, 8, 2), rect)
+	_panel(rect, Color("3886a1"))
 	var track: TrackBuilder = game.track
 	if track == null:
 		return

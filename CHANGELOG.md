@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.5.1 – Fahrzeugmaterialien und Effekte
+- Fahrzeugmaterialien behalten ihre ursprünglichen PBR-Eigenschaften; Drift und Nachbrenner erzeugen neue Partikeleffekte.
+- Überarbeitetes Renn-HUD und Menü sowie ein neues Renn-Billboard in Garage und Stadt.
+- Die vorhandenen sechs Fahrzeugmodelle bleiben erhalten.
+
 ## 0.5.0 – Spline-Kurvenfahrbahn, Chrome-Protocol-Häuserschlucht & Fahrzeug-Kontaktschatten
 - **Glatte Catmull-Rom-Spline-Fahrbahn (`TrackBuilder`):** Nahtlose Kurven mit Regenpfützen-Asphalt, dunklen nassen Gehwegen, Beton-Leitplanken und schmaler LED-Leitlinie (keine eckigen Segment-Nähte mehr).
 - **Dichte Cyberpunk-Straßenschlucht:** Durchgängige mehrstufige Häuserzeilen mit 3D-Parallax-Schaufenstern, Neon-Vordächern, zurückgesetzten Wolkenkratzern, hängenden Laternenketten mit schwebenden Neon-Schildern, `Label3D`-Holo-Checkpoints, schwebenden Arena-Neon-Ringen und einheitlichem Night-Grading auf allen 3D-Props.

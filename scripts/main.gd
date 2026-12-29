@@ -252,7 +252,7 @@ func _stage() -> void:
 	tube.position = Vector3(1.5, 4.9, -4.72)
 	stage.add_child(tube)
 
-	if ResourceLoader.exists("res://assets/textures/billboard_0.png"):
+	if ResourceLoader.exists("res://assets/textures/billboard_racing.png"):
 		var board := MeshInstance3D.new()
 		var bm := PlaneMesh.new()
 		bm.size = Vector2(5.2, 2.4)
@@ -260,7 +260,7 @@ func _stage() -> void:
 		board.rotation_degrees = Vector3(90, 0, 0)
 		board.position = Vector3(1.9, 2.75, -4.74)
 		var bmat := StandardMaterial3D.new()
-		var btx: Texture2D = load("res://assets/textures/billboard_0.png")
+		var btx: Texture2D = load("res://assets/textures/billboard_racing.png")
 		bmat.albedo_texture = btx
 		bmat.emission_enabled = true
 		bmat.emission_texture = btx

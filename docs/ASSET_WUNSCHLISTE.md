@@ -48,7 +48,7 @@ Alles, was du hier hineinlegst, wird von **Neon-Crash automatisch erkannt und ge
 
 | Dateiname | Verwendung | Empfohlene Größe | Status |
 |---|---|---|---|
-| `assets/textures/billboard_0.png` .. `billboard_2.png` | Leuchtende Neon-Werbetafeln (z. B. `NEON CRASH`, Ramen-Shop, Warn-Schilder, japanische/cyberpunk Schriftzüge) | `512×1024` oder `1024×512` PNG | Basis drin (gern mit eigenen Cyberpunk-Motiven ersetzen!) |
+| `assets/textures/billboard_racing.png`, `billboard_1.png` und `billboard_2.png` | Leuchtende Neon-Werbetafeln (z. B. `NEON CRASH`, Ramen-Shop, Warn-Schilder, japanische/cyberpunk Schriftzüge) | `512×1024` oder `1024×512` PNG | Basis drin (gern mit eigenen Cyberpunk-Motiven ersetzen!) |
 | `assets/textures/asphalt_{albedo,arm,normal}.jpg` | Regenfeuchter Asphalt | `1024×1024` JPG | CC0 Poly Haven drin |
 | `assets/textures/concrete_wall_{albedo,arm,normal}.jpg` | Hochhaus-Beton & Leitplanken | `1024×1024` JPG | CC0 Poly Haven drin |
 | `assets/textures/corrugated_{albedo,arm,normal}.jpg` | Wellblech / Werkshallen | `1024×1024` JPG | CC0 Poly Haven drin |

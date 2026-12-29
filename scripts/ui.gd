@@ -34,6 +34,11 @@ static func box_style(bg: Color, border: Color, pad := 14, corner := 6, border_w
 	s.corner_radius_top_right = 2
 	s.corner_radius_bottom_left = 2
 	s.set_content_margin_all(pad)
+	# A restrained drop shadow separates dark glass from the bright 3D world.
+	if bg.a > 0.75 and pad >= 8:
+		s.shadow_color = Color(0.0, 0.0, 0.0, 0.34)
+		s.shadow_size = 8
+		s.shadow_offset = Vector2(0, 3)
 	return s
 
 
@@ -44,8 +49,8 @@ static func theme() -> Theme:
 	t.default_font = font()
 	t.default_font_size = 19
 	for c in ["Button", "OptionButton"]:
-		t.set_stylebox("normal", c, box_style(Color(0.08, 0.12, 0.19, 0.94), Color("1e4d6b"), 11, 8, 2))
-		t.set_stylebox("hover", c, box_style(Color(0.11, 0.19, 0.29, 0.98), CYAN, 11, 8, 2))
+		t.set_stylebox("normal", c, box_style(Color(0.055, 0.085, 0.14, 0.96), Color("29435a"), 11, 8, 2))
+		t.set_stylebox("hover", c, box_style(Color(0.075, 0.19, 0.25, 0.98), CYAN, 11, 8, 2))
 		t.set_stylebox("focus", c, box_style(Color(0.06, 0.25, 0.36, 0.95), Color("88faff"), 11, 8, 3))
 		t.set_stylebox("pressed", c, box_style(Color(0.32, 0.08, 0.22, 0.96), MAGENTA, 11, 8, 2))
 		t.set_stylebox("disabled", c, box_style(Color(0.05, 0.07, 0.10, 0.72), Color("1f2b38"), 11, 8, 1))

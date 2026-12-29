@@ -74,3 +74,8 @@ Grab3D: laut Quelle prozedurale Blender-Skripte mit KI-Programmierassistenz; kei
 | `crane.glb` | [Mint](https://mint.gg/free-3d-models/port-container-crane) | 19456 | CC0 1.0 |
 | `neon_sign_1.glb` | [Grab3D](https://grab3d.com/models/city/neon-sign/) | 15988 | CC0 1.0 |
 | `neon_sign_2.glb` | [Grab3D](https://grab3d.com/models/city/motel-sign-pole/) | 14932 | CC0 1.0 |
+
+
+### Neues Renn-Billboard
+
+- `assets/textures/billboard_racing.png`: mit OpenAI Imagegen für dieses Projekt generiert. Prompt: „Flat front-facing cyberpunk arcade racing billboard, original futuristic racing motorcycle, midnight blue, cyan and magenta, NEON CRASH / NIGHT RACING / CITY CIRCUIT, futuristic automotive campaign.“

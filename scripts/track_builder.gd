@@ -668,7 +668,8 @@ func _spawn_canyon_slice(pt: Vector2, side: Vector2, yaw: float, idx: int, acc_a
 
 			# Leuchtendes 2:1 Neon-Billboard an jedem zweiten Gebäude
 			if slot % 2 == 0:
-				var bb_path := "res://assets/textures/billboard_%d.png" % ((slot / 2) % 3)
+				var billboard_index := (slot / 2) % 3
+				var bb_path := "res://assets/textures/billboard_racing.png" if billboard_index == 0 else "res://assets/textures/billboard_%d.png" % billboard_index
 				if ResourceLoader.exists(bb_path):
 					var sign_m := MeshInstance3D.new()
 					var sm := BoxMesh.new()
