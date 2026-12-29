@@ -16,6 +16,14 @@ func _wait_frames(n: int) -> void:
 		await get_tree().process_frame
 
 
+# Keep real network addresses out of screenshots published in the README.
+func _mask_lan_address(node: Node) -> void:
+	if node is Label and node.text.begins_with("LAN-Adresse:"):
+		node.text = "LAN-Adresse:  Beispielanzeige"
+	for child in node.get_children():
+		_mask_lan_address(child)
+
+
 func _snap(filename: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
@@ -43,6 +51,8 @@ func _run() -> void:
 	main.turn = 0.58
 	Net.note("Willkommen in der Neon-Lobby! LAN-Suche aktiv.")
 	await _wait_frames(16)
+	_mask_lan_address(main)
+	await _wait_frames(2)
 	await _snap("lobby.jpg")
 	Net.leave()
 

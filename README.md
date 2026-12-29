@@ -52,7 +52,7 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein g
 |:---:|:---:|
 | ![City-Circuit in Neon-Markt Sektor 04](docs/screenshots/rennen.jpg) | ![Drift-Duell in den Industrie-Docks 99](docs/screenshots/docks.jpg) |
 | **Scrap-Arena Null** | **LAN- &amp; Online-Lobby** |
-| ![EMP-Schockwelle in der Scrap-Arena Null](docs/screenshots/arena.jpg) | ![Neon-Lobby mit Hazard-99 und UPnP-Einladungscode](docs/screenshots/lobby.jpg) |
+| ![EMP-Schockwelle in der Scrap-Arena Null](docs/screenshots/arena.jpg) | ![Neon-Lobby mit Hazard-99 und Netzwerkeinstellungen](docs/screenshots/lobby.jpg) |
 
 ---
 
