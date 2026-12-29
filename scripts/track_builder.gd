@@ -145,7 +145,7 @@ static func pbr_mat(prefix: String, tint := Color.WHITE, uv_scale := Vector3(0.1
 	return m
 
 
-static func wet_asphalt_mat(tint := Color(0.42, 0.46, 0.54), wetness := 0.88) -> Material:
+static func wet_asphalt_mat(tint := Color(0.42, 0.46, 0.54), wetness := 0.88, arcade_surface := false) -> Material:
 	if ResourceLoader.exists("res://shaders/wet_asphalt.gdshader"):
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://shaders/wet_asphalt.gdshader")
@@ -155,6 +155,12 @@ static func wet_asphalt_mat(tint := Color(0.42, 0.46, 0.54), wetness := 0.88) ->
 			sm.set_shader_parameter("normal_tex", load("res://assets/textures/asphalt_normal.jpg"))
 		if ResourceLoader.exists("res://assets/textures/asphalt_arm.jpg"):
 			sm.set_shader_parameter("arm_tex", load("res://assets/textures/asphalt_arm.jpg"))
+		if arcade_surface:
+			var base := "res://assets/textures/arcade_pack_20261229/wet_asphalt_dark_"
+			if ResourceLoader.exists(base + "albedo.jpg") and ResourceLoader.exists(base + "normal.jpg") and ResourceLoader.exists(base + "arm.png"):
+				sm.set_shader_parameter("albedo_tex", load(base + "albedo.jpg"))
+				sm.set_shader_parameter("normal_tex", load(base + "normal.jpg"))
+				sm.set_shader_parameter("arm_tex", load(base + "arm.png"))
 		sm.set_shader_parameter("tint", tint)
 		sm.set_shader_parameter("wetness", wetness)
 		sm.set_shader_parameter("uv_scale", 0.22)
@@ -391,7 +397,7 @@ func _build_circuit() -> void:
 	var acc_a: Color = cfg.accent_a
 	var acc_b: Color = cfg.accent_b
 	var is_docks := str(cfg.get("id", "")) == "industrie_docks"
-	var road_mat := wet_asphalt_mat(Color(0.42, 0.46, 0.54), 0.88)
+	var road_mat := wet_asphalt_mat(Color(0.54, 0.58, 0.64), 0.88, true)
 	var sidewalk_mat := pbr_mat("concrete_floor", Color("262d3a"), Vector3(0.24, 0.24, 0.24), true)
 	var wall_mat := pbr_mat("concrete_wall", Color("343d4c"), Vector3(0.26, 0.26, 0.26), false)
 	var curb_mat := _mat(Color("1e2532"), 0.5, 0.3)
@@ -424,14 +430,28 @@ func _build_circuit() -> void:
 		var dir := (b - a).normalized()
 		var mid := (a + b) * 0.5
 		var yaw := atan2(-dir.x, -dir.y)
-		var dash := MeshInstance3D.new()
-		var dm := BoxMesh.new()
-		dm.size = Vector3(0.28, 0.02, 2.8)
-		dash.mesh = dm
-		dash.material_override = stripe_mat
-		dash.position = Vector3(mid.x, 0.02, mid.y)
-		dash.rotation.y = yaw
-		add_child(dash)
+		var side := Vector2(-dir.y, dir.x)
+		# Three lanes read as a city expressway while retaining the same road width.
+		for lane_offset: float in [-road_half_w / 3.0, road_half_w / 3.0]:
+			var dash := MeshInstance3D.new()
+			var dm := BoxMesh.new()
+			dm.size = Vector3(0.16, 0.02, minf(2.8, a.distance_to(b) * 0.7))
+			dash.mesh = dm
+			dash.material_override = stripe_mat
+			var lane_pos := mid + side * lane_offset
+			dash.position = Vector3(lane_pos.x, 0.025, lane_pos.y)
+			dash.rotation.y = yaw
+			add_child(dash)
+
+	# Narrow solid edge lines and amber crash-barrier trim improve depth and
+	# make the limits of the road visible in the rain and at speed.
+	for sgn: float in [-1.0, 1.0]:
+		var edge := sgn * (road_half_w - 0.65)
+		_build_spline_ribbon(edge - 0.07, edge + 0.07, 0.025, 0.025, stripe_mat)
+		var rail := sgn * (road_half_w + 0.55)
+		var rail_mat := _mat(Color("e9a23b"), 0.35, 0.55, Color("b66c20"), 0.25)
+		_build_spline_ribbon(rail - 0.12, rail + 0.12, 1.08, 1.23, rail_mat)
+
 
 	# Dichte Straßen-Kulisse alle 4 Spline-Punkte (~alle 18–22 m -> lückenlose Häuserschlucht!)
 	var canyon_idx := 0
@@ -466,6 +486,14 @@ func _build_circuit() -> void:
 			ov.position = Vector3(a.x, 0.0, a.y)
 			ov.rotation.y = yaw
 			add_child(ov)
+
+	# Elevated cross streets give the expressway a layered city silhouette.
+	for wi in [2, 7]:
+		if wi >= waypoints.size():
+			continue
+		var p := spline_pts[(wi * 10) % n]
+		var d := (spline_pts[(wi * 10 + 1) % n] - p).normalized()
+		_spawn_flyover(p, atan2(-d.x, -d.y), wall_mat, led_a)
 
 	# Risk/Reward Wartungsschacht-Abkürzung
 	shortcut_pts.clear()
@@ -526,6 +554,28 @@ func _build_circuit() -> void:
 				var hp: Vector2 = center + side * off
 				var node := _spawn_hack_cube(hp)
 				hack_cubes.append({"pos": hp, "active": true, "respawn": 0.0, "node": node})
+
+
+func _spawn_flyover(center: Vector2, yaw: float, concrete: Material, trim: Material) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(center.x, 0.0, center.y)
+	root.rotation.y = yaw
+	add_child(root)
+	# The deck runs across the race direction. Supports sit outside the barriers.
+	for part: Dictionary in [
+		{"size": Vector3(road_half_w * 2.0 + 16.0, 1.0, 9.0), "pos": Vector3(0, 10.0, 0), "mat": concrete},
+		{"size": Vector3(road_half_w * 2.0 + 16.0, 0.10, 0.10), "pos": Vector3(0, 9.46, -4.25), "mat": trim},
+		{"size": Vector3(road_half_w * 2.0 + 16.0, 0.10, 0.10), "pos": Vector3(0, 9.46, 4.25), "mat": trim},
+		{"size": Vector3(1.5, 9.5, 2.2), "pos": Vector3(-road_half_w - 3.0, 4.75, 0), "mat": concrete},
+		{"size": Vector3(1.5, 9.5, 2.2), "pos": Vector3(road_half_w + 3.0, 4.75, 0), "mat": concrete},
+	]:
+		var mesh := BoxMesh.new()
+		mesh.size = part.size
+		var instance := MeshInstance3D.new()
+		instance.mesh = mesh
+		instance.position = part.pos
+		instance.material_override = part.mat
+		root.add_child(instance)
 
 
 func _spawn_lantern_string(center: Vector2, side: Vector2, yaw: float, acc_a: Color, acc_b: Color, idx: int) -> void:
@@ -669,7 +719,8 @@ func _spawn_canyon_slice(pt: Vector2, side: Vector2, yaw: float, idx: int, acc_a
 			# Leuchtendes 2:1 Neon-Billboard an jedem zweiten Gebäude
 			if slot % 2 == 0:
 				var billboard_index := (slot / 2) % 3
-				var bb_path := "res://assets/textures/billboard_racing.png" if billboard_index == 0 else "res://assets/textures/billboard_%d.png" % billboard_index
+				var signs := ["billboard_night_sector", "billboard_ion_grid", "billboard_vector_lane"]
+				var bb_path := "res://assets/textures/arcade_pack_20261229/%s.png" % signs[billboard_index]
 				if ResourceLoader.exists(bb_path):
 					var sign_m := MeshInstance3D.new()
 					var sm := BoxMesh.new()
@@ -690,7 +741,7 @@ func _spawn_canyon_slice(pt: Vector2, side: Vector2, yaw: float, idx: int, acc_a
 		# 2. Straßenlaternen + atmosphärische Licht-Pools auf dem Regenpfützen-Asphalt
 		if idx % 2 == 0:
 			var lamp_pos: Vector2 = pt + side * (road_half_w + 1.8) * sgn
-			var lamp := load_prop("streetlamp")
+			var lamp := load_prop("modern-led-streetlight" if ResourceLoader.exists("res://assets/models/props/modern-led-streetlight.glb") else "streetlamp")
 			lamp.position = Vector3(lamp_pos.x, 0.0, lamp_pos.y)
 			lamp.rotation.y = face_road
 			add_child(lamp)
@@ -702,6 +753,24 @@ func _spawn_canyon_slice(pt: Vector2, side: Vector2, yaw: float, idx: int, acc_a
 				sl.omni_attenuation = 1.35
 				sl.position = Vector3(lamp_pos.x, 6.2, lamp_pos.y)
 				add_child(sl)
+
+		# A few distant landmark towers add depth without multiplying the asset
+		# across every street segment. The original model is centred at the origin.
+		if not is_docks and sgn > 0.0 and idx % 12 == 2 and ResourceLoader.exists("res://assets/models/props/neon-skyline-tower.glb"):
+			var landmark_pos := pt + side * (road_half_w + 31.0)
+			var landmark := load_prop("neon-skyline-tower")
+			landmark.scale = Vector3.ONE * 20.0
+			landmark.position = Vector3(landmark_pos.x, 19.03, landmark_pos.y)
+			landmark.rotation.y = yaw
+			add_child(landmark)
+
+		# Traffic signals on occasional city corners, set back from the roadway.
+		if idx % 6 == 2 and ResourceLoader.exists("res://assets/models/props/traffic-signal.glb"):
+			var signal_pos := pt + side * (road_half_w + 2.4) * sgn
+			var traffic_signal := load_prop("traffic-signal")
+			traffic_signal.position = Vector3(signal_pos.x, 0.0, signal_pos.y)
+			traffic_signal.rotation.y = face_road
+			add_child(traffic_signal)
 
 		# 3. Gehweg-Deko (Nacht-Graded Props: Neon-Pylone, Automaten, Marktstände, Container, Hydranten, Barrikaden)
 		var prop_pos: Vector2 = pt + side * (road_half_w + 3.6) * sgn

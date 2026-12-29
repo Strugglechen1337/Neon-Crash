@@ -1,0 +1,101 @@
+[
+  {
+    "file": "ram-racer.glb",
+    "source_title": "Rally Raid SUV",
+    "creator": "Mint (Mint Modeler, AI-generated)",
+    "license": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://mint.gg/free-3d-models/rally-raid-suv",
+    "download": "https://cdn.mint.gg/owned-artifacts/c7f629b8be7af98c4cbffd8a18c95ae96a27ab42b9f9f5666c67427e5676e486",
+    "official_download_page": "https://mint.gg/free-3d-models/download/rally-raid-suv.glb",
+    "source_visual": "fictional racing team livery, offroad tires, front bull bar and roof spare",
+    "bytes": 2163272,
+    "triangles": 19978,
+    "sha256": "99aea59298520e03fc3b57f824b74fe983ed32b09f6ced8139d3009851f8b1b7",
+    "textures": 3,
+    "texture_dimensions": "2048 x 2048 for each diffuse, normal, ORM",
+    "mesh_count": 1,
+    "dimensions_m_glTF_XYZ": [
+      0.8673,
+      0.9532,
+      1.8912
+    ],
+    "glTF_bounds_min": [
+      -0.43401116132736206,
+      -0.4742176830768585,
+      -0.9485650062561035
+    ],
+    "glTF_bounds_max": [
+      0.4332966208457947,
+      0.4790150225162506,
+      0.942670464515686
+    ],
+    "orientation": "Not independently verified; original dimensions/origin retained; normalize/rotate in engine or Blender, target -Z and y=0."
+  },
+  {
+    "file": "turbo-racer.glb",
+    "source_title": "2000s Sport Compact Car",
+    "creator": "Mint (Mint Modeler, AI-generated)",
+    "license": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://mint.gg/free-3d-models/2000s-sport-compact-car",
+    "download": "https://cdn.mint.gg/owned-artifacts/ff130850302ba33c7c1d0557c53261c01daff1df6da9de82803629908ca1aeb7",
+    "official_download_page": "https://mint.gg/free-3d-models/download/2000s-sport-compact-car.glb",
+    "source_visual": "yellow tuner coupe, exposed intercooler, rear wing; generic unbadged",
+    "bytes": 2078568,
+    "triangles": 19054,
+    "sha256": "a0896b7040964949be54f305f35a4e54882b3728325be04aa0de97b951b22e90",
+    "textures": 3,
+    "texture_dimensions": "2048 x 2048 for each diffuse, normal, ORM",
+    "mesh_count": 1,
+    "dimensions_m_glTF_XYZ": [
+      0.8282,
+      0.6221,
+      1.9058
+    ],
+    "glTF_bounds_min": [
+      -0.41251474618911743,
+      -0.31425589323043823,
+      -0.9539971351623535
+    ],
+    "glTF_bounds_max": [
+      0.41565805673599243,
+      0.30785882472991943,
+      0.9518239498138428
+    ],
+    "orientation": "Not independently verified; original dimensions/origin retained; normalize/rotate in engine or Blender, target -Z and y=0."
+  },
+  {
+    "file": "cyber-buggy.glb",
+    "source_title": "Dune Buggy",
+    "creator": "Mint (Mint Modeler, AI-generated)",
+    "license": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://mint.gg/free-3d-models/orange-dune-buggy",
+    "download": "https://cdn.mint.gg/owned-artifacts/59358d178319f868709c21ec4c1f76edc6804563c711b1d77a3d690bdda6a9e0",
+    "official_download_page": "https://mint.gg/free-3d-models/download/orange-dune-buggy.glb",
+    "source_visual": "orange tube frame, open cabin, chunky tires, no brands visible",
+    "bytes": 2122536,
+    "triangles": 19052,
+    "sha256": "13af5837bb44c413d3cc0e761ccb8d903ffbf65b10aea5b2bfc82405cb2a9b90",
+    "textures": 3,
+    "texture_dimensions": "2048 x 2048 for each diffuse, normal, ORM",
+    "mesh_count": 1,
+    "dimensions_m_glTF_XYZ": [
+      1.2669,
+      0.8654,
+      1.89
+    ],
+    "glTF_bounds_min": [
+      -0.6338930130004883,
+      -0.43587982654571533,
+      -0.9479151368141174
+    ],
+    "glTF_bounds_max": [
+      0.6330176591873169,
+      0.4295247197151184,
+      0.9420472979545593
+    ],
+    "orientation": "Not independently verified; original dimensions/origin retained; normalize/rotate in engine or Blender, target -Z and y=0."
+  }
+]

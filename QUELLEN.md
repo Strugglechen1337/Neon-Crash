@@ -9,7 +9,7 @@
 - **3D-Props:** `concrete_road_barrier_02`, `old_military_crate`, `portable_generator`, `Barrel_01`, `flood_lights`, `fire_hydrant`, `WetFloorSign_01` (Poly Haven, CC0)
 - **Eigene Cyberpunk-Props & Shader:** `streetlamp.glb`, `hvac.glb`, `skyline_albedo.png`, `skyline_emis.png`, `wet_asphalt.gdshader`, `shop.gdshader` (aus dem eigenen Projekt *Chrome Protocol*, frei verwendbar)
 
-## Fahrzeuge: CC0 1.0 (Mint)
+## Frühere Fahrzeuge und Fallbacks: CC0 1.0 (Mint)
 
 Alle 6 Fahrzeugmodelle stammen von [Mint](https://mint.gg/free-3d-models) (**CC0 1.0 Universal**), in Blender 5.2.3 auf Spielmaßstab & Ausrichtung gebracht:
 
@@ -79,3 +79,8 @@ Grab3D: laut Quelle prozedurale Blender-Skripte mit KI-Programmierassistenz; kei
 ### Neues Renn-Billboard
 
 - `assets/textures/billboard_racing.png`: mit OpenAI Imagegen für dieses Projekt generiert. Prompt: „Flat front-facing cyberpunk arcade racing billboard, original futuristic racing motorcycle, midnight blue, cyan and magenta, NEON CRASH / NIGHT RACING / CITY CIRCUIT, futuristic automotive campaign.“
+
+
+## Neues Arcade-Asset-Paket (29.12.2026)
+
+21 zusätzliche GLBs (6 Mint-Arcade-Rennwagen, 3 Grab3D-Alternativen, 12 Straßen-/Stadtobjekte), 10 CC0-PBR-Sets aus ambientCG/Poly Haven, eigene Neon-Billboards sowie CC0 VFX und Motor-/Driftgeräusche. Die sechs neuen Rennwagen sind den bestehenden Fahrzeug-IDs zugeordnet; ausgewählte Texturen, Stadtobjekte, Partikel und Geräusche sind eingebunden. Die alten Modelle bleiben als Fallback erhalten. Vollständige Herkunft, Autoren, Lizenzen und Dateiprüfsummen: [Asset-Paket und Handoff](docs/ASSET-INPUT-2026-12-29.md).

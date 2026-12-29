@@ -1,0 +1,1087 @@
+{
+  "models": [
+    {
+      "file": "construction-barricade.glb",
+      "source": "https://grab3d.com/models/city/road-barrier-highway/",
+      "download": "https://grab3d.com/dl/road-barrier-highway/road-barrier-highway.glb",
+      "author": "Grab3D (procedural Blender script, AI-assisted programming per provider)",
+      "license": "CC0 1.0 Universal",
+      "quality": "full",
+      "description": "Highway barricade with three red and cream striped boards on chrome posts and skid feet, a glowing yellow warning lamp and a sandbag on one foot.",
+      "tags": [
+        "road barrier",
+        "barricade",
+        "road closure",
+        "roadwork",
+        "warning lamp",
+        "gas station",
+        "roadside",
+        "1950s",
+        "cozy",
+        "stylized"
+      ],
+      "notes": "Striped barricade with separate warning lamp.",
+      "bytes": 900680,
+      "triangles_unique_meshes": 6460,
+      "meshes": 2,
+      "nodes": 3,
+      "materials": 2,
+      "textures": [
+        {
+          "mime": "image/jpeg",
+          "name": "road-barrier-highway_body_normal",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "road-barrier-highway_body_basecolor",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "road-barrier-highway_body_metallic-road-barrier-highway_body_roughness",
+          "size": [
+            2048,
+            2048
+          ]
+        }
+      ],
+      "emissive_materials": 1,
+      "extensions_required": [],
+      "sha256": "f966a9b6c556f456d064f2f443be17f5c6cf9f598fe5d905f429a8edc3d631a0",
+      "manifest_verified": true,
+      "godot_scene_test": {
+        "version": "4.7.2",
+        "result": "passed",
+        "import_exit": 0,
+        "validate_exit": 0,
+        "mesh_instances": 2,
+        "origin": [
+          -0.835,
+          0.0,
+          -0.35
+        ],
+        "dimensions_xyz_m": [
+          1.67,
+          1.476,
+          0.7
+        ]
+      }
+    },
+    {
+      "file": "expressway-straight.glb",
+      "source": "https://grab3d.com/models/city/highway-segment/",
+      "download": "https://grab3d.com/dl/highway-segment/highway-segment-light.glb",
+      "author": "Grab3D (procedural Blender script, AI-assisted programming per provider)",
+      "license": "CC0 1.0 Universal",
+      "quality": "light",
+      "description": "Tileable four lane highway section with a grass median, double sided steel guard rail, hard shoulders, gravel verges and delineator posts.",
+      "tags": [
+        "highway",
+        "motorway",
+        "freeway",
+        "road",
+        "guard rail",
+        "asphalt",
+        "modular road",
+        "racing",
+        "realistic"
+      ],
+      "notes": "Tileable 4-lane 23.6 m road with central guardrail; can be raised as visual deck, use existing procedural supports.",
+      "bytes": 2006344,
+      "triangles_unique_meshes": 18864,
+      "meshes": 5,
+      "nodes": 6,
+      "materials": 5,
+      "textures": [
+        {
+          "mime": "image/jpeg",
+          "name": "highway-segment_asphalt_basecolor",
+          "size": [
+            1024,
+            885
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "highway-segment_asphalt_roughness",
+          "size": [
+            1024,
+            885
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "highway-segment_body_basecolor",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "highway-segment_body_metallic-highway-segment_body_roughness",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "highway-segment_grass_basecolor",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "highway-segment_grass_roughness",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "road-segment_marking_basecolor",
+          "size": [
+            512,
+            512
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "road-segment_marking_roughness",
+          "size": [
+            512,
+            512
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "highway-segment_verge_basecolor",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "highway-segment_verge_roughness",
+          "size": [
+            1024,
+            1024
+          ]
+        }
+      ],
+      "emissive_materials": 0,
+      "extensions_required": [],
+      "sha256": "2dadc738b6560e750141701da1254d76a4b44b7c9d0c828f4ceff53b6cdeff76",
+      "manifest_verified": true,
+      "godot_scene_test": {
+        "version": "4.7.2",
+        "result": "passed",
+        "import_exit": 0,
+        "validate_exit": 0,
+        "mesh_instances": 5,
+        "origin": [
+          -11.8,
+          -0.2,
+          -11.8
+        ],
+        "dimensions_xyz_m": [
+          23.6,
+          1.1575,
+          23.6
+        ]
+      }
+    },
+    {
+      "file": "highway-guardrail.glb",
+      "source": "https://grab3d.com/models/city/highway-guardrail/",
+      "download": "https://grab3d.com/dl/highway-guardrail/highway-guardrail.glb",
+      "author": "Grab3D (procedural Blender script, AI-assisted programming per provider)",
+      "license": "CC0 1.0 Universal",
+      "quality": "full",
+      "description": "Four metre W-beam guardrail segment in bright chrome on two mint posts with red reflectors, built so several pieces join end to end.",
+      "tags": [
+        "highway guardrail",
+        "guardrail",
+        "crash barrier",
+        "modular",
+        "highway",
+        "gas station",
+        "roadside",
+        "1950s",
+        "cozy",
+        "stylized"
+      ],
+      "notes": "4 m tiled rail segment, can repeat/place along ramps.",
+      "bytes": 424016,
+      "triangles_unique_meshes": 3236,
+      "meshes": 1,
+      "nodes": 2,
+      "materials": 1,
+      "textures": [
+        {
+          "mime": "image/jpeg",
+          "name": "highway-guardrail_body_normal",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "highway-guardrail_body_basecolor",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "highway-guardrail_body_metallic-highway-guardrail_body_roughness",
+          "size": [
+            2048,
+            2048
+          ]
+        }
+      ],
+      "emissive_materials": 0,
+      "extensions_required": [],
+      "sha256": "861bde382dfffb37c05ffacb5a746810de96a5074893764c23f6ddec2efe7944",
+      "manifest_verified": true,
+      "godot_scene_test": {
+        "version": "4.7.2",
+        "result": "passed",
+        "import_exit": 0,
+        "validate_exit": 0,
+        "mesh_instances": 1,
+        "origin": [
+          -2.0,
+          0.0,
+          -0.220729
+        ],
+        "dimensions_xyz_m": [
+          4.0,
+          0.86,
+          0.441459
+        ]
+      }
+    },
+    {
+      "file": "lane-traffic-cone.glb",
+      "source": "https://grab3d.com/models/city/traffic-cone/",
+      "download": "https://grab3d.com/dl/traffic-cone/traffic-cone.glb",
+      "author": "Grab3D (procedural Blender script, AI-assisted programming per provider)",
+      "license": "CC0 1.0 Universal",
+      "quality": "full",
+      "description": "Orange road cone with two reflective white bands and a square black base, modelled hollow like the real thing: a light prop for roadworks and parking lots.",
+      "tags": [
+        "traffic cone",
+        "cone",
+        "roadwork",
+        "street",
+        "urban",
+        "city builder",
+        "realistic"
+      ],
+      "notes": "Lightweight road cone, useful as track hazard or decoration.",
+      "bytes": 186656,
+      "triangles_unique_meshes": 5968,
+      "meshes": 2,
+      "nodes": 3,
+      "materials": 4,
+      "textures": [
+        {
+          "mime": "image/jpeg",
+          "name": "reflective",
+          "size": [
+            512,
+            512
+          ]
+        }
+      ],
+      "emissive_materials": 0,
+      "extensions_required": [],
+      "sha256": "b7f5012c3a4568a57b7cdaeda83dd93c815570903512fe74644271aed4e59e09",
+      "manifest_verified": true,
+      "godot_scene_test": {
+        "version": "4.7.2",
+        "result": "passed",
+        "import_exit": 0,
+        "validate_exit": 0,
+        "mesh_instances": 2,
+        "origin": [
+          -0.19,
+          0.0,
+          -0.19
+        ],
+        "dimensions_xyz_m": [
+          0.38,
+          0.702,
+          0.38
+        ]
+      }
+    },
+    {
+      "file": "modern-led-streetlight.glb",
+      "source": "https://grab3d.com/models/city/street-light/",
+      "download": "https://grab3d.com/dl/street-light/street-light.glb",
+      "author": "Grab3D (procedural Blender script, AI-assisted programming per provider)",
+      "license": "CC0 1.0 Universal",
+      "quality": "full",
+      "description": "Tall steel street light with a tapered pole, curved outreach arm and flat LED luminaire whose panel glows at night: a clean, modern road lighting prop.",
+      "tags": [
+        "street light",
+        "street lamp",
+        "lamp post",
+        "light",
+        "street",
+        "urban",
+        "city builder",
+        "realistic"
+      ],
+      "notes": "Distinct modern street light with emissive LED panel, existing streetlamp preserved.",
+      "bytes": 702900,
+      "triangles_unique_meshes": 5280,
+      "meshes": 2,
+      "nodes": 3,
+      "materials": 2,
+      "textures": [
+        {
+          "mime": "image/jpeg",
+          "name": "street-light_body_normal",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "street-light_body_basecolor",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "street-light_body_metallic-street-light_body_roughness",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "street-light_led_emission",
+          "size": [
+            1024,
+            512
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "street-light_led_basecolor",
+          "size": [
+            1024,
+            512
+          ]
+        }
+      ],
+      "emissive_materials": 1,
+      "extensions_required": [],
+      "sha256": "68cc8b7e67065bc365724c4535ad6a7eb6a2a3d911ef279978a8adda5b82f0ef",
+      "manifest_verified": true,
+      "godot_scene_test": {
+        "version": "4.7.2",
+        "result": "passed",
+        "import_exit": 0,
+        "validate_exit": 0,
+        "mesh_instances": 2,
+        "origin": [
+          -0.2,
+          0.0,
+          -1.107146
+        ],
+        "dimensions_xyz_m": [
+          0.4,
+          8.158134,
+          2.214292
+        ]
+      }
+    },
+    {
+      "file": "neon-city-block.glb",
+      "source": "https://mint.gg/free-3d-models/cyberpunk-city-block",
+      "download": "https://cdn.mint.gg/owned-artifacts/b2c85260ba8325ee7dbdb9a201ee7af0a305fec2a567ac059729bc6533cc96c8",
+      "author": "Mint Modeler (AI-generated library model)",
+      "license": "CC0 1.0 Universal",
+      "quality": "full",
+      "description": "A square city-block diorama on a dark slab, featuring three tall dark blue towers linked by thick curved pipes with a cool blue glow. The ground between them is cluttered with rusty brown rooftops, debris and thin antenna poles. The mood is gritty and industrial. Works as a sci-fi game environment piece, concept scene, miniature backdrop or dystopian city dressing.",
+      "tags": [],
+      "notes": "Compact skyline diorama, background only; meshes not individually separated.",
+      "bytes": 1835824,
+      "triangles_unique_meshes": 19590,
+      "meshes": 1,
+      "nodes": 1,
+      "materials": 1,
+      "textures": [
+        {
+          "mime": "image/jpeg",
+          "name": "diffuse",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "orm",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "normal",
+          "size": [
+            2048,
+            2048
+          ]
+        }
+      ],
+      "emissive_materials": 1,
+      "extensions_required": [],
+      "sha256": "54e9bbd01bf2b4f53262774f5f1a698274115c0e14eabba6a529c305e8dbe1c8",
+      "godot_scene_test": {
+        "version": "4.7.2",
+        "result": "passed",
+        "import_exit": 0,
+        "validate_exit": 0,
+        "mesh_instances": 1,
+        "origin": [
+          -0.885829,
+          -0.948953,
+          -0.835772
+        ],
+        "dimensions_xyz_m": [
+          1.774236,
+          1.76009,
+          1.667982
+        ]
+      }
+    },
+    {
+      "file": "neon-skyline-tower.glb",
+      "source": "https://mint.gg/free-3d-models/cyberpunk-city-building",
+      "download": "https://cdn.mint.gg/owned-artifacts/09fe49d4b05e2a998d8f1e6aab91d1d6d2a9d49b8b6ec21d47a287ce54671d07",
+      "author": "Mint Modeler (AI-generated library model)",
+      "license": "CC0 1.0 Universal",
+      "quality": "full",
+      "description": "A tall, narrow dark skyscraper with glowing cyan and magenta neon stripes along its floors, bright white lit windows, a small side balcony and a cluster of spires and antennas on the roof. The surfaces look worn and slightly soft in detail. Works as a background building in cyberpunk cityscapes, night scenes, sci-fi games and concept layouts.",
+      "tags": [],
+      "notes": "Neon skyscraper, different source/model from existing Grab3D cyberpunk building; scaled for scenic background.",
+      "bytes": 2493116,
+      "triangles_unique_meshes": 19616,
+      "meshes": 1,
+      "nodes": 1,
+      "materials": 1,
+      "textures": [
+        {
+          "mime": "image/jpeg",
+          "name": "diffuse",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "orm",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "normal",
+          "size": [
+            2048,
+            2048
+          ]
+        }
+      ],
+      "emissive_materials": 1,
+      "extensions_required": [],
+      "sha256": "c681c1f993c2246b070d071bb9e9f86674db5d40f747ad3761e0046a26e73a8b",
+      "godot_scene_test": {
+        "version": "4.7.2",
+        "result": "passed",
+        "import_exit": 0,
+        "validate_exit": 0,
+        "mesh_instances": 1,
+        "origin": [
+          -0.283578,
+          -0.951466,
+          -0.280651
+        ],
+        "dimensions_xyz_m": [
+          0.55977,
+          1.903337,
+          0.554273
+        ]
+      }
+    },
+    {
+      "file": "parking-multilevel.glb",
+      "source": "https://grab3d.com/models/buildings/parking-garage/",
+      "download": "https://grab3d.com/dl/parking-garage/parking-garage.glb",
+      "author": "Grab3D (procedural Blender script, AI-assisted programming per provider)",
+      "license": "CC0 1.0 Universal",
+      "quality": "full",
+      "description": "Three-level parking garage with sky-blue parapets, open decks, an outside ramp, stair tower with P sign and liftable barrier arms. Ready for city traffic.",
+      "tags": [
+        "parking garage",
+        "parking",
+        "car park",
+        "garage",
+        "building",
+        "city builder",
+        "town",
+        "stylized"
+      ],
+      "notes": "Open 3-deck parking structure with exterior ramp and roof lighting; potential distinctive city landmark.",
+      "bytes": 2286296,
+      "triangles_unique_meshes": 18976,
+      "meshes": 6,
+      "nodes": 7,
+      "materials": 12,
+      "textures": [
+        {
+          "mime": "image/jpeg",
+          "name": "parking-garage_body_normal",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "parking-garage_body_basecolor",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "parking-garage_body_metallic-parking-garage_body_roughness",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "parking-garage_structure_normal",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "parking-garage_structure_basecolor",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "parking-garage_structure_metallic-parking-garage_structure_roughness",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "parking-garage_surfaces_normal",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "parking-garage_surfaces_basecolor",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "parking-garage_surfaces_metallic-parking-garage_surfaces_roughness",
+          "size": [
+            2048,
+            2048
+          ]
+        }
+      ],
+      "emissive_materials": 0,
+      "extensions_required": [],
+      "sha256": "a3666d9187fb3ddc3cbeba0024229b52fe86720bad5d55aa2e9292bd151f74e1",
+      "manifest_verified": true,
+      "godot_scene_test": {
+        "version": "4.7.2",
+        "result": "passed",
+        "import_exit": 0,
+        "validate_exit": 0,
+        "mesh_instances": 6,
+        "origin": [
+          -21.0,
+          0.0,
+          -11.75
+        ],
+        "dimensions_xyz_m": [
+          42.0,
+          13.44,
+          23.5
+        ]
+      }
+    },
+    {
+      "file": "pedestrian-flyover.glb",
+      "source": "https://grab3d.com/models/buildings/pedestrian-bridge/",
+      "download": "https://grab3d.com/dl/pedestrian-bridge/pedestrian-bridge-light.glb",
+      "author": "Grab3D (procedural Blender script, AI-assisted programming per provider)",
+      "license": "CC0 1.0 Universal",
+      "quality": "light",
+      "description": "Footbridge with sky blue tied arches spanning a two lane road, white railings, lamps and open stairs with landings at both ends, road section included.",
+      "tags": [
+        "pedestrian bridge",
+        "footbridge",
+        "overpass",
+        "bridge",
+        "stairs",
+        "road",
+        "street",
+        "city builder",
+        "stylized"
+      ],
+      "notes": "20 m span road crossing with access stairs and lights; decorative above circuit, contains its own street tile.",
+      "bytes": 1144920,
+      "triangles_unique_meshes": 16457,
+      "meshes": 3,
+      "nodes": 4,
+      "materials": 9,
+      "textures": [
+        {
+          "mime": "image/jpeg",
+          "name": "pedestrian-bridge_body_basecolor",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "pedestrian-bridge_body_metallic-pedestrian-bridge_body_roughness",
+          "size": [
+            1024,
+            1024
+          ]
+        }
+      ],
+      "emissive_materials": 1,
+      "extensions_required": [],
+      "sha256": "cba19f8fa354c0bd0c41651767903a6b7bef1abad2d7ad32175ccd9bdd5ccb99",
+      "manifest_verified": true,
+      "godot_scene_test": {
+        "version": "4.7.2",
+        "result": "passed",
+        "import_exit": 0,
+        "validate_exit": 0,
+        "mesh_instances": 3,
+        "origin": [
+          -13.5,
+          0.0,
+          -13.0
+        ],
+        "dimensions_xyz_m": [
+          27.0,
+          9.032386,
+          26.0
+        ]
+      }
+    },
+    {
+      "file": "road-signs.glb",
+      "source": "https://grab3d.com/models/city/traffic-sign-set/",
+      "download": "https://grab3d.com/dl/traffic-sign-set/traffic-sign-set.glb",
+      "author": "Grab3D (procedural Blender script, AI-assisted programming per provider)",
+      "license": "CC0 1.0 Universal",
+      "quality": "full",
+      "description": "Five European road signs on posts: give way, speed limit, pedestrian crossing, one-way and no parking, each a separate object with sharp sign faces.",
+      "tags": [
+        "traffic sign set",
+        "road signs",
+        "traffic signs",
+        "sign",
+        "street",
+        "urban",
+        "city builder",
+        "realistic"
+      ],
+      "notes": "Five road signs as separate meshes; convert to fictional variants if desired.",
+      "bytes": 1502640,
+      "triangles_unique_meshes": 10060,
+      "meshes": 10,
+      "nodes": 11,
+      "materials": 10,
+      "textures": [
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_crossing_normal",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_crossing_basecolor",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_crossing_metallic-traffic-sign-set_crossing_roughness",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_crossing_basecolor",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_noparking_normal",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_noparking_basecolor",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_noparking_metallic-traffic-sign-set_noparking_roughness",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_noparking_basecolor",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_oneway_normal",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_oneway_basecolor",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_oneway_metallic-traffic-sign-set_oneway_roughness",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_oneway_basecolor",
+          "size": [
+            1365,
+            341
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_speed30_normal",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_speed30_basecolor",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_speed30_metallic-traffic-sign-set_speed30_roughness",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_speed30_basecolor",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_yield_normal",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_yield_basecolor",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_yield_metallic-traffic-sign-set_yield_roughness",
+          "size": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-sign-set_yield_basecolor",
+          "size": [
+            1536,
+            1330
+          ]
+        }
+      ],
+      "emissive_materials": 0,
+      "extensions_required": [],
+      "sha256": "0ae45123e685722a3838b3e510179c8e13e61b351b17d04978de95fb579a728c",
+      "manifest_verified": true,
+      "godot_scene_test": {
+        "version": "4.7.2",
+        "result": "passed",
+        "import_exit": 0,
+        "validate_exit": 0,
+        "mesh_instances": 10,
+        "origin": [
+          -2.760359,
+          0.0,
+          -0.054153
+        ],
+        "dimensions_xyz_m": [
+          5.520718,
+          2.908423,
+          0.108316
+        ]
+      }
+    },
+    {
+      "file": "traffic-signal.glb",
+      "source": "https://grab3d.com/models/city/traffic-light/",
+      "download": "https://grab3d.com/dl/traffic-light/traffic-light.glb",
+      "author": "Grab3D (procedural Blender script, AI-assisted programming per provider)",
+      "license": "CC0 1.0 Universal",
+      "quality": "full",
+      "description": "Three-lens vehicle traffic light on a galvanized pole with a black backplate and visors, where red, yellow and green switch on and off separately.",
+      "tags": [
+        "traffic light",
+        "traffic signal",
+        "stoplight",
+        "light",
+        "street",
+        "urban",
+        "city builder",
+        "realistic"
+      ],
+      "notes": "Separate red, amber, green lens meshes with emissive materials.",
+      "bytes": 1227548,
+      "triangles_unique_meshes": 8380,
+      "meshes": 4,
+      "nodes": 5,
+      "materials": 4,
+      "textures": [
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-light_body_normal",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-light_body_basecolor",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "traffic-light_body_metallic-traffic-light_body_roughness",
+          "size": [
+            2048,
+            2048
+          ]
+        }
+      ],
+      "emissive_materials": 3,
+      "extensions_required": [],
+      "sha256": "2f53f6811048563b27c0f280b48040fe80701c83c49730293252dc5c6b9ab803",
+      "manifest_verified": true,
+      "godot_scene_test": {
+        "version": "4.7.2",
+        "result": "passed",
+        "import_exit": 0,
+        "validate_exit": 0,
+        "mesh_instances": 4,
+        "origin": [
+          -0.31,
+          0.0,
+          -0.357
+        ],
+        "dimensions_xyz_m": [
+          0.62,
+          3.502,
+          0.714
+        ]
+      }
+    },
+    {
+      "file": "tunnel-portal.glb",
+      "source": "https://grab3d.com/models/buildings/tunnel-entrance/",
+      "download": "https://grab3d.com/dl/tunnel-entrance/tunnel-entrance.glb",
+      "author": "Grab3D (procedural Blender script, AI-assisted programming per provider)",
+      "license": "CC0 1.0 Universal",
+      "quality": "full",
+      "description": "Road tunnel entrance with a concrete portal and blue arch collar, two lanes with markings, a tiled tube with ceiling lights and grassy embankments.",
+      "tags": [
+        "tunnel entrance",
+        "road tunnel",
+        "tunnel portal",
+        "tunnel",
+        "road",
+        "highway",
+        "embankment",
+        "city builder",
+        "stylized"
+      ],
+      "notes": "24 m wide portal including 8 m closed tube; use as scenic entrance or remove dark back closure for actual through traffic.",
+      "bytes": 811492,
+      "triangles_unique_meshes": 9692,
+      "meshes": 3,
+      "nodes": 4,
+      "materials": 9,
+      "textures": [
+        {
+          "mime": "image/jpeg",
+          "name": "tunnel-entrance_body_normal",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "tunnel-entrance_body_basecolor",
+          "size": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "mime": "image/jpeg",
+          "name": "tunnel-entrance_body_metallic-tunnel-entrance_body_roughness",
+          "size": [
+            2048,
+            2048
+          ]
+        }
+      ],
+      "emissive_materials": 1,
+      "extensions_required": [],
+      "sha256": "c167d2e26055b068ef3b14549eb2097cb453aa67266dd44f4f7c0f26e4eefbc6",
+      "manifest_verified": true,
+      "godot_scene_test": {
+        "version": "4.7.2",
+        "result": "passed",
+        "import_exit": 0,
+        "validate_exit": 0,
+        "mesh_instances": 3,
+        "origin": [
+          -14.53228,
+          0.0,
+          -11.6375
+        ],
+        "dimensions_xyz_m": [
+          29.06455,
+          12.18,
+          23.27499
+        ]
+      }
+    }
+  ],
+  "failed": []
+}

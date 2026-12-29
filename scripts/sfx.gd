@@ -12,6 +12,7 @@ var _players: Array[AudioStreamPlayer] = []
 var _music_player: AudioStreamPlayer
 var _engine_player: AudioStreamPlayer
 var _headless := false
+var _last_drift_tier := 0
 
 
 func _ready() -> void:
@@ -31,12 +32,23 @@ func _ready() -> void:
 	_samples["hack"] = _load_or("hack", _tone(980.0, 260.0, 0.28, 0.45, "square"))
 	_samples["shield"] = _load_or("shield", _tone(420.0, 840.0, 0.24, 0.38, "sine"))
 	_samples["crash"] = _load_or("crash", _noise(0.24, 0.55))
+	var drift_sound := "res://assets/sfx/arcade_pack_20261229/drift_squeal_short.ogg"
+	if ResourceLoader.exists(drift_sound):
+		_samples["drift_squeal"] = load(drift_sound)
 
 	_music_player = AudioStreamPlayer.new()
 	add_child(_music_player)
 
 	_engine_player = AudioStreamPlayer.new()
-	_engine_player.stream = _engine_loop()
+	var engine_path := "res://assets/sfx/arcade_pack_20261229/engine_loop_0.wav"
+	if ResourceLoader.exists(engine_path):
+		var engine: AudioStreamWAV = load(engine_path).duplicate()
+		engine.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		engine.loop_begin = 0
+		engine.loop_end = roundi(engine.get_length() * engine.mix_rate)
+		_engine_player.stream = engine
+	else:
+		_engine_player.stream = _engine_loop()
 	_engine_player.volume_db = -80.0
 	add_child(_engine_player)
 
@@ -91,6 +103,7 @@ func start_music() -> void:
 
 
 func start_race_music() -> void:
+	_last_drift_tier = 0
 	if _headless or _music_player == null:
 		return
 	if music > 0.01:
@@ -109,9 +122,12 @@ func update_engine(speed: float, drift_tier: int, boosting: bool) -> void:
 	if volume <= 0.01:
 		_engine_player.volume_db = -80.0
 		return
+	if drift_tier > 0 and _last_drift_tier == 0 and speed > 8.0:
+		play("drift_squeal", -17.0)
+	_last_drift_tier = drift_tier
 	var norm := clampf(speed / 50.0, 0.0, 1.4)
 	_engine_player.pitch_scale = 0.72 + norm * 0.95 + float(drift_tier) * 0.12 + (0.22 if boosting else 0.0)
-	_engine_player.volume_db = (-24.0 + norm * 10.0) + linear_to_db(volume)
+	_engine_player.volume_db = (-29.0 + norm * 8.0) + linear_to_db(volume)
 
 
 func _tone(f0: float, f1: float, dur: float, amp: float, wave: String) -> AudioStreamWAV:

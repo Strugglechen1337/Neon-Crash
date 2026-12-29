@@ -156,7 +156,7 @@ func _process(dt: float) -> void:
 		vehicle_view.update_fx(dt, 14.0, 0.0, 0, 0.0, 0, 0.0, 0.0, false)
 	if is_instance_valid(stage_cam):
 		var t := Time.get_ticks_msec() * 0.0003
-		stage_cam.look_at_from_position(Vector3(1.2 + sin(t) * 0.35, 2.35, 5.2), Vector3(-0.7, 0.85, 0.0))
+		stage_cam.look_at_from_position(Vector3(1.2 + sin(t) * 0.35, 2.65, 6.6), Vector3(-0.7, 0.35, 0.0))
 	_drop_hosts()
 	if is_instance_valid(vote_box) and Net.vote_left >= 0.0:
 		vote_box.get_child(0).text = "Nächstes Rennen in %d s  ·  Welche Strecke?" % ceili(Net.vote_left)
@@ -187,7 +187,7 @@ func _stage() -> void:
 	env.ambient_light_energy = 0.58
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = 0.90
 	var is_pc := not OS.has_feature("mobile")
 	env.ssao_enabled = is_pc
 	env.ssr_enabled = is_pc
@@ -200,14 +200,14 @@ func _stage() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color("b6dcff")
-	sun.light_energy = 0.95
+	sun.light_energy = 0.72
 	sun.rotation_degrees = Vector3(-35, -24, 0)
 	sun.shadow_enabled = is_pc
 	stage.add_child(sun)
 
 	var key := SpotLight3D.new()
 	key.light_color = Color("e8f6ff")
-	key.light_energy = 6.5
+	key.light_energy = 3.2
 	key.spot_range = 14.0
 	key.spot_angle = 48.0
 	stage.add_child(key)
@@ -215,14 +215,14 @@ func _stage() -> void:
 
 	var rim_c := OmniLight3D.new()
 	rim_c.light_color = Ui.CYAN
-	rim_c.light_energy = 2.6
+	rim_c.light_energy = 1.6
 	rim_c.omni_range = 10.0
 	rim_c.position = Vector3(3.2, 2.2, 2.0)
 	stage.add_child(rim_c)
 
 	var rim_m := OmniLight3D.new()
 	rim_m.light_color = Ui.MAGENTA
-	rim_m.light_energy = 2.2
+	rim_m.light_energy = 1.5
 	rim_m.omni_range = 10.0
 	rim_m.position = Vector3(-1.4, 2.1, -2.4)
 	stage.add_child(rim_m)

@@ -37,9 +37,9 @@ const VEHICLES := [
 	{
 		"id": "kusanagi",
 		"name": "Kusanagi-X",
-		"klass": "Cyber-Motorcycle",
+		"klass": "Widebody Drift Racer",
 		"tag": "LIGHT / DRIFT",
-		"desc": "Leicht & wendig, starker Drift, schmale Silhouette – wird aber leicht weggerammt.",
+		"desc": "Leichter Widebody-Racer mit direkter Lenkung und starkem Drift.",
 		"color": Color("e02438"),
 		"accent": Color("00f0ff"),
 		"speed": 45.0,
@@ -54,9 +54,9 @@ const VEHICLES := [
 	{
 		"id": "hazard",
 		"name": "Hazard-99",
-		"klass": "Cyber Hover-Taxi",
+		"klass": "GT Race Car",
 		"tag": "ALL-ROUND",
-		"desc": "Allrounder mit stabilem Hover-Drift und solidem Raketen-Boost.",
+		"desc": "Ausgewogener GT-Renner mit stabilem Drift und solidem Boost.",
 		"color": Color("f5be18"),
 		"accent": Color("00f0ff"),
 		"speed": 43.5,
@@ -71,7 +71,7 @@ const VEHICLES := [
 	{
 		"id": "rambot",
 		"name": "Ram-Bot",
-		"klass": "Heavy Industrial Forklift",
+		"klass": "Rally Raid Racer",
 		"tag": "TANK / RAM",
 		"desc": "Schwerer Tank; langsamer im Antritt, schiebt Gegner problemlos an die Bande.",
 		"color": Color("e89c14"),
@@ -88,9 +88,9 @@ const VEHICLES := [
 	{
 		"id": "prowler",
 		"name": "Night-Prowler",
-		"klass": "Cyber-Chopper",
+		"klass": "Electric Hypercar",
 		"tag": "SPEED / AGGRESSIVE",
-		"desc": "Aggressives Cruiser-Bike mit Top-Endgeschwindigkeit und starkem Plasma-Drift.",
+		"desc": "Tiefer Hypercar mit hoher Endgeschwindigkeit und starkem Plasma-Drift.",
 		"color": Color("32394a"),
 		"accent": Color("ff2a85"),
 		"speed": 48.0,
@@ -105,7 +105,7 @@ const VEHICLES := [
 	{
 		"id": "express",
 		"name": "Express-44",
-		"klass": "Rocket Delivery Trike",
+		"klass": "Turbo Sport Compact",
 		"tag": "ACCEL / AGILE",
 		"desc": "Brutale Beschleunigung und Agilität, aber empfindlich bei Seitenkollisionen.",
 		"color": Color("1cb09a"),
@@ -122,7 +122,7 @@ const VEHICLES := [
 	{
 		"id": "rebel",
 		"name": "Neon-Rebel",
-		"klass": "Cyber-Buggy / Kart",
+		"klass": "Cyber-Buggy",
 		"tag": "DRIFT / BOOST",
 		"desc": "Mikro-Racer mit Fokus auf Drift-Kontrolle, Boost-Ketten und engstes Kurven-Handling.",
 		"color": Color("2a223b"),

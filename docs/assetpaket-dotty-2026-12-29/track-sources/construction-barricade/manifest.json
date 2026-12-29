@@ -1,0 +1,47 @@
+{
+ "slug": "road-barrier-highway",
+ "triangles": 6460,
+ "texture_px": 2048,
+ "triangles_light": null,
+ "texture_px_light": null,
+ "files": {
+  "glb": {
+   "name": "road-barrier-highway.glb",
+   "bytes": 900680
+  },
+  "blend": {
+   "name": "road-barrier-highway.blend",
+   "bytes": 703087
+  },
+  "fbx": {
+   "name": "road-barrier-highway.fbx",
+   "bytes": 1540700
+  },
+  "obj": {
+   "name": "road-barrier-highway-obj.zip",
+   "bytes": 972656
+  },
+  "usdz": {
+   "name": "road-barrier-highway.usdz",
+   "bytes": 1494841
+  }
+ },
+ "extras": {
+  "license": "CC0-1.0",
+  "source": "grab3d.com",
+  "dimensions_m": "1.670 x 0.700 x 1.476",
+  "triangles": 6460,
+  "textures": "PBR 2048px: base color, roughness, metallic, normal (baked)",
+  "generator": "Created by grab3d",
+  "created": "2026-09-26",
+  "real_size": "road barricade, approx. 1.66 m wide, 1.42 m tall",
+  "notes": "original cozy roadside prop: highway road barrier with two bright chrome posts on skid feet with braces and rubber pads, three boards with diagonal warning stripes in red and cream on both sides, round warning lamp with glowing butter lens on the left post (emissive 'road-barrier-highway_warning_lamp_glow', not baked), sandbag on the right foot; no text, no brand; no movable parts",
+  "set": "Cozy Gas Station & Roadside Kit"
+ },
+ "origin": {
+  "method": "procedural",
+  "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+  "ai_content": false,
+  "ai_assisted_code": true
+ }
+}

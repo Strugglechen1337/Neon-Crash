@@ -1,0 +1,47 @@
+{
+ "slug": "parking-garage",
+ "triangles": 18976,
+ "texture_px": 2048,
+ "triangles_light": null,
+ "texture_px_light": null,
+ "files": {
+  "glb": {
+   "name": "parking-garage.glb",
+   "bytes": 2286296
+  },
+  "blend": {
+   "name": "parking-garage.blend",
+   "bytes": 1652131
+  },
+  "fbx": {
+   "name": "parking-garage.fbx",
+   "bytes": 3445388
+  },
+  "obj": {
+   "name": "parking-garage-obj.zip",
+   "bytes": 1888996
+  },
+  "usdz": {
+   "name": "parking-garage.usdz",
+   "bytes": 3293001
+  }
+ },
+ "extras": {
+  "license": "CC0-1.0",
+  "source": "grab3d.com",
+  "dimensions_m": "42.000 x 23.500 x 13.440",
+  "triangles": 18976,
+  "textures": "PBR 2048px: base color, roughness, metallic, normal (baked)",
+  "generator": "Created by grab3d",
+  "created": "2026-09-26",
+  "real_size": "three-level parking garage approx. 32 x 18 m plus outside ramp and stair tower (13 m), decks at 3 / 6 / 9 m, site 42 x 23.5 m",
+  "notes": "exterior only (open decks, no cars); generic parking 'P' sign; front faces -Y; no brand; movable parts: parking-garage_barrier_arm_in / _out (pivot on the hinge, rotate about the Y axis to lift)",
+  "set": "Cozy Buildings Kit"
+ },
+ "origin": {
+  "method": "procedural",
+  "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+  "ai_content": false,
+  "ai_assisted_code": true
+ }
+}

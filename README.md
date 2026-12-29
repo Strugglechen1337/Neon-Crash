@@ -35,7 +35,7 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein g
 
 ## Was dich erwartet
 
-- **6 unverwechselbare Fahrzeuge:** Vom messerscharfen Cyber-Superbike bis zum schweren Industrie-Gabelstapler – jedes mit eigener Masse, Drift-Charakteristik und eigenem 3D-Modell.
+- **6 unverwechselbare Fahrzeuge:** Vom flachen Widebody-Drifter bis zum schweren Rally-Raid-Renner – jedes mit eigener Masse, Drift-Charakteristik und eigenem 3D-Modell.
 - **3-Stufen Plasma-Drift:** Driften lädt den Kondensator über **Cyan → Orange → Magenta** auf und zündet beim Loslassen den Nachbrenner samt Neon-Reifenspuren.
 - **Overclock-Leiste (Near Miss):** Knappes Vorbeirasen an Banden oder Gegnern füllt automatisch den Mini-Boost.
 - **5 Quick-Hacks:** *EMP-Impuls*, *Glitch-Spur* (invertierte Lenkung), *Ziel-Drohne*, *Firewall-Schild* und *Signal-Jammer* als Comeback-Item.
@@ -58,16 +58,16 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein g
 
 ## Fahrzeug-Roster
 
-<p align="center"><img src="docs/concept_roster.jpg" alt="Neon-Crash Fahrzeug-Roster" width="100%"></p>
+Die sechs Rennwagen verwenden texturierte 3D-Modelle; ihre individuellen Fahrwerte und Fahrzeugnamen bleiben erhalten.
 
 | Fahrzeug | Klasse | Charakteristik |
 |---|---|---|
-| **Kusanagi-X** | Cyber-Motorcycle | Leicht & wendig, starker Drift, schmale Silhouette (passt durch Lücken), wird leicht weggerammt |
-| **Hazard-99** | Cyber Hover-Taxi | Allrounder mit stabilem Hover-Drift und solidem Raketen-Boost |
-| **Ram-Bot** | Heavy Industrial Forklift | Schwerer Tank; langsam in der Beschleunigung, schiebt Gegner problemlos an die Bande |
-| **Night-Prowler** | Cyber-Chopper | Aggressives Cruiser-Bike mit Top-Endgeschwindigkeit und Plasma-Drift-System |
-| **Express-44** | Rocket Delivery Trike | Sehr hohe Beschleunigung und Agilität, aber weniger stabil bei Seitenkollisionen |
-| **Neon-Rebel** | Cyber-Buggy / Kart | Mikro-Racer mit Fokus auf Drift-Kontrolle, Boost-Ketten und enges Kurven-Handling |
+| **Kusanagi-X** | Widebody Drift Racer | Leicht und wendig, mit starkem Drift |
+| **Hazard-99** | GT Race Car | Ausgewogener GT-Renner mit stabilem Drift |
+| **Ram-Bot** | Rally Raid Racer | Schwerer Ram-Racer mit hoher Masse |
+| **Night-Prowler** | Electric Hypercar | Flacher Rennwagen mit hoher Endgeschwindigkeit |
+| **Express-44** | Turbo Sport Compact | Hohe Beschleunigung und agile Lenkung |
+| **Neon-Rebel** | Cyber-Buggy | Drift-Kontrolle und Boost-Ketten |
 
 ---
 

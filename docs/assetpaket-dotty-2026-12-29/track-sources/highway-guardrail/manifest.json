@@ -1,0 +1,47 @@
+{
+ "slug": "highway-guardrail",
+ "triangles": 3236,
+ "texture_px": 2048,
+ "triangles_light": null,
+ "texture_px_light": null,
+ "files": {
+  "glb": {
+   "name": "highway-guardrail.glb",
+   "bytes": 424016
+  },
+  "blend": {
+   "name": "highway-guardrail.blend",
+   "bytes": 302824
+  },
+  "fbx": {
+   "name": "highway-guardrail.fbx",
+   "bytes": 711900
+  },
+  "obj": {
+   "name": "highway-guardrail-obj.zip",
+   "bytes": 297727
+  },
+  "usdz": {
+   "name": "highway-guardrail.usdz",
+   "bytes": 667640
+  }
+ },
+ "extras": {
+  "license": "CC0-1.0",
+  "source": "grab3d.com",
+  "dimensions_m": "4.000 x 0.441 x 0.860",
+  "triangles": 3236,
+  "textures": "PBR 2048px: base color, roughness, metallic, normal (baked)",
+  "generator": "Created by grab3d",
+  "created": "2026-09-26",
+  "real_size": "modular highway guardrail segment, 4.00 m long, rail top approx. 0.71 m",
+  "notes": "original cozy roadside prop: bright chrome W-beam guardrail (road side -Y) on two mint posts in a 2 m spacing (x = -1 and +1) with steel spacer blocks, concrete collars and cream post caps with a red reflector; dome bolts at the posts and four splice bolts at each rail end; the rail spans exactly -2 m to +2 m so segments snap together end to end; no text, no brand; no movable parts",
+  "set": "Cozy Gas Station & Roadside Kit"
+ },
+ "origin": {
+  "method": "procedural",
+  "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+  "ai_content": false,
+  "ai_assisted_code": true
+ }
+}

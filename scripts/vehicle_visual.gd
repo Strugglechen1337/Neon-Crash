@@ -3,7 +3,19 @@ extends Node3D
 ## Realistische 3D-Fahrzeugdarstellung: PBR-Klarlack, echte SpotLight3D-Scheinwerfer,
 ## Rücklichter, realistischer Unterboden-Lichtschein, Fresnel-Firewall-Schild & schmale Reifen-Driftspuren.
 
+# Keep stable vehicle IDs for saved games and multiplayer; these map to the
+# new visual roster. The source meshes are centred and approximately 1.9 m long.
+const ARCADE_MODELS := {
+	"kusanagi": ["drift-racer", -0.2965],
+	"hazard": ["gt-racer", -0.2673],
+	"rambot": ["ram-racer", -0.4743],
+	"prowler": ["speed-racer", -0.2395],
+	"express": ["turbo-racer", -0.3143],
+	"rebel": ["cyber-buggy", -0.4360],
+}
+const ARCADE_SCALE := 1.8
 var vehicle_id := "kusanagi"
+var arcade_car := false
 var body_root: Node3D
 var shield_mesh: MeshInstance3D
 var emp_mesh: MeshInstance3D
@@ -55,7 +67,14 @@ func _enhance_car_materials(node: Node) -> void:
 		if mi.mesh:
 			for s in mi.mesh.get_surface_count():
 				var orig := mi.get_active_material(s)
-				if orig is StandardMaterial3D:
+				if arcade_car and orig is StandardMaterial3D and orig.albedo_texture and orig.normal_texture and orig.roughness_texture:
+					var paint := ShaderMaterial.new()
+					paint.shader = load("res://shaders/vehicle_paint.gdshader")
+					paint.set_shader_parameter("base_color", orig.albedo_texture)
+					paint.set_shader_parameter("normal_map", orig.normal_texture)
+					paint.set_shader_parameter("orm_map", orig.roughness_texture)
+					mi.set_surface_override_material(s, paint)
+				elif orig is StandardMaterial3D:
 					var dup: StandardMaterial3D = orig.duplicate()
 					# Preserve the artist's PBR textures and material values. A blanket
 					# metallic clearcoat also makes rubber, glass and lamps look like paint.
@@ -84,16 +103,24 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 	body_root = Node3D.new()
 	add_child(body_root)
 	var acc_col: Color = cfg.accent
-	var is_bike := vehicle_id in ["kusanagi", "prowler"]
+	var model: Array = ARCADE_MODELS.get(vehicle_id, [])
+	var arcade_path := "res://assets/models/vehicles/%s.glb" % model[0] if not model.is_empty() else ""
+	arcade_car = not arcade_path.is_empty() and ResourceLoader.exists(arcade_path)
+	var is_bike := not arcade_car and vehicle_id in ["kusanagi", "prowler"]
 
-	# Echtes PBR-GLB laden
-	var glb_path := "res://assets/models/vehicles/%s.glb" % vehicle_id
+	# The old assets remain a fallback if a replacement is absent.
+	var glb_path := arcade_path if arcade_car else "res://assets/models/vehicles/%s.glb" % vehicle_id
 	var loaded := false
 	if ResourceLoader.exists(glb_path):
 		var scene: PackedScene = load(glb_path)
 		if scene:
 			var inst := scene.instantiate()
 			body_root.add_child(inst)
+			if arcade_car:
+				inst.scale = Vector3.ONE * ARCADE_SCALE
+				# Mint meshes face +Z; gameplay and the headlights face -Z.
+				inst.rotation.y = PI
+				inst.position.y = -float(model[1]) * ARCADE_SCALE
 			_enhance_car_materials(inst)
 			loaded = true
 
@@ -105,6 +132,18 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 		mi.material_override = _mat(cfg.color, 0.28, 0.6)
 		mi.position = Vector3(0, 0.55, 0)
 		body_root.add_child(mi)
+
+	# Subtle illuminated rocker panels give each racer a consistent neon identity.
+	if arcade_car and vehicle_id != "rebel":
+		var neon := _mat(acc_col, 0.3, 0.15, acc_col, 2.2)
+		for side in [-1.0, 1.0]:
+			var strip := MeshInstance3D.new()
+			var strip_mesh := BoxMesh.new()
+			strip_mesh.size = Vector3(0.035, 0.035, 1.0)
+			strip.mesh = strip_mesh
+			strip.material_override = neon
+			strip.position = Vector3(side * 0.78, 0.23, 0.0)
+			body_root.add_child(strip)
 
 	# Weicher dunkler Kontaktschatten unter dem Fahrzeug (erdet das Modell auf dem Asphalt!)
 	var shad := MeshInstance3D.new()
@@ -124,7 +163,7 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 	# Dezentes rotes Rücklicht-Glow-Licht hinter dem Heck (kein klobiger Kasten)
 	var tail_light := OmniLight3D.new()
 	tail_light.light_color = Color("ff1e3a")
-	tail_light.light_energy = 1.65
+	tail_light.light_energy = 0.75
 	tail_light.omni_range = 3.8
 	tail_light.omni_attenuation = 1.8
 	tail_light.position = Vector3(0, 0.62, 1.55 if is_bike else 1.88)
@@ -232,17 +271,17 @@ func _make_sparks(pos: Vector3, count: int, lifetime: float, velocity: float, pa
 	process.scale_min = 0.5
 	process.scale_max = 1.2
 	particles.process_material = process
-	var mesh := SphereMesh.new()
-	mesh.radius = particle_size
-	mesh.height = particle_size * 2.0
-	mesh.radial_segments = 6
-	mesh.rings = 3
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(particle_size * 3.0, particle_size * 3.0)
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	material.vertex_color_use_as_albedo = true
-	material.emission_enabled = true
-	material.emission = Color.WHITE
-	material.emission_energy_multiplier = 2.0
+	var spark_path := "res://assets/textures/arcade_fx_20261229/kenney_spark_01.png"
+	if ResourceLoader.exists(spark_path):
+		material.albedo_texture = load(spark_path)
 	mesh.material = material
 	particles.draw_pass_1 = mesh
 	body_root.add_child(particles)
@@ -250,7 +289,7 @@ func _make_sparks(pos: Vector3, count: int, lifetime: float, velocity: float, pa
 
 
 func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: float, shield_hp: int, emp_t: float, glitch_t: float, in_blackout: bool) -> void:
-	var target_roll := clampf(-steer * (0.26 if vehicle_id in ["kusanagi", "prowler"] else 0.08), -0.34, 0.34)
+	var target_roll := clampf(-steer * (0.26 if not arcade_car and vehicle_id in ["kusanagi", "prowler"] else 0.08), -0.34, 0.34)
 	body_root.rotation.z = lerpf(body_root.rotation.z, target_roll, minf(1.0, dt * 10.0))
 
 	if headlight_spot:
@@ -310,7 +349,7 @@ func _update_trail(dt: float, speed: float, drift_tier: int, boost_t: float, col
 		trail_pts.pop_front()
 
 	_trail_acc += dt
-	var is_bike := vehicle_id in ["kusanagi", "prowler"]
+	var is_bike := not arcade_car and vehicle_id in ["kusanagi", "prowler"]
 	if (drift_tier > 0 or boost_t > 0.0) and speed > 8.0 and _trail_acc >= 0.025:
 		_trail_acc = 0.0
 		var basis := global_transform.basis

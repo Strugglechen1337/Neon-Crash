@@ -55,6 +55,7 @@ func _initialize() -> void:
 	for i in Data.VEHICLES.size():
 		var vis := VehicleVisual.create(i, false)
 		_assert(vis != null and vis.body_root != null, "VehicleVisual builds for idx %d" % i)
+		_assert(vis.arcade_car, "replacement arcade car is loaded for idx %d" % i)
 		vis.free()
 	for prop_name in ["checkpoint_arch", "market_stall", "monorail", "transport_drone", "building_cyber_1", "building_cyber_2", "building_industrial", "crane", "container", "neon_sign_1", "neon_sign_2", "vending_machine", "overpass", "drone_cargo"]:
 		var pnode := TrackBuilder.load_prop(prop_name)

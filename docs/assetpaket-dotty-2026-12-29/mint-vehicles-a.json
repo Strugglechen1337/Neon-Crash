@@ -1,0 +1,44 @@
+[
+  {
+    "dest": "drift-racer.glb",
+    "page": "https://mint.gg/free-3d-models/widebody-drift-car",
+    "download_url": "https://cdn.mint.gg/owned-artifacts/b255034d832e54d1cdb057d70f2b2f2e5be4914e26770cdd47d9ff21068e3907",
+    "triangles": 18392,
+    "textures": 3,
+    "sha256": "1fa3ebb08620bd97eb53c7bc80dc301d623b0a78e91cca2136fd7e5e0087dc14",
+    "bytes": 2019664,
+    "license": "CC0-1.0",
+    "author": "Mint Modeler",
+    "origin": "AI-generated via Mint Modeler",
+    "images": 3,
+    "extensions": []
+  },
+  {
+    "dest": "gt-racer.glb",
+    "page": "https://mint.gg/free-3d-models/gt-race-car",
+    "download_url": "https://cdn.mint.gg/owned-artifacts/5fd14cf8dd82a15b4716da69bd19d70293fa63db75b1f017f960e8b5439fff87",
+    "triangles": 18848,
+    "textures": 3,
+    "sha256": "ff0e464063e3d5a47b099427b4c2d5cc4cffbe0844335340d612b1475a3eb34a",
+    "bytes": 1940860,
+    "license": "CC0-1.0",
+    "author": "Mint Modeler",
+    "origin": "AI-generated via Mint Modeler",
+    "images": 3,
+    "extensions": []
+  },
+  {
+    "dest": "speed-racer.glb",
+    "page": "https://mint.gg/free-3d-models/electric-hypercar",
+    "download_url": "https://cdn.mint.gg/owned-artifacts/1495d1869e98c9a1b51583a08fd4453417ec7c2b292acb8b7b286ff43016f111",
+    "triangles": 19330,
+    "textures": 3,
+    "sha256": "9bace58a8a328a121f97b7ed231571a6e73b50161a1b52c2146e2519e7bf9216",
+    "bytes": 1530680,
+    "license": "CC0-1.0",
+    "author": "Mint Modeler",
+    "origin": "AI-generated via Mint Modeler",
+    "images": 3,
+    "extensions": []
+  }
+]

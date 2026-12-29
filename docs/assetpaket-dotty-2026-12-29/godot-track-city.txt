@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS construction-barricade.glb MeshInstances=2 bounds=[P: (-0.835, 0.0, -0.35), S: (1.67, 1.476, 0.7)]
+PASS expressway-straight.glb MeshInstances=5 bounds=[P: (-11.8, -0.2, -11.8), S: (23.6, 1.1575, 23.6)]
+PASS highway-guardrail.glb MeshInstances=1 bounds=[P: (-2.0, 0.0, -0.220729), S: (4.0, 0.86, 0.441459)]
+PASS lane-traffic-cone.glb MeshInstances=2 bounds=[P: (-0.19, 0.0, -0.19), S: (0.38, 0.702, 0.38)]
+PASS modern-led-streetlight.glb MeshInstances=2 bounds=[P: (-0.2, 0.0, -1.107146), S: (0.4, 8.158134, 2.214292)]
+PASS neon-city-block.glb MeshInstances=1 bounds=[P: (-0.885829, -0.948953, -0.835772), S: (1.774236, 1.76009, 1.667982)]
+PASS neon-skyline-tower.glb MeshInstances=1 bounds=[P: (-0.283578, -0.951466, -0.280651), S: (0.55977, 1.903337, 0.554273)]
+PASS parking-multilevel.glb MeshInstances=6 bounds=[P: (-21.0, 0.0, -11.75), S: (42.0, 13.44, 23.5)]
+PASS pedestrian-flyover.glb MeshInstances=3 bounds=[P: (-13.5, 0.0, -13.0), S: (27.0, 9.032386, 26.0)]
+PASS road-signs.glb MeshInstances=10 bounds=[P: (-2.760359, 0.0, -0.054153), S: (5.520718, 2.908423, 0.108316)]
+PASS traffic-signal.glb MeshInstances=4 bounds=[P: (-0.31, 0.0, -0.357), S: (0.62, 3.502, 0.714)]
+PASS tunnel-portal.glb MeshInstances=3 bounds=[P: (-14.53228, 0.0, -11.6375), S: (29.06455, 12.18, 23.27499)]

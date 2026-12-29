@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS drift-racer meshes=1 triangles=18392 bounds=(-0.463087, -0.296513, -0.949799) size=(0.920377, 0.594209, 1.898242)
+PASS gt-racer meshes=1 triangles=18848 bounds=(-0.433042, -0.267233, -0.941362) size=(0.866144, 0.53207, 1.880549)
+PASS speed-racer meshes=1 triangles=19330 bounds=(-0.43655, -0.239415, -0.948158) size=(0.873361, 0.479718, 1.903642)
+PASS drift-racer-alt meshes=6 triangles=16983 bounds=(-0.937725, 0.0, -2.209112) size=(1.875451, 1.23, 4.418225)
+PASS gt-racer-alt meshes=6 triangles=34763 bounds=(-0.984245, 0.0, -2.189) size=(1.96849, 1.219, 4.378)
+PASS speed-racer-alt meshes=6 triangles=18905 bounds=(-0.912818, 0.0, -2.207799) size=(1.825636, 1.23, 4.415598)

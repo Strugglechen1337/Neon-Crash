@@ -1,0 +1,5 @@
+Racing car engine sound loops
+Author: domasx2
+Source: https://opengameart.org/content/racing-car-engine-sound-loops
+License CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Author clarifies in comments dated 2011-07-24 15:28 that this upload was remade using a public-domain sample, replacing an earlier incompatible sample. The six current files differ in pitch only. Original sample cited by submitter: http://www.pdsounds.org/sounds/start_up_car_with_seat_belt_warning_beep

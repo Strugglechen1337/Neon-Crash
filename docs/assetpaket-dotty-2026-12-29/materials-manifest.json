@@ -1,0 +1,818 @@
+[
+  {
+    "id": "Asphalt024C",
+    "author": "ambientCG (Lennart Demes)",
+    "page": "https://ambientcg.com/a/Asphalt024C",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "download": "https://ambientcg.com/get?file=Asphalt024C_1K-JPG.zip",
+    "archive_sha256": "23b62b36834db3a5337de01041db272d02ef601e828cacb4b8a9c30946f5054c",
+    "description": "",
+    "tags": [
+      "24",
+      "asphalt",
+      "cracked",
+      "wet"
+    ],
+    "technique": "Height field photogrammetry",
+    "usage": "cracked wet asphalt",
+    "resolution": "1K",
+    "files": {
+      "ao": "wet_asphalt_cracked_ao.jpg",
+      "albedo": "wet_asphalt_cracked_albedo.jpg",
+      "normal": "wet_asphalt_cracked_normal.jpg",
+      "roughness": "wet_asphalt_cracked_roughness.jpg",
+      "arm": "wet_asphalt_cracked_arm.png"
+    },
+    "arm_layout": "R=ambient occlusion (or solid white), G=roughness, B=metalness (or solid black)",
+    "validation": {
+      "ao": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "gray",
+        "sha256": "f34948926390f73e927fdb26fadf30a310c2b9b15a46bb58df8346933145a4ca",
+        "bytes": 628708
+      },
+      "albedo": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "yuvj444p",
+        "sha256": "93eb0d78a687dc003802bf9f68073975c3506917cd9a797520333e806bbaf7be",
+        "bytes": 1141318
+      },
+      "normal": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "yuvj444p",
+        "sha256": "21dec6809a0a5134b9860a5eba80edd4feaa7f6294f87529bbe4ee6deea70586",
+        "bytes": 2109659
+      },
+      "roughness": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "gray",
+        "sha256": "d8155647f39b0ab1ab4466ea7e5d012da4bb11ce04fe289b0846cc23eaa27d90",
+        "bytes": 660197
+      },
+      "arm": {
+        "codec_name": "png",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "rgb24",
+        "sha256": "b22eed484486048a5da90164776558302435fd255fb54986a4648a6542b7cce2",
+        "bytes": 1606280
+      }
+    }
+  },
+  {
+    "id": "Asphalt025C",
+    "author": "ambientCG (Lennart Demes)",
+    "page": "https://ambientcg.com/a/Asphalt025C",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "download": "https://ambientcg.com/get?file=Asphalt025C_2K-JPG.zip",
+    "archive_sha256": "55674756668d69657b9b4d13d8aeea02a1519161671304cb41d73d077067c980",
+    "description": "",
+    "tags": [
+      "25",
+      "asphalt",
+      "dark",
+      "rain",
+      "wet"
+    ],
+    "technique": "Height field photogrammetry",
+    "usage": "wet dark rain asphalt",
+    "resolution": "2K",
+    "files": {
+      "ao": "wet_asphalt_dark_ao.jpg",
+      "albedo": "wet_asphalt_dark_albedo.jpg",
+      "normal": "wet_asphalt_dark_normal.jpg",
+      "roughness": "wet_asphalt_dark_roughness.jpg",
+      "arm": "wet_asphalt_dark_arm.png"
+    },
+    "arm_layout": "R=ambient occlusion (or solid white), G=roughness, B=metalness (or solid black)",
+    "validation": {
+      "ao": {
+        "codec_name": "mjpeg",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "gray",
+        "sha256": "01d257497bc5ae57b7aefaa6fc4ecc0c346387326931884ac61654cf7fb9aaa4",
+        "bytes": 2959227
+      },
+      "albedo": {
+        "codec_name": "mjpeg",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "yuvj444p",
+        "sha256": "b8954ee2ca152fdd7983be5ed145017260ea36ac8ef75425cdcbd8ffac3ca00c",
+        "bytes": 4321032
+      },
+      "normal": {
+        "codec_name": "mjpeg",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "yuvj444p",
+        "sha256": "20104b6950f9a616459cda0a92902b28a4ed3d43dff957b30448810261ba32a2",
+        "bytes": 9202291
+      },
+      "roughness": {
+        "codec_name": "mjpeg",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "gray",
+        "sha256": "94fa2e3df6d4851b4fc004ddad6a27b34c17d16bbb08ad3a435543caab2d3b5b",
+        "bytes": 2511938
+      },
+      "arm": {
+        "codec_name": "png",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "rgb24",
+        "sha256": "b3580ba3fbddd356de1aec2d6c8126d8a34127b349144412fcb921a03b533d22",
+        "bytes": 6643101
+      }
+    }
+  },
+  {
+    "id": "Facade021A",
+    "author": "ambientCG (Lennart Demes)",
+    "page": "https://ambientcg.com/a/Facade021A",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "download": "https://ambientcg.com/get?file=Facade021A_2K-PNG.zip",
+    "archive_sha256": "4dc73517c68b25186b9076198bbcc0a9932a1c267ac5bba7f7502d9817a97eba",
+    "description": "",
+    "tags": [
+      "021",
+      "21",
+      "black",
+      "building",
+      "clean",
+      "facade",
+      "facade021a",
+      "glass",
+      "glossy",
+      "gray",
+      "grid",
+      "horizontal",
+      "lines",
+      "modern",
+      "office",
+      "skyscraper",
+      "stone",
+      "urban",
+      "windows"
+    ],
+    "technique": "Height field photogrammetry",
+    "usage": "black skyscraper facade with emissive windows",
+    "resolution": "2K",
+    "files": {
+      "ao": "tower_facade_glass_ao.png",
+      "albedo": "tower_facade_glass_albedo.png",
+      "emission": "tower_facade_glass_emission.png",
+      "metallic": "tower_facade_glass_metallic.png",
+      "normal": "tower_facade_glass_normal.png",
+      "roughness": "tower_facade_glass_roughness.png",
+      "arm": "tower_facade_glass_arm.png"
+    },
+    "arm_layout": "R=ambient occlusion (or solid white), G=roughness, B=metalness (or solid black)",
+    "validation": {
+      "ao": {
+        "codec_name": "png",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "gray",
+        "sha256": "f0c875485297507bc785f11efb8215e1f68a91906cf45f1b1dfd77f180a345af",
+        "bytes": 196379
+      },
+      "albedo": {
+        "codec_name": "png",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "rgba",
+        "sha256": "461d782ea222a0b691edc99845ea3331bb8c61fb7bb0b55e33d6d130e5663746",
+        "bytes": 2153602
+      },
+      "emission": {
+        "codec_name": "png",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "monob",
+        "sha256": "38af6dcffc39da7e3812ba312cbb972600f9fac2204cefc196636557cf5c3f01",
+        "bytes": 1629
+      },
+      "metallic": {
+        "codec_name": "png",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "gray",
+        "sha256": "c63516a45d7ebedaf7e99a24dc1e0225fa03977a07777e444ee3b2093a332f9a",
+        "bytes": 49539
+      },
+      "normal": {
+        "codec_name": "png",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "rgba64be",
+        "sha256": "78d42f73369a8b85f94d93b2aedc554b70b889069beb8132665238f02f45f84a",
+        "bytes": 1201350
+      },
+      "roughness": {
+        "codec_name": "png",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "gray",
+        "sha256": "dbf2d51b589599eb38dc56f46a0832b78837f5efb81cd881c7ab1b57204af7f7",
+        "bytes": 278951
+      },
+      "arm": {
+        "codec_name": "png",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "rgb24",
+        "sha256": "6f9141045fd54e39f8b35b4516b32fc23efc4bd5bd013ebace876e56cddf43f1",
+        "bytes": 770771
+      }
+    }
+  },
+  {
+    "id": "Metal011",
+    "author": "ambientCG (Lennart Demes)",
+    "page": "https://ambientcg.com/a/Metal011",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "download": "https://ambientcg.com/get?file=Metal011_1K-JPG.zip",
+    "archive_sha256": "d366e840e8361182fc69a5657e71bee762646ec54c2473abf921ecae57fa4b8c",
+    "description": "",
+    "tags": [
+      "11",
+      "brushed",
+      "bumpy",
+      "metal",
+      "scratches",
+      "silver",
+      "steel"
+    ],
+    "technique": "Height field photogrammetry",
+    "usage": "brushed / scratched silver steel",
+    "resolution": "1K",
+    "files": {
+      "albedo": "brushed_guardrail_steel_albedo.jpg",
+      "metallic": "brushed_guardrail_steel_metallic.jpg",
+      "normal": "brushed_guardrail_steel_normal.jpg",
+      "roughness": "brushed_guardrail_steel_roughness.jpg",
+      "arm": "brushed_guardrail_steel_arm.png"
+    },
+    "arm_layout": "R=ambient occlusion (or solid white), G=roughness, B=metalness (or solid black)",
+    "validation": {
+      "albedo": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "yuvj444p",
+        "sha256": "8e7823f54208e8765e4ceaf9221ccc475710cb80e6dfe39c89bca3ea9023aa6f",
+        "bytes": 622004
+      },
+      "metallic": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "gray",
+        "sha256": "843102638fa0a5bf897888868877efab8ccdc4cb84a48e57bdb52bfb30f5e714",
+        "bytes": 4257
+      },
+      "normal": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "yuvj444p",
+        "sha256": "e9f4e6eae2c860538f1fdd0ed88d06b606deb13e0a342a392c914130bc138249",
+        "bytes": 664103
+      },
+      "roughness": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "gray",
+        "sha256": "14e89c4d658bb67e1eca246bc404c37ea06a227aa7a877730d4d28827cb7fa7b",
+        "bytes": 423697
+      },
+      "arm": {
+        "codec_name": "png",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "rgb24",
+        "sha256": "c8f2245a1017c646a2e259f5bc74865393a3806d524646ee005fa60e3e6b8552",
+        "bytes": 556823
+      }
+    }
+  },
+  {
+    "id": "RoadLines003",
+    "author": "ambientCG (Lennart Demes)",
+    "page": "https://ambientcg.com/a/RoadLines003",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "download": "https://ambientcg.com/get?file=RoadLines003_1K-PNG.zip",
+    "archive_sha256": "5d9dd25c62322bb2346d2c91d7579e823afc579368bada758cc5f95d06b2e40c",
+    "description": "",
+    "tags": [
+      "3",
+      "continous",
+      "lines",
+      "marking",
+      "markings",
+      "road",
+      "street"
+    ],
+    "technique": "Height field photogrammetry",
+    "usage": "continuous road edge line, with opacity",
+    "resolution": "1K",
+    "files": {
+      "ao": "lane_edge_marking_ao.png",
+      "albedo": "lane_edge_marking_albedo.png",
+      "normal": "lane_edge_marking_normal.png",
+      "opacity": "lane_edge_marking_opacity.png",
+      "roughness": "lane_edge_marking_roughness.png",
+      "arm": "lane_edge_marking_arm.png",
+      "decal_rgba": "lane_edge_marking_decal.png"
+    },
+    "arm_layout": "R=ambient occlusion (or solid white), G=roughness, B=metalness (or solid black)",
+    "validation": {
+      "ao": {
+        "codec_name": "png",
+        "width": 256,
+        "height": 1024,
+        "pix_fmt": "gray",
+        "sha256": "12b2d391964a61361b194a76bdc6acecdf2eb1939e9e6cbb1c817c1e4ef7d288",
+        "bytes": 47964
+      },
+      "albedo": {
+        "codec_name": "png",
+        "width": 256,
+        "height": 1024,
+        "pix_fmt": "rgba",
+        "sha256": "21a1d9204afba6be424b62bcca347b67577693e6dc364fc2c12e98949508d275",
+        "bytes": 230260
+      },
+      "normal": {
+        "codec_name": "png",
+        "width": 256,
+        "height": 1024,
+        "pix_fmt": "rgb48be",
+        "sha256": "ba09024b7a1e271aaf920f6eb7c9bc6b97783681576cc072bbdc3ba28e84648d",
+        "bytes": 1078519
+      },
+      "opacity": {
+        "codec_name": "png",
+        "width": 256,
+        "height": 1024,
+        "pix_fmt": "gray",
+        "sha256": "db03507b2f53492c23257c849ffbfc53cce57f7c018fb4e9efacaaf883bc42d4",
+        "bytes": 19126
+      },
+      "roughness": {
+        "codec_name": "png",
+        "width": 256,
+        "height": 1024,
+        "pix_fmt": "gray",
+        "sha256": "b4350ec0c409e07d06937fa9872a0c593d26b7123851e0e8d84a6f853e4331fe",
+        "bytes": 54351
+      },
+      "arm": {
+        "codec_name": "png",
+        "width": 256,
+        "height": 1024,
+        "pix_fmt": "rgb24",
+        "sha256": "ef0ddeb860830d0d7f67190c23c8c006b6ef7b5ca2b0e385ecd9811c1357a522",
+        "bytes": 131876
+      },
+      "decal_rgba": {
+        "codec_name": "png",
+        "width": 256,
+        "height": 1024,
+        "pix_fmt": "rgba",
+        "sha256": "8558bbfa78f3c6bb7128da7d77aa735887071ea30caf866a98d55d83c89b2249",
+        "bytes": 233384
+      }
+    }
+  },
+  {
+    "id": "RoadLines013",
+    "author": "ambientCG (Lennart Demes)",
+    "page": "https://ambientcg.com/a/RoadLines013",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "download": "https://ambientcg.com/get?file=RoadLines013_1K-PNG.zip",
+    "archive_sha256": "9975a06e198471fc331afa6429e46b70aec4be8250a3c0055cebc7274ba3e3b3",
+    "description": "",
+    "tags": [
+      "13",
+      "arrow",
+      "asphalt",
+      "lines",
+      "road",
+      "straight",
+      "street"
+    ],
+    "technique": "Height field photogrammetry",
+    "usage": "white directional arrow, with opacity",
+    "resolution": "1K",
+    "files": {
+      "albedo": "straight_arrow_marking_albedo.png",
+      "normal": "straight_arrow_marking_normal.png",
+      "opacity": "straight_arrow_marking_opacity.png",
+      "roughness": "straight_arrow_marking_roughness.png",
+      "arm": "straight_arrow_marking_arm.png",
+      "decal_rgba": "straight_arrow_marking_decal.png"
+    },
+    "arm_layout": "R=ambient occlusion (or solid white), G=roughness, B=metalness (or solid black)",
+    "validation": {
+      "albedo": {
+        "codec_name": "png",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "rgb24",
+        "sha256": "6f2f75ea81eb003abb0cd6cb31a9e622dbd1cf97d3c40a95a73f487fd5476ae2",
+        "bytes": 198039
+      },
+      "normal": {
+        "codec_name": "png",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "rgb48be",
+        "sha256": "2a92470b168718e174c69bd5b94b2ad3267897ad81803ce62dcd74521c011889",
+        "bytes": 489195
+      },
+      "opacity": {
+        "codec_name": "png",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "gray",
+        "sha256": "e52a40243afb3b7fb0df1d87c02c4fb36cff5510e3df9c7224f1c8913b7c9b56",
+        "bytes": 45744
+      },
+      "roughness": {
+        "codec_name": "png",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "gray",
+        "sha256": "4896bccbe71cfd174f7ec17fd79adc7604281b5abb1ca825337006ff8a4c198f",
+        "bytes": 62560
+      },
+      "arm": {
+        "codec_name": "png",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "rgb24",
+        "sha256": "10d4edf1d9957a9b807940bec3de65612c2fccf03952a7a0e09c0add347f4ea8",
+        "bytes": 106183
+      },
+      "decal_rgba": {
+        "codec_name": "png",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "rgba",
+        "sha256": "fe58d13aa5e22cc23caec3e014efe0b5cb04c106f1a2a88210f3e3f752bd1d33",
+        "bytes": 275436
+      }
+    }
+  },
+  {
+    "id": "Sign031A",
+    "author": "ambientCG (Lennart Demes)",
+    "page": "https://ambientcg.com/a/Sign031A",
+    "license": "CC0 1.0",
+    "license_url": "https://docs.ambientcg.com/license/",
+    "download": "https://ambientcg.com/get?file=Sign031A_1K-JPG.zip",
+    "archive_sha256": "9e066add2dafae838b07bf08452c03e7d6964c40876f2989a744eeb94521c812",
+    "description": "",
+    "tags": [
+      "031",
+      "31",
+      "black",
+      "clean",
+      "diagonal",
+      "glossy",
+      "hazard",
+      "honeycomb",
+      "industrial",
+      "reflective",
+      "reflector",
+      "road",
+      "safety",
+      "sheeting",
+      "sign",
+      "sign031a",
+      "stripes",
+      "traffic",
+      "urban",
+      "warning",
+      "yellow"
+    ],
+    "technique": "Height field photogrammetry",
+    "usage": "reflective black-yellow safety sign sheet",
+    "resolution": "1K",
+    "files": {
+      "albedo": "hazard_chevron_albedo.jpg",
+      "metallic": "hazard_chevron_metallic.jpg",
+      "normal": "hazard_chevron_normal.jpg",
+      "roughness": "hazard_chevron_roughness.jpg",
+      "arm": "hazard_chevron_arm.png"
+    },
+    "arm_layout": "R=ambient occlusion (or solid white), G=roughness, B=metalness (or solid black)",
+    "validation": {
+      "albedo": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "yuvj444p",
+        "sha256": "91379ad0d7672a31e37adbc89fcab254ff52fa2d4d11d5f2ae9dc08f2af2e767",
+        "bytes": 1189046
+      },
+      "metallic": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "gray",
+        "sha256": "078dd1d18d6a5b0a2f5c7caec642456c0abc6043de0c7bcc2a1ba35920defc8c",
+        "bytes": 958022
+      },
+      "normal": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "yuvj444p",
+        "sha256": "e879b1570048936dae86047bde973c0b3f46eed94b41f244c2ada8d365c8f0cf",
+        "bytes": 612640
+      },
+      "roughness": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "gray",
+        "sha256": "11746a646dfdf7f1fbf48820a116f60d1321590bb0e0b08a26b0209e354fc6d3",
+        "bytes": 741845
+      },
+      "arm": {
+        "codec_name": "png",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "rgb24",
+        "sha256": "9981a10824ba4408a41a532662ad0ed6e712a1e661b6739e9849fc23c7e6ba00",
+        "bytes": 743384
+      }
+    }
+  },
+  {
+    "id": "asphalt_track",
+    "author": {
+      "Dimitrios Savva": "All"
+    },
+    "page": "https://polyhaven.com/a/asphalt_track",
+    "license": "CC0 1.0",
+    "license_url": "https://polyhaven.com/license",
+    "download": {
+      "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_track/asphalt_track_diff_2k.jpg",
+      "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_track/asphalt_track_nor_gl_2k.jpg",
+      "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_track/asphalt_track_arm_2k.jpg"
+    },
+    "description": "Free, 8K asphalt track texture: dark, fine-grained tarmac with subtle aggregate, worn micro-roughness and a low-gloss, slightly weathered surface.",
+    "tags": [
+      "track",
+      "asphalt",
+      "racing",
+      "road",
+      "speedway",
+      "asphalt road",
+      "race track",
+      "tarmac road"
+    ],
+    "usage": "racing speedway tarmac variation; dry basis for existing wet shader",
+    "resolution": "2k",
+    "files": {
+      "albedo": "asphalt_race_track_albedo.jpg",
+      "normal": "asphalt_race_track_normal.jpg",
+      "arm": "asphalt_race_track_arm.jpg"
+    },
+    "validation": {
+      "albedo": {
+        "codec_name": "mjpeg",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "yuvj420p",
+        "sha256": "742d1d79560bd661d5871afc857e981e25dcd563bfd24385cbd063ebcaeef06c",
+        "bytes": 3779263
+      },
+      "normal": {
+        "codec_name": "mjpeg",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "yuvj420p",
+        "sha256": "d9c635867ed0e022580baac711e0dcff679f8301cd906dff162be1bfbad8cfcd",
+        "bytes": 3694762
+      },
+      "arm": {
+        "codec_name": "mjpeg",
+        "width": 2048,
+        "height": 2048,
+        "pix_fmt": "yuvj420p",
+        "sha256": "064f8469a0f9e2a9581551926f02eb760992a9b3e2a3890ec6f6ac00d582944a",
+        "bytes": 2469962
+      }
+    }
+  },
+  {
+    "id": "billboard_ion_grid",
+    "author": "Dotty, original typographic graphic created for Neon Crash",
+    "license": "Original project asset (no third-party image source)",
+    "usage": "Ion Grid / Energy Service / yellow",
+    "files": {
+      "billboard": "billboard_ion_grid.png"
+    },
+    "validation": {
+      "billboard": {
+        "codec_name": "png",
+        "width": 1024,
+        "height": 512,
+        "pix_fmt": "rgba",
+        "sha256": "d3a2b9cd670f3adab638eae5b6e3d78cb80f9ce3c5f700f00f43358d5342729d",
+        "bytes": 73130
+      }
+    }
+  },
+  {
+    "id": "billboard_night_sector",
+    "author": "Dotty, original typographic graphic created for Neon Crash",
+    "license": "Original project asset (no third-party image source)",
+    "usage": "Night Sector / Expressway 07 / turquoise",
+    "files": {
+      "billboard": "billboard_night_sector.png"
+    },
+    "validation": {
+      "billboard": {
+        "codec_name": "png",
+        "width": 1024,
+        "height": 512,
+        "pix_fmt": "rgba",
+        "sha256": "0fa69497abc95aceb4bfe1d2d99be67feb1dd60c3061d569ad69638a07a148a9",
+        "bytes": 72122
+      }
+    }
+  },
+  {
+    "id": "billboard_vector_lane",
+    "author": "Dotty, original typographic graphic created for Neon Crash",
+    "license": "Original project asset (no third-party image source)",
+    "usage": "Vector Lane / Drift Workshop / magenta",
+    "files": {
+      "billboard": "billboard_vector_lane.png"
+    },
+    "validation": {
+      "billboard": {
+        "codec_name": "png",
+        "width": 1024,
+        "height": 512,
+        "pix_fmt": "rgba",
+        "sha256": "d3e43719c97b2452330c52a6741eb079e0a5a3f5ccf9df02f56f73023a38c199",
+        "bytes": 74246
+      }
+    }
+  },
+  {
+    "id": "concrete_panels",
+    "author": {
+      "Amal Kumar": "All"
+    },
+    "page": "https://polyhaven.com/a/concrete_panels",
+    "license": "CC0 1.0",
+    "license_url": "https://polyhaven.com/license",
+    "download": {
+      "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_panels/concrete_panels_diff_1k.jpg",
+      "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_panels/concrete_panels_nor_gl_1k.jpg",
+      "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_panels/concrete_panels_arm_1k.jpg"
+    },
+    "description": "Free 8K texture of stamped concrete panels with corrugated grooves, weathered brown patina, visible seams, stains and chipped edges for a rough, timeworn wall.",
+    "tags": [
+      "rough",
+      "weathered",
+      "wall",
+      "concrete",
+      "stamped concrete",
+      "patterned concrete",
+      "timeworn",
+      "building material",
+      "underpass",
+      "bridge",
+      "weatherbeaten",
+      "pavers",
+      "construction material"
+    ],
+    "usage": "weathered concrete underpass and bridge panels",
+    "resolution": "1k",
+    "files": {
+      "albedo": "bridge_concrete_panels_albedo.jpg",
+      "normal": "bridge_concrete_panels_normal.jpg",
+      "arm": "bridge_concrete_panels_arm.jpg"
+    },
+    "validation": {
+      "albedo": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "yuvj420p",
+        "sha256": "f7f9d5102b2daa199b42cae7d67d0b7a2977d98d80f45c302f93454224ebd140",
+        "bytes": 702619
+      },
+      "normal": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "yuvj420p",
+        "sha256": "c971054512ff5e5b7c98db866d6018160161071a730bdfee11cada2d3d5fbcb5",
+        "bytes": 854539
+      },
+      "arm": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "yuvj420p",
+        "sha256": "84f2a0dbf99628526338dee313f4eedf6ecb534e95537c9d9a7cda0085b241c5",
+        "bytes": 389756
+      }
+    }
+  },
+  {
+    "id": "metal_grate_rusty",
+    "author": {
+      "Rob Tuytel": "Processing",
+      "Dimitrios Savva": "Photography"
+    },
+    "page": "https://polyhaven.com/a/metal_grate_rusty",
+    "license": "CC0 1.0",
+    "license_url": "https://polyhaven.com/license",
+    "download": {
+      "albedo": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_grate_rusty/metal_grate_rusty_diff_1k.jpg",
+      "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_grate_rusty/metal_grate_rusty_nor_gl_1k.jpg",
+      "arm": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_grate_rusty/metal_grate_rusty_arm_1k.jpg"
+    },
+    "description": "Free 8K texture of a rusty metal grate, with raised tread pattern, pitted, rough iron, orange-brown corrosion and darker crevice grime.",
+    "tags": [
+      "rusty",
+      "rust",
+      "metallic",
+      "grate",
+      "weathered",
+      "worn",
+      "old",
+      "manhole",
+      "pattern",
+      "pavement",
+      "iron",
+      "urban",
+      "city",
+      "steel",
+      "metal",
+      "rough",
+      "industrial"
+    ],
+    "usage": "drainage grate / manhole industrial details",
+    "resolution": "1k",
+    "files": {
+      "albedo": "drainage_grate_rusty_albedo.jpg",
+      "normal": "drainage_grate_rusty_normal.jpg",
+      "arm": "drainage_grate_rusty_arm.jpg"
+    },
+    "validation": {
+      "albedo": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "yuvj420p",
+        "sha256": "dc24176c7cdc8f526611fca206e852179b5fe2be157eea8a180ddd8985347df8",
+        "bytes": 929481
+      },
+      "normal": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "yuvj420p",
+        "sha256": "3bb15a5408a33b6291a7d6ded358c1426d4d3d166bd0ff43c14c4102e1638483",
+        "bytes": 878053
+      },
+      "arm": {
+        "codec_name": "mjpeg",
+        "width": 1024,
+        "height": 1024,
+        "pix_fmt": "yuvj420p",
+        "sha256": "d75ec65ba553a53faa8a16ba2a02dff1095d162f951d1ddd7566d4272ebf643b",
+        "bytes": 966761
+      }
+    }
+  }
+]

@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.6.0 – Neue Arcade-Rennwagen und Stadtautobahn
+- Sechs texturierte Arcade-Rennwagen ersetzen die bisherigen Fahrzeugmodelle; Fahrwerte und gespeicherte Fahrzeug-IDs bleiben erhalten.
+- Überarbeiteter Lack mit dezentem Klarlack sowie angepasste Garagenbeleuchtung und Fahrzeugpräsentation.
+- Mehrspurige Fahrbahnmarkierungen, Überführungen, nasser Asphalt, neue Werbetafeln und ausgewählte Stadtobjekte.
+- Neue Funken, ein Motorloop und ein Driftgeräusch. Weitere beigefügte Assets stehen für spätere Überarbeitungen bereit.
+- Android-Version weiterhin mit dem fest hinterlegten Signaturschlüssel von Version 0.5.2.
+
 ## 0.5.2 – Beständiger Android-Signaturschlüssel
 - Android-Releases werden mit einem dauerhaft hinterlegten Schlüssel signiert. Fehlt dieser, bricht der Release-Build ab.
 - Die erste Installation dieser Version kann eine Neuinstallation erfordern, da ältere Builds temporäre Schlüssel verwendeten.

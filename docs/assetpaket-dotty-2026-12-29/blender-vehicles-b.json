@@ -1,0 +1,122 @@
+{
+  "cyber-buggy.glb": {
+    "meshes": 1,
+    "triangles": 19052,
+    "image_info": [
+      {
+        "name": "diffuse",
+        "size": [
+          2048,
+          2048
+        ],
+        "packed": true
+      },
+      {
+        "name": "normal",
+        "size": [
+          2048,
+          2048
+        ],
+        "packed": true
+      },
+      {
+        "name": "orm",
+        "size": [
+          2048,
+          2048
+        ],
+        "packed": true
+      }
+    ],
+    "blender_bounds_min": [
+      -0.6338930130004883,
+      -0.9420472979545593,
+      -0.43587982654571533
+    ],
+    "blender_bounds_max": [
+      0.6330176591873169,
+      0.9479151368141174,
+      0.4295247197151184
+    ]
+  },
+  "ram-racer.glb": {
+    "meshes": 1,
+    "triangles": 19978,
+    "image_info": [
+      {
+        "name": "diffuse",
+        "size": [
+          2048,
+          2048
+        ],
+        "packed": true
+      },
+      {
+        "name": "normal",
+        "size": [
+          2048,
+          2048
+        ],
+        "packed": true
+      },
+      {
+        "name": "orm",
+        "size": [
+          2048,
+          2048
+        ],
+        "packed": true
+      }
+    ],
+    "blender_bounds_min": [
+      -0.43401116132736206,
+      -0.942670464515686,
+      -0.4742176830768585
+    ],
+    "blender_bounds_max": [
+      0.4332966208457947,
+      0.9485650062561035,
+      0.4790150225162506
+    ]
+  },
+  "turbo-racer.glb": {
+    "meshes": 1,
+    "triangles": 19054,
+    "image_info": [
+      {
+        "name": "diffuse",
+        "size": [
+          2048,
+          2048
+        ],
+        "packed": true
+      },
+      {
+        "name": "normal",
+        "size": [
+          2048,
+          2048
+        ],
+        "packed": true
+      },
+      {
+        "name": "orm",
+        "size": [
+          2048,
+          2048
+        ],
+        "packed": true
+      }
+    ],
+    "blender_bounds_min": [
+      -0.41251474618911743,
+      -0.9518239498138428,
+      -0.31425589323043823
+    ],
+    "blender_bounds_max": [
+      0.41565805673599243,
+      0.9539971351623535,
+      0.30785882472991943
+    ]
+  }
+}
