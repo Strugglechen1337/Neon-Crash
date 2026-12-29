@@ -68,12 +68,11 @@ jobs:
         run: |
           set -eu
           keystore="$RUNNER_TEMP/neoncrash-debug.keystore"
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
-          else
-            echo '::warning::No ANDROID_DEBUG_KEYSTORE secret set, generating signing key (set secret before shipping updates)'
-            keytool -genkeypair -keystore "$keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Neon-Crash Debug,O=Neon-Crash,C=US' -noprompt
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo '::error::ANDROID_DEBUG_KEYSTORE is missing; refusing to publish an APK with a different signing key'
+            exit 1
           fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
           keytool -list -keystore "$keystore" -storepass android -alias androiddebugkey > /dev/null
       - name: Import and export
         env:

@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.5.2 – Beständiger Android-Signaturschlüssel
+- Android-Releases werden mit einem dauerhaft hinterlegten Schlüssel signiert. Fehlt dieser, bricht der Release-Build ab.
+- Die erste Installation dieser Version kann eine Neuinstallation erfordern, da ältere Builds temporäre Schlüssel verwendeten.
+
 ## 0.5.1 – Fahrzeugmaterialien und Effekte
 - Fahrzeugmaterialien behalten ihre ursprünglichen PBR-Eigenschaften; Drift und Nachbrenner erzeugen neue Partikeleffekte.
 - Überarbeitetes Renn-HUD und Menü sowie ein neues Renn-Billboard in Garage und Stadt.
