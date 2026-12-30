@@ -42,6 +42,16 @@ var emp_t := 0.0
 var glitch_t := 0.0
 var jammer_t := 0.0
 var hit_flash := 0.0
+var roll_t := 0.0  # Glücksrad läuft
+
+# Zustand & Stöße
+var hp := 100.0
+var hp_max := 100.0
+var wreck_t := 0.0
+var safe_t := 0.0  # kurzer Schutz nach der Reparatur
+var push := Vector2.ZERO  # Stoß-Geschwindigkeit, die die Reifen nicht sofort schlucken
+var spin := 0.0
+var _ram_cd := 0.0
 
 # Fortschritt & Wertung
 var lap := 1
@@ -68,6 +78,8 @@ func setup(entry: Dictionary, spawn: Dictionary, with_visual := true) -> void:
 	racer_name = str(entry.get("name", "Racer"))
 	vehicle_idx = clampi(int(entry.get("vehicle", 0)), 0, Data.VEHICLES.size() - 1)
 	stats = Data.vehicle(vehicle_idx)
+	hp_max = 70.0 + 40.0 * float(stats.weight)
+	hp = hp_max
 	is_bot = peer_id == 0
 	pos = spawn.pos
 	net_pos = pos
@@ -107,10 +119,23 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 		_sync_transform(dt, track)
 		return
 
+	roll_t = maxf(0.0, roll_t - dt)
+	safe_t = maxf(0.0, safe_t - dt)
+	_ram_cd = maxf(0.0, _ram_cd - dt)
+
 	var throttle := clampf(float(inp.get("throttle", 0.0)), -1.0, 1.0)
 	var steer := clampf(float(inp.get("steer", 0.0)), -1.0, 1.0)
 	var want_drift := bool(inp.get("drift", false))
 	var want_hack := bool(inp.get("hack", false))
+	if wreck_t > 0.0:
+		wreck_t = maxf(0.0, wreck_t - dt)
+		throttle = 0.0
+		steer = 0.0
+		want_drift = false
+		want_hack = false
+		if wreck_t <= 0.0:
+			hp = hp_max
+			safe_t = 2.5
 
 	# Glitch-Spur invertiert die Lenkung
 	if glitch_t > 0.0:
@@ -118,7 +143,7 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	steer_val = steer
 
 	# Quick-Hack auslösen
-	if want_hack and not held_hack.is_empty():
+	if want_hack and not held_hack.is_empty() and roll_t <= 0.0:
 		var used := held_hack
 		held_hack = ""
 		if used == "firewall":
@@ -167,6 +192,10 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	# Antrieb, EMP-Stottern & Signal-Jammer
 	var max_spd := float(stats.speed) * Data.TEMPO
 	var accel := float(stats.accel) * Data.ANZUG
+	if wreck_t > 0.0:
+		max_spd *= 0.0
+	elif hp < hp_max * 0.35:
+		max_spd *= 0.88  # angeschlagen
 	if emp_t > 0.0:
 		var stutter := 0.28 if int(emp_t * 14.0) % 2 == 0 else 0.55
 		max_spd *= stutter
@@ -193,7 +222,10 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 		lat_speed = clampf(lat_speed - drift_dir * 7.5 * dt, -18.0, 18.0)
 
 	vel = fwd * fwd_speed + rgt * lat_speed
-	pos += vel * dt
+	pos += (vel + push) * dt
+	push *= exp(-3.2 * dt)
+	yaw += spin * dt
+	spin *= exp(-4.0 * dt)
 	speed = vel.length()
 
 	# Strecken-Begrenzung, Wartungsschacht, Boost-Pads, Hindernisse & Near-Miss Overclock
@@ -300,20 +332,22 @@ func _handle_track_interactions(dt: float, track: TrackBuilder) -> void:
 	# Sicherheits-Schotts
 	for sh in track.shutters:
 		if bool(sh.closed) and pos.distance_to(sh.pos) < 4.5:
-			var push: Vector2 = (pos - Vector2(sh.pos)).normalized()
-			if push.length_squared() < 0.01:
-				push = -forward_vec()
+			var away: Vector2 = (pos - Vector2(sh.pos)).normalized()
+			if away.length_squared() < 0.01:
+				away = -forward_vec()
 			if shield_hp > 0:
 				shield_hp -= 1
 			else:
-				vel = push * 14.0
+				vel = away * 14.0 * Data.TEMPO
+				take_damage(12.0 * dt * 8.0)
 				hit_flash = 0.45
 
 	# Kreuzende Transportdrohnen
 	for dr in track.drones:
 		if pos.distance_to(dr.pos) < rad + 2.0:
-			var push := (pos - Vector2(dr.pos)).normalized()
-			apply_knockback(push * 22.0)
+			var away := (pos - Vector2(dr.pos)).normalized()
+			if apply_knockback(away * 22.0 * Data.TEMPO):
+				take_damage(18.0)
 
 	# Quick-Hack-Würfel einsammeln
 	for hc in track.hack_cubes:
@@ -323,6 +357,7 @@ func _handle_track_interactions(dt: float, track: TrackBuilder) -> void:
 			hc.node.visible = false
 			if held_hack.is_empty():
 				held_hack = _pick_hack()
+				roll_t = Data.ROLL_TIME
 
 
 func _pick_hack() -> String:
@@ -334,59 +369,110 @@ func _pick_hack() -> String:
 	return Data.HACK_KEYS.pick_random()
 
 
+## Schaden anrichten; bei null ist das Auto ein Wrack und wird nach kurzer Zeit repariert.
+func take_damage(amount: float) -> bool:
+	if amount <= 0.0 or wreck_t > 0.0 or safe_t > 0.0:
+		return false
+	if shield_hp > 0:
+		shield_hp -= 1
+		return false
+	hp = maxf(0.0, hp - amount)
+	hit_flash = maxf(hit_flash, 0.3)
+	if hp > 0.0:
+		return false
+	wreck_t = 3.0
+	held_hack = ""
+	boost_t = 0.0
+	return true
+
+
 func _wall_bounce(normal: Vector2) -> void:
-	var vn := vel.dot(normal)
-	if vn < 0.0:
-		if shield_hp > 0 and vn < -14.0:
-			shield_hp -= 1
-			vel -= normal * vn * 1.15
-		else:
-			vel -= normal * vn * 1.35
-			vel *= 0.84
+	var vn := (vel + push).dot(normal)
+	if vn >= 0.0:
+		return
+	if vn < -11.0:
+		take_damage((-vn - 11.0) * 1.6)
+	vel -= normal * minf(0.0, vel.dot(normal)) * 1.3
+	push -= normal * minf(0.0, push.dot(normal)) * 1.4
+	if vn < -6.0:
+		vel *= 0.86
+
+
+## Ein Auto ist eine Kapsel entlang seiner Längsachse (statt eines Kreises).
+func body_radius() -> float:
+	return clampf(float(stats.radius) * 0.75, 0.9, 1.2)
+
+
+func body_ends() -> PackedVector2Array:
+	var half := forward_vec() * (VehicleRig.LENGTH * 0.5 - body_radius())
+	return PackedVector2Array([pos - half, pos + half])
+
+
+func _add_impulse(dv: Vector2, contact: Vector2) -> void:
+	var fwd := forward_vec()
+	var along := dv.dot(fwd)
+	vel += fwd * along
+	push += dv - fwd * along
+	# Treffer neben dem Schwerpunkt drehen das Auto
+	spin = clampf(spin - (contact - pos).cross(dv) * 0.09, -3.5, 3.5)
 
 
 func _handle_racer_collisions(_dt: float, racers: Array[Racer], is_arena: bool) -> void:
-	var my_r := float(stats.radius)
 	var my_w := float(stats.weight)
 	for other in racers:
 		if other == self or other.eliminated or other.rid < rid:
 			continue
-		var diff := pos - other.pos
+		var gap := pos.distance_to(other.pos)
+		if gap > VehicleRig.LENGTH + 2.4:
+			continue
+		var a := body_ends()
+		var b := other.body_ends()
+		var near := Geometry2D.get_closest_points_between_segments(a[0], a[1], b[0], b[1])
+		var diff := near[0] - near[1]
 		var dist := diff.length()
-		var min_d := my_r + float(other.stats.radius)
-		if dist < min_d and dist > 0.001:
-			var nrm := diff / dist
-			var overlap := min_d - dist
-			var other_w := float(other.stats.weight)
-			var w_sum := my_w + other_w
-			pos += nrm * overlap * (other_w / w_sum)
-			other.pos -= nrm * overlap * (my_w / w_sum)
+		var min_d := body_radius() + other.body_radius()
+		if dist >= min_d:
+			if dist < min_d + 1.6 and speed > 28.0 * Data.TEMPO and _near_miss_cd <= 0.0:
+				_near_miss_cd = 0.75
+				_add_overclock(0.28)
+			continue
+		var nrm := diff / dist if dist > 0.001 else (pos - other.pos).normalized()
+		if nrm.length_squared() < 0.5:
+			nrm = right_vec()
+		var other_w := float(other.stats.weight)
+		var w_sum := my_w + other_w
+		var overlap := min_d - dist
+		pos += nrm * overlap * (other_w / w_sum)
+		other.pos -= nrm * overlap * (my_w / w_sum)
 
-			var rel := (vel - other.vel).dot(nrm)
-			if rel < 0.0:
-				var j := -(1.45 * rel) / (1.0 / my_w + 1.0 / other_w)
-				var impulse := nrm * j
-				vel += impulse / my_w
-				other.vel -= impulse / other_w
-				# Schwerer Rammstoß (z. B. Ram-Bot schiebt leichtere Bikes weg)
-				if absf(rel) > 10.0:
-					var my_mom := speed * my_w
-					var ot_mom := other.speed * other_w
-					if my_mom > ot_mom * 1.15:
-						other.hit_flash = 0.4
-						if is_arena:
-							arena_score += 25
-						rams += 1
-						hit_event.emit(self, other, "RAM")
-					elif ot_mom > my_mom * 1.15:
-						hit_flash = 0.4
-						if is_arena:
-							other.arena_score += 25
-						other.rams += 1
-						hit_event.emit(other, self, "RAM")
-		elif dist < min_d + 2.4 and speed > 28.0 * Data.TEMPO and _near_miss_cd <= 0.0:
-			_near_miss_cd = 0.75
-			_add_overclock(0.28)
+		var mine := vel + push
+		var theirs := other.vel + other.push
+		var closing := -(mine - theirs).dot(nrm)
+		if closing <= 0.0:
+			continue
+		var j := 1.3 * closing / (1.0 / my_w + 1.0 / other_w)
+		var contact := (near[0] + near[1]) * 0.5
+		_add_impulse(nrm * j / my_w, contact)
+		other._add_impulse(-nrm * j / other_w, contact)
+
+		if closing < 5.0 or _ram_cd > 0.0:
+			continue
+		_ram_cd = 0.4
+		# Wer in den anderen hineinfährt, ist der Rammer und steckt selbst weniger ein.
+		var i_hit := maxf(0.0, -mine.dot(nrm)) >= maxf(0.0, theirs.dot(nrm))
+		var hitter: Racer = self if i_hit else other
+		var victim: Racer = other if i_hit else self
+		var mass := clampf(float(hitter.stats.weight) / float(victim.stats.weight), 0.5, 2.0)
+		var dmg := (closing - 5.0) * 2.2 * mass
+		var victim_hp := victim.hp
+		var wrecked := victim.take_damage(dmg)
+		hitter.take_damage((closing - 5.0) * 0.7 / mass)
+		var dealt := victim_hp - victim.hp
+		if dealt > 3.0 or wrecked:
+			hitter.rams += 1
+			if is_arena:
+				hitter.arena_score += int(dealt) + (75 if wrecked else 0)
+			hit_event.emit(hitter, victim, "WRACK" if wrecked else "RAM")
 
 
 func _update_progress(track: TrackBuilder) -> void:
@@ -411,6 +497,7 @@ func _sync_transform(dt: float, track: TrackBuilder) -> void:
 	rotation.y = yaw
 	if visual:
 		visual.update_fx(dt, speed, steer_val, drift_tier, boost_t, shield_hp, emp_t, glitch_t, track.in_blackout(pos))
+		visual.show_damage(hp / hp_max, wreck_t > 0.0)
 
 
 func interpolate_client(dt: float, track: TrackBuilder) -> void:

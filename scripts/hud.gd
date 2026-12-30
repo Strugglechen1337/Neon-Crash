@@ -8,6 +8,10 @@ var controls: Controls
 var feed: Array[Dictionary] = []
 
 
+var _icons := {}
+var _slot_step := -1
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -72,12 +76,21 @@ func _draw() -> void:
 		var hd: Dictionary = Data.HACKS[r.held_hack]
 		hack_col = hd.color
 		hack_title = str(hd.name)
-		hack_sub = "[E / F / A] Auslösen"
+		hack_sub = "[E / F / X] Auslösen"
+		if r.roll_t > 0.0:
+			hack_col = Ui.AMBER
+			hack_title = "..."
+			hack_sub = "Glücksrad läuft"
 	_panel(bl, hack_col)
 	draw_string(f, Vector2(38, sz.y - 84), hack_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, hack_col)
 	draw_string(f, Vector2(38, sz.y - 54), hack_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.TEXT)
-	if r.shield_hp > 0:
-		draw_string(f, Vector2(38, sz.y - 32), "◆ FIREWALL-SCHILD AKTIV", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.GREEN)
+	var health := clampf(r.hp / r.hp_max, 0.0, 1.0)
+	var h_col := Ui.GREEN if health > 0.55 else (Ui.AMBER if health > 0.3 else Ui.MAGENTA)
+	var h_text := "WRACK – Reparatur %d" % ceili(r.wreck_t) if r.wreck_t > 0.0 else ("ZUSTAND  ◆ SCHILD" if r.shield_hp > 0 else "ZUSTAND")
+	draw_string(f, Vector2(38, sz.y - 34), h_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, h_col)
+	draw_rect(Rect2(38, sz.y - 29, 214, 8), Color("0a1220"))
+	draw_rect(Rect2(38, sz.y - 29, 214 * health, 8), h_col)
+	_draw_slot(sz, r)
 
 	# Bottom-Right: Tacho + Plasma-Drift + Overclock
 	var br := Rect2(sz.x - 284, sz.y - 134, 262, 110)
@@ -176,3 +189,44 @@ func _draw_scoreboard() -> void:
 		draw_string(f, Vector2(rect.position.x + 20, y), "#%d  %s  (%s)" % [r.race_rank, r.racer_name, r.stats.name], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col)
 		draw_string(f, Vector2(rect.position.x + w - 160, y), right_txt, HORIZONTAL_ALIGNMENT_RIGHT, 140, 17, col)
 		y += 30.0
+
+
+## Item-Fenster oben in der Mitte: Beim Einsammeln laufen die Symbole durch und bremsen aus.
+func _draw_slot(sz: Vector2, r: Racer) -> void:
+	if r.held_hack.is_empty():
+		_slot_step = -1
+		return
+	var box := Rect2(sz.x * 0.5 - 52, 44, 104, 104)
+	var keys: Array = Data.HACK_KEYS
+	var target := keys.find(r.held_hack)
+	var rolling := r.roll_t > 0.0
+	var col: Color = Ui.AMBER if rolling else Data.HACKS[r.held_hack].color
+	_panel(box, col)
+	# Position auf der Walze: endet exakt auf dem gezogenen Item
+	var left := clampf(r.roll_t / Data.ROLL_TIME, 0.0, 1.0)
+	var at := float(target) - 18.0 * left * left
+	var first := floori(at)
+	var shift := at - float(first)
+	var inner := box.grow(-12.0)
+	for k in 2:
+		var tex := _icon(str(keys[posmod(first + k, keys.size())]))
+		var y := inner.position.y + (float(k) - shift) * inner.size.y
+		var top := maxf(y, inner.position.y)
+		var bottom := minf(y + inner.size.y, inner.end.y)
+		if bottom <= top:
+			continue
+		var scale_y := tex.get_height() / inner.size.y
+		draw_texture_rect_region(tex, Rect2(inner.position.x, top, inner.size.x, bottom - top), Rect2(0, (top - y) * scale_y, tex.get_width(), (bottom - top) * scale_y))
+	if rolling:
+		if first != _slot_step:
+			_slot_step = first
+			Sfx.play("tick", -12.0)
+	elif _slot_step != -1:
+		_slot_step = -1
+		Sfx.play("click", -6.0)
+
+
+func _icon(id: String) -> Texture2D:
+	if not _icons.has(id):
+		_icons[id] = load("res://assets/textures/items/%s.png" % id)
+	return _icons[id]

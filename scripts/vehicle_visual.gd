@@ -296,6 +296,44 @@ func _make_sparks(pos: Vector3, count: int, lifetime: float, velocity: float, pa
 	return particles
 
 
+var _damage_smoke: CPUParticles3D
+
+
+## Rauch ab halbem Zustand, Feuer beim Wrack.
+func show_damage(health: float, wrecked: bool) -> void:
+	var on := wrecked or health < 0.55
+	if _damage_smoke == null:
+		if not on:
+			return
+		_damage_smoke = CPUParticles3D.new()
+		_damage_smoke.position = Vector3(0, 0.9, -1.1)
+		_damage_smoke.amount = 28
+		_damage_smoke.lifetime = 1.1
+		_damage_smoke.direction = Vector3.UP
+		_damage_smoke.spread = 24.0
+		_damage_smoke.gravity = Vector3(0, 2.4, 0)
+		_damage_smoke.initial_velocity_min = 0.6
+		_damage_smoke.initial_velocity_max = 1.8
+		var puff := SphereMesh.new()
+		puff.radius = 0.24
+		puff.height = 0.48
+		puff.radial_segments = 8
+		puff.rings = 4
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		puff.material = mat
+		_damage_smoke.mesh = puff
+		var fade := Gradient.new()
+		fade.set_color(0, Color(1, 1, 1, 0.75))
+		fade.set_color(1, Color(1, 1, 1, 0.0))
+		_damage_smoke.color_ramp = fade
+		add_child(_damage_smoke)
+	_damage_smoke.emitting = on
+	_damage_smoke.color = Color("ff7a1e") if wrecked else (Color("17181c") if health < 0.3 else Color("5a5e66"))
+
+
 func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: float, shield_hp: int, emp_t: float, glitch_t: float, in_blackout: bool) -> void:
 	var target_roll := clampf(-steer * (0.26 if not arcade_car and vehicle_id in ["kusanagi", "prowler"] else 0.08), -0.34, 0.34)
 	body_root.rotation.z = lerpf(body_root.rotation.z, target_roll, minf(1.0, dt * 10.0))

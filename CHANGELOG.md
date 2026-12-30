@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.8.0 – Rammen, Schaden, Glücksrad
+- Autos stoßen in ihrer Länge zusammen; Stöße schieben und drehen, der Rammer steckt weniger ein.
+- Schaden mit Zustandsanzeige, Rauch und Wrack samt Reparatur.
+- Neue Item-Boxen, eigene Item-Symbole und ein Glücksrad beim Einsammeln.
+- Drei neue Rennstücke.
+- Die Boost-Pfeile zeigen in Fahrtrichtung.
+
 ## 0.7.2 – Ruhigeres Tempo, Einstellungen in der Pause
 - Autos fahren deutlich langsamer und beschleunigen mit mehr Gewicht; Boost schiebt schwächer.
 - Ton, Musik und Anzeige lassen sich im Pause-Menü ändern.

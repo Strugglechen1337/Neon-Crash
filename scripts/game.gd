@@ -243,6 +243,7 @@ func _send_snapshot() -> void:
 			r.drift_tier, r.boost_t, r.overclock, r.held_hack,
 			r.shield_hp, r.emp_t, r.glitch_t, r.jammer_t,
 			r.lap, r.race_rank, r.arena_score, r.eliminated, r.finished,
+			r.hp, r.wreck_t, r.roll_t,
 		])
 	_snapshot.rpc(elapsed, countdown, elim_timer, arr)
 
@@ -276,6 +277,9 @@ func _snapshot(srv_elapsed: float, srv_cd: float, srv_elim: float, arr: Array) -
 		r.arena_score = int(row[16])
 		r.eliminated = bool(row[17])
 		r.finished = bool(row[18])
+		r.hp = float(row[19])
+		r.wreck_t = float(row[20])
+		r.roll_t = float(row[21])
 
 
 func _on_boost(r: Racer, tier: int) -> void:
@@ -291,8 +295,13 @@ func _on_near_miss(r: Racer) -> void:
 
 func _on_hit_event(attacker: Racer, victim: Racer, reason: String) -> void:
 	if attacker == local_racer or victim == local_racer:
-		Sfx.play("crash", -2.0)
+		Sfx.play("crash", -2.0 if reason != "RAM" else -6.0)
 		_shake = maxf(_shake, 0.65)
+	if reason == "WRACK":
+		feed_event.emit("%s zerlegt %s!" % [attacker.racer_name, victim.racer_name], Ui.MAGENTA)
+		return
+	if reason == "RAM" and attacker != local_racer and victim != local_racer:
+		return
 	var msg := "%s rammt %s!" % [attacker.racer_name, victim.racer_name] if reason == "RAM" else "%s trifft %s (%s)" % [attacker.racer_name, victim.racer_name, reason]
 	feed_event.emit(msg, Ui.AMBER if reason == "RAM" else Ui.MAGENTA)
 
@@ -445,7 +454,8 @@ func _step_world_hacks(dt: float) -> void:
 			var dist := to_t.length()
 			if dist < 2.2:
 				var side_push := tgt.right_vec() * (28.0 if randf() > 0.5 else -28.0)
-				if tgt.apply_knockback(side_push):
+				if tgt.apply_knockback(side_push * Data.TEMPO):
+					tgt.take_damage(25.0)
 					var atk := _racer_by_id(int(d.owner))
 					if atk:
 						if mode == "arena":

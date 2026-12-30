@@ -33,9 +33,11 @@ Die neuen Assets wurden eigens für die Nutzung und Bearbeitung im Projekt erste
 | Einsatz | Titel | BPM | Länge |
 |---|---|---:|---:|
 | Menü (menue.ogg) | Afterglow Terminal | 100 | 115,20 s |
-| Rennen 1 (match1.ogg) | Overpass Velocity | 128 | 90,00 s |
-| Rennen 2 (match2.ogg) | Black Circuit | 144 | 80,00 s |
-| Rennen 3 / Arena (match3.ogg) | Violet Pursuit | 118 | 97,63 s |
+| Rennen 1 (match1.ogg) | Overdrive Alley | 150 | 76,80 s |
+| Rennen 2 (match2.ogg) | Chrome Pursuit | 168 | 68,57 s |
+| Rennen 3 / Arena (match3.ogg) | Last Lap Voltage | 140 | 82,29 s |
+
+Die Rennstücke entstehen mit `tools/make_race_music.py`. Die Item-Symbole in `assets/textures/items` sind eigene Grafiken aus `tools/make_item_icons.py`.
 
 Vier neu komponierte, loopfähige Synthwave-Tracks, erzeugt aus lokalen Oszillatoren, eigenen Harmonien, Melodien, Rhythmen und Effekten. Keine bestehenden Songs, Fremdaufnahmen oder Samples.
 

@@ -108,7 +108,7 @@ func start_race_music() -> void:
 		return
 	if music > 0.01:
 		_music_player.stream = _music_stream(true)
-		_music_player.volume_db = -9.0 + linear_to_db(music)
+		_music_player.volume_db = -6.0 + linear_to_db(music)
 		_music_player.play()
 	else:
 		_music_player.stop()

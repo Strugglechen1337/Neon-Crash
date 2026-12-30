@@ -185,6 +185,8 @@ const HACKS := {
 }
 
 const HACK_KEYS := ["emp", "glitch", "drone", "firewall", "jammer"]
+## So lange dreht das Glücksrad, bevor ein Item benutzt werden kann.
+const ROLL_TIME := 1.6
 
 const TRACKS := [
 	{

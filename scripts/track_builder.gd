@@ -1191,7 +1191,7 @@ func _spawn_boost_pad(pos: Vector2, dir: Vector2, drift_only: bool) -> void:
 			bar.mesh = bm
 			bar.material_override = mat
 			bar.position = Vector3(sgn * 0.82, 0.0, z)
-			bar.rotation_degrees.y = sgn * 28.0
+			bar.rotation_degrees.y = -sgn * 28.0  # Spitze zeigt in Fahrtrichtung
 			pad.add_child(bar)
 
 
@@ -1246,8 +1246,33 @@ func _spawn_hack_cube(pos: Vector2) -> Node3D:
 	var bm := BoxMesh.new()
 	bm.size = Vector3(1.25, 1.25, 1.25)
 	cube.mesh = bm
-	cube.material_override = _mat(Color("ffe044"), 0.1, 0.2, Color("00e5ff"), 2.4, 0.78)
+	cube.material_override = _mat(Color("123a66"), 0.05, 0.4, Color("00a8ff"), 0.35, 0.24)
 	root.add_child(cube)
+	# Leuchtende Kanten
+	var edge := _mat(Color("ffe044"), 0.2, 0.3, Color("ffd21f"), 1.3)
+	for axis in 3:
+		for a: float in [-0.625, 0.625]:
+			for b: float in [-0.625, 0.625]:
+				var bar := MeshInstance3D.new()
+				var box := BoxMesh.new()
+				var size := Vector3(0.09, 0.09, 0.09)
+				size[axis] = 1.34
+				box.size = size
+				bar.mesh = box
+				bar.material_override = edge
+				var at := Vector3.ZERO
+				at[(axis + 1) % 3] = a
+				at[(axis + 2) % 3] = b
+				bar.position = at
+				cube.add_child(bar)
+	var mark := Sprite3D.new()
+	mark.texture = load("res://assets/textures/items/mystery.png")
+	mark.pixel_size = 0.0054
+	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	mark.shaded = false
+	mark.no_depth_test = false
+	mark.render_priority = 2
+	root.add_child(mark)
 	return root
 
 
