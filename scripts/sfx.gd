@@ -125,7 +125,7 @@ func update_engine(speed: float, drift_tier: int, boosting: bool) -> void:
 	if drift_tier > 0 and _last_drift_tier == 0 and speed > 8.0:
 		play("drift_squeal", -17.0)
 	_last_drift_tier = drift_tier
-	var norm := clampf(speed / 50.0, 0.0, 1.4)
+	var norm := clampf(speed / (50.0 * Data.TEMPO), 0.0, 1.4)
 	_engine_player.pitch_scale = 0.72 + norm * 0.95 + float(drift_tier) * 0.12 + (0.22 if boosting else 0.0)
 	_engine_player.volume_db = (-29.0 + norm * 8.0) + linear_to_db(volume)
 

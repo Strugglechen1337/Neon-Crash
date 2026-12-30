@@ -15,6 +15,7 @@ var turn := 2.45
 var screen: Control
 var popup: Control
 var talk_box: Control
+var pause_back := Callable()  # gesetzt, solange eine Unterseite des Pause-Menüs offen ist
 var updater: ReleaseUpdater
 var lobby_list: VBoxContainer
 var ready_button: Button
@@ -130,7 +131,10 @@ func back() -> void:
 	elif is_instance_valid(talk_box):
 		_talk_close()
 	elif game.active:
-		_pause()
+		if is_instance_valid(popup) and pause_back.is_valid():
+			pause_back.call()
+		else:
+			_pause()
 	elif page_back.is_valid():
 		page_back.call()
 	elif Net.online:
@@ -756,6 +760,22 @@ func _append_chat(who: String, text: String, id: int) -> void:
 func _options() -> void:
 	var box := _page()
 	_head(box, "EINSTELLUNGEN")
+	_settings_controls(box)
+
+	box.add_child(Ui.neon_bar(Ui.MAGENTA, 2.0))
+	box.add_child(Ui.label("AUTO-UPDATER (GitHub Releases)", 16, Ui.CYAN))
+	box.add_child(Ui.label("Aktuelle Version: %s" % ReleaseUpdater.version(), 15, Ui.MUTED))
+	box.add_child(Ui.button("Jetzt nach Updates suchen", func() -> void:
+		if updater:
+			updater.check(true), 0, true))
+
+	var b_back := Ui.button("Zurück", _home)
+	box.add_child(b_back)
+	page_back = _home
+	b_back.grab_focus.call_deferred()
+
+
+func _settings_controls(box: Container) -> void:
 	box.add_child(Ui.label("Sound-Lautstärke", 16, Ui.MUTED))
 	var s_sfx := HSlider.new()
 	s_sfx.min_value = 0.0
@@ -784,18 +804,6 @@ func _options() -> void:
 		_option(box, "Anzeige", ["Fenster", "Vollbild"], 1 if fs else 0, func(i: int) -> void:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if i == 1 else DisplayServer.WINDOW_MODE_WINDOWED)
 			_save())
-
-	box.add_child(Ui.neon_bar(Ui.MAGENTA, 2.0))
-	box.add_child(Ui.label("AUTO-UPDATER (GitHub Releases)", 16, Ui.CYAN))
-	box.add_child(Ui.label("Aktuelle Version: %s" % ReleaseUpdater.version(), 15, Ui.MUTED))
-	box.add_child(Ui.button("Jetzt nach Updates suchen", func() -> void:
-		if updater:
-			updater.check(true), 0, true))
-
-	var b_back := Ui.button("Zurück", _home)
-	box.add_child(b_back)
-	page_back = _home
-	b_back.grab_focus.call_deferred()
 
 
 func _begin(cfg: Dictionary) -> void:
@@ -874,14 +882,38 @@ func _pause() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	panel.add_child(box)
+	_pause_menu(box)
+
+
+func _pause_menu(box: VBoxContainer, from_settings := false) -> void:
+	_clear(box)
+	pause_back = Callable()
 	box.add_child(Ui.title("PAUSE", 36))
 	var b_cont := Ui.button("Weiterfahren", func() -> void: _pause(), 0, true)
 	box.add_child(b_cont)
+	var b_set := Ui.button("Einstellungen", _pause_settings.bind(box))
+	box.add_child(b_set)
 	box.add_child(Ui.button("Rennen beenden", func() -> void:
 		popup.queue_free()
 		popup = null
 		game.leave_match()))
-	b_cont.grab_focus.call_deferred()
+	(b_set if from_settings else b_cont).grab_focus.call_deferred()
+
+
+func _pause_settings(box: VBoxContainer) -> void:
+	_clear(box)
+	pause_back = _pause_menu.bind(box, true)
+	box.add_child(Ui.title("EINSTELLUNGEN", 30))
+	_settings_controls(box)
+	var b_back := Ui.button("Zurück", pause_back, 0, true)
+	box.add_child(b_back)
+	b_back.grab_focus.call_deferred()
+
+
+func _clear(box: Container) -> void:
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
 
 
 func _talk() -> void:

@@ -588,7 +588,7 @@ func _place_camera(dt: float) -> void:
 	if cam == null or not is_instance_valid(local_racer):
 		return
 	var r := local_racer
-	var speed_norm := clampf(r.speed / 46.0, 0.0, 1.2)
+	var speed_norm := clampf(r.speed / (46.0 * Data.TEMPO), 0.0, 1.2)
 	var boosting := r.boost_t > 0.0
 	_shake = maxf(0.0, _shake - dt * 2.4)
 

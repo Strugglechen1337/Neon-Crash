@@ -73,9 +73,18 @@ static func theme() -> Theme:
 	var bar_fill := box_style(CYAN, Color("99fbff"), 0, 3, 1)
 	t.set_stylebox("background", "ProgressBar", bar_bg)
 	t.set_stylebox("fill", "ProgressBar", bar_fill)
-	t.set_stylebox("slider", "HSlider", bar_bg)
-	t.set_stylebox("grabber_area", "HSlider", bar_fill)
-	t.set_stylebox("grabber_area_highlight", "HSlider", box_style(MAGENTA, Color("ff99c2"), 0, 3, 1))
+	# Regler: Die Leiste braucht eine Höhe, sonst ist sie unsichtbar; Auswahl mit hellem Rahmen.
+	var styles := {
+		"slider": box_style(Color("05080f"), Color("2b5a78"), 0, 4, 2),
+		"grabber_area": box_style(Color(CYAN, 0.6), CYAN, 0, 4, 1),
+		"grabber_area_highlight": box_style(MAGENTA, Color("ff99c2"), 0, 4, 1),
+	}
+	for part: String in styles:
+		var sb: StyleBox = styles[part]
+		sb.content_margin_top = 5
+		sb.content_margin_bottom = 5
+		t.set_stylebox(part, "HSlider", sb)
+	t.set_stylebox("focus", "HSlider", box_style(Color(0, 0, 0, 0), Color("88faff"), 4, 6, 2))
 	t.set_color("font_color", "Label", TEXT)
 	t.set_color("default_color", "RichTextLabel", TEXT)
 	_theme = t

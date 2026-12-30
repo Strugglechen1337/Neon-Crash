@@ -131,7 +131,7 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	var lat_speed := vel.dot(rgt)
 
 	# Plasma-Drift-Logik (3 Stufen: Cyan -> Orange -> Magenta)
-	if want_drift and fwd_speed > 13.0 and (absf(steer) > 0.15 or drifting):
+	if want_drift and fwd_speed > 13.0 * Data.TEMPO and (absf(steer) > 0.15 or drifting):
 		if not drifting:
 			drifting = true
 			drift_dir = signf(steer) if absf(steer) > 0.1 else (drift_dir if drift_dir != 0.0 else 1.0)
@@ -165,8 +165,8 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	rgt = right_vec()
 
 	# Antrieb, EMP-Stottern & Signal-Jammer
-	var max_spd := float(stats.speed)
-	var accel := float(stats.accel)
+	var max_spd := float(stats.speed) * Data.TEMPO
+	var accel := float(stats.accel) * Data.ANZUG
 	if emp_t > 0.0:
 		var stutter := 0.28 if int(emp_t * 14.0) % 2 == 0 else 0.55
 		max_spd *= stutter
@@ -184,7 +184,7 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	else:
 		fwd_speed = move_toward(fwd_speed, 0.0, 14.0 * dt)
 
-	fwd_speed = clampf(fwd_speed, -14.0, max_spd)
+	fwd_speed = clampf(fwd_speed, -14.0 * Data.TEMPO, max_spd)
 
 	# Seitenhaftung (Grip beim normalen Fahren, kontrolliertes Rutschen beim Drift)
 	var grip := 2.4 if drifting else 8.8
@@ -204,7 +204,7 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 
 
 func apply_boost(power: float, duration: float) -> void:
-	boost_power = maxf(boost_power, power)
+	boost_power = maxf(boost_power, power * Data.BOOST)
 	boost_t = maxf(boost_t, duration)
 	vel += forward_vec() * minf(power * 0.55, 16.0)
 
@@ -261,7 +261,7 @@ func _handle_track_interactions(dt: float, track: TrackBuilder) -> void:
 
 	if on_shortcut:
 		# Risk/Reward Wartungsschacht: ohne Schild & zu langsam -> Abbremsen durch Engstelle
-		if shield_hp == 0 and speed < 26.0:
+		if shield_hp == 0 and speed < 26.0 * Data.TEMPO:
 			vel *= maxf(0.0, 1.0 - dt * 1.4)
 	else:
 		if track.is_arena:
@@ -285,7 +285,7 @@ func _handle_track_interactions(dt: float, track: TrackBuilder) -> void:
 				var nrm: Vector2 = proj.normal
 				pos = Vector2(proj.closest) - nrm * limit
 				_wall_bounce(nrm)
-			elif float(proj.wall_gap) < rad + 1.8 and speed > 28.0 and _near_miss_cd <= 0.0:
+			elif float(proj.wall_gap) < rad + 1.8 and speed > 28.0 * Data.TEMPO and _near_miss_cd <= 0.0:
 				_near_miss_cd = 0.65
 				_add_overclock(0.22)
 
@@ -384,7 +384,7 @@ func _handle_racer_collisions(_dt: float, racers: Array[Racer], is_arena: bool) 
 							other.arena_score += 25
 						other.rams += 1
 						hit_event.emit(other, self, "RAM")
-		elif dist < min_d + 2.4 and speed > 28.0 and _near_miss_cd <= 0.0:
+		elif dist < min_d + 2.4 and speed > 28.0 * Data.TEMPO and _near_miss_cd <= 0.0:
 			_near_miss_cd = 0.75
 			_add_overclock(0.28)
 
@@ -451,7 +451,7 @@ func compute_bot_input(dt: float, track: TrackBuilder, racers: Array[Racer], dif
 	var rgt := right_vec()
 	var angle_err := atan2(rgt.dot(to_t), fwd.dot(to_t))
 	var steer := clampf(angle_err * 2.1, -1.0, 1.0)
-	var sharp := absf(angle_err) > 0.45 and speed > 22.0
+	var sharp := absf(angle_err) > 0.45 and speed > 22.0 * Data.TEMPO
 	var throttle := 0.84 + float(diff) * 0.08
 	if absf(angle_err) > 1.2:
 		throttle = 0.55

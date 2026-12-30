@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.7.2 – Ruhigeres Tempo, Einstellungen in der Pause
+- Autos fahren deutlich langsamer und beschleunigen mit mehr Gewicht; Boost schiebt schwächer.
+- Ton, Musik und Anzeige lassen sich im Pause-Menü ändern.
+- Lautstärke-Regler sind wieder sichtbar.
+
 ## 0.7.1 – Controller im Menü
 - A wählt in den Menüs aus, B geht zurück.
 

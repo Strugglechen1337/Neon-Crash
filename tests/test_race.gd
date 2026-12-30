@@ -32,7 +32,7 @@ func _initialize() -> void:
 	# Beschleunigen + Driften bis Stufe 3 (Magenta)
 	for _i in 45:
 		racer.step(1.0 / 60.0, {"throttle": 1.0, "steer": 0.0, "drift": false, "hack": false}, track, list, true)
-	_assert(racer.speed > 18.0, "racer accelerates cleanly")
+	_assert(racer.speed > 18.0 * Data.TEMPO, "racer accelerates cleanly")
 
 	var reached_tier := 0
 	for _i in 120:

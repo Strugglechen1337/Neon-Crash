@@ -13,6 +13,14 @@ const MODE_TEXT := {
 	"arena": "Offene Neon-Arena: Rammen und Quick-Hacks bringen Punkte bis das Zeitlimit abläuft.",
 }
 
+## Gemeinsamer Tempofaktor für Höchstgeschwindigkeit, Beschleunigung, Boost und die
+## davon abhängigen Schwellen. Die Fahrzeugwerte bleiben untereinander gleich.
+const TEMPO := 0.55
+## Beschleunigung eigens gedämpft, damit die Autos Gewicht haben.
+const ANZUG := 0.38
+## Boost schiebt weniger stark als das Grundtempo sinkt.
+const BOOST := 0.35
+
 const LAPS := [2, 3, 5]
 const ARENA_MINUTES := [2, 3, 5]
 
