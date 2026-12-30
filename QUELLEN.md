@@ -84,3 +84,24 @@ Grab3D: laut Quelle prozedurale Blender-Skripte mit KI-Programmierassistenz; kei
 ## Neues Arcade-Asset-Paket (29.12.2026)
 
 21 zusätzliche GLBs (6 Mint-Arcade-Rennwagen, 3 Grab3D-Alternativen, 12 Straßen-/Stadtobjekte), 10 CC0-PBR-Sets aus ambientCG/Poly Haven, eigene Neon-Billboards sowie CC0 VFX und Motor-/Driftgeräusche. Die sechs neuen Rennwagen sind den bestehenden Fahrzeug-IDs zugeordnet; ausgewählte Texturen, Stadtobjekte, Partikel und Geräusche sind eingebunden. Die alten Modelle bleiben als Fallback erhalten. Vollständige Herkunft, Autoren, Lizenzen und Dateiprüfsummen: [Asset-Paket und Handoff](docs/ASSET-INPUT-2026-12-29.md).
+
+## Detaillierte Fahrzeuge und Stadtkulisse (30.12.2026)
+
+Änderungen an den Originalen: Texturen auf höchstens 1024 px verkleinert und neu komprimiert; im Spiel skaliert, ausgerichtet und je Material zusammengefasst.
+
+| Datei | Werk und Urheber | Lizenz |
+| --- | --- | --- |
+| `assets/models/vehicles/car_kusanagi.glb` | [JDM Sport '99 – Daniel Zhabotinsky](https://sketchfab.com/3d-models/none-6dd4ae19c454414d9eed2bc524515d78) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/vehicles/car_hazard.glb` | [Saba V12 '95 – Daniel Zhabotinsky](https://sketchfab.com/3d-models/saba-v12-95-low-poly-model-3ab977050c334c13b6abb5de078b4957) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/vehicles/car_rambot.glb` | [Rancher '80 Lifted - Daniel Zhabotinsky](https://sketchfab.com/3d-models/none-fbf1767c4c3a450caa59c6431af79263) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/vehicles/car_prowler.glb` | [Hazer Turbo '81 - Daniel Zhabotinsky](https://sketchfab.com/3d-models/none-ef6411864cd24046aad6ae75dbdb7ea7) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/vehicles/car_express.glb` | [Tiara GT '83 Tuned - Daniel Zhabotinsky](https://sketchfab.com/3d-models/none-59a0eaaa2af144b2956957e7032d0221) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/vehicles/car_rebel.glb` | [Duke '69 - Daniel Zhabotinsky](https://sketchfab.com/3d-models/none-46fed79f600c4fc69e060991f9e3e4f9) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/vehicles/car_armored.glb` | [MD '84 Armored - Daniel Zhabotinsky](https://sketchfab.com/3d-models/none-26e809cce40e4359a3199649f12ef295) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/vehicles/car_police.glb` | [Trinity '03 Cop Interceptor - Daniel Zhabotinsky](https://sketchfab.com/3d-models/none-6a5c6c8a75764eea905541fd5b05e9bf) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/vehicles/car_taxi.glb` | [Negotiator '80 Taxi - Daniel Zhabotinsky](https://sketchfab.com/3d-models/none-436ee962d7ff4397ba1c2d0c7ce998d5) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/street/downtown.glb` | [Downtown Buildings Set - Daniel Zhabotinsky](https://sketchfab.com/3d-models/none-7378e7fb9c914c39880d9913a6f4e1d6) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/street/neon_vertical.glb` | [Game Ready Japanese Small Vertical Neon Sign - Alex Bes](https://sketchfab.com/3d-models/none-5849c107ecb7472bb1eef028f5b97f0d) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/street/motel.glb` | [Neon sign Motel in 3 types - Black vizual](https://sketchfab.com/3d-models/none-794708f56b4e454caec677701781bca0) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/street/ramen-stand.glb` | [Ramen Stand – Grab3D](https://grab3d.com/models/buildings/ramen-stand/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `assets/models/street/noodle-shop-front.glb` | [Noodle Shop Front – Grab3D](https://grab3d.com/models/buildings/noodle-shop-front/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |

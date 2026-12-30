@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.7.0 – Detaillierte Autos und neue Stadtstrecke
+- Sechs neue Fahrzeugmodelle mit Glas, Innenraum und drehenden, lenkenden Rädern.
+- Neon-Markt: Häuserfassaden, Läden, Leuchtschilder, parkende Wagen, warmes Straßenlicht und gelb-schwarze Warnflächen.
+
 ## 0.6.0 – Neue Arcade-Rennwagen und Stadtautobahn
 - Sechs texturierte Arcade-Rennwagen ersetzen die bisherigen Fahrzeugmodelle; Fahrwerte und gespeicherte Fahrzeug-IDs bleiben erhalten.
 - Überarbeiteter Lack mit dezentem Klarlack sowie angepasste Garagenbeleuchtung und Fahrzeugpräsentation.

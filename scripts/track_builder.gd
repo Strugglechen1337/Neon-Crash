@@ -283,6 +283,11 @@ func _build_environment() -> void:
 	env.fog_light_color = Color("101628").lerp(acc_a, 0.10).lerp(acc_b, 0.10)
 	env.fog_light_energy = 0.72
 	env.fog_density = 0.0068
+	if str(cfg.get("id", "")) == "neon_markt":
+		env.fog_light_color = Color("2a2016")
+		env.fog_density = 0.0055
+		env.ambient_light_color = Color("2b2a33")
+		env.ambient_light_energy = 0.62
 	env_node.environment = env
 	add_child(env_node)
 
@@ -397,6 +402,10 @@ func _build_circuit() -> void:
 	var acc_a: Color = cfg.accent_a
 	var acc_b: Color = cfg.accent_b
 	var is_docks := str(cfg.get("id", "")) == "industrie_docks"
+	var is_city := str(cfg.get("id", "")) == "neon_markt"
+	if is_city:
+		acc_a = Color("ffae3d")
+		acc_b = Color("ff7a1a")
 	var road_mat := wet_asphalt_mat(Color(0.54, 0.58, 0.64), 0.88, true)
 	var sidewalk_mat := pbr_mat("concrete_floor", Color("262d3a"), Vector3(0.24, 0.24, 0.24), true)
 	var wall_mat := pbr_mat("concrete_wall", Color("343d4c"), Vector3(0.26, 0.26, 0.26), false)
@@ -404,6 +413,10 @@ func _build_circuit() -> void:
 	var led_a := _mat(acc_a, 0.15, 0.2, acc_a, 2.4)
 	var led_b := _mat(acc_b, 0.15, 0.2, acc_b, 2.4)
 	var stripe_mat := _mat(Color("9ab4cc"), 0.5, 0.05, Color("4a6e8c"), 0.16)
+	if is_city:
+		led_a = _mat(acc_a, 0.3, 0.2, acc_a, 0.9)
+		led_b = led_a
+		stripe_mat = _mat(Color("c9a44a"), 0.55, 0.05, Color("8a6a20"), 0.14)
 
 	# 1. Nahtlose glatte Kurven-Asphaltbahn + dunkle nasse Gehwege + Beton-Leitplanken + dünne LED-Leisten
 	_build_spline_ribbon(-road_half_w - 0.3, road_half_w + 0.3, 0.0, 0.0, road_mat)
@@ -465,7 +478,7 @@ func _build_circuit() -> void:
 		_spawn_canyon_slice(a, side, yaw, canyon_idx, acc_a, acc_b, is_docks)
 
 		# Hängende Straßen-Laternenketten & Neon-Ringe über der Straße (Chrome-Protocol-Nachtmarkt-Vibe!)
-		if canyon_idx % 3 == 1 and not is_docks:
+		if canyon_idx % 6 == 1 and not is_docks:
 			_spawn_lantern_string(a, side, yaw, acc_a, acc_b, canyon_idx)
 		canyon_idx += 1
 
@@ -476,6 +489,8 @@ func _build_circuit() -> void:
 		var b := spline_pts[(si + 1) % n]
 		var dir := (b - a).normalized()
 		var yaw := atan2(-dir.x, -dir.y)
+		if is_city and (wi == 0 or wi % 3 == 0):
+			_spawn_hazard_zone(a, yaw)
 		if wi == 0 or wi % 3 == 0:
 			var cp_label := "START / FINISH" if wi == 0 else "CHECKPOINT 0%d" % (wi / 3)
 			_spawn_checkpoint_arch(a, yaw, wi == 0, acc_a if wi == 0 else acc_b, cp_label)
@@ -494,6 +509,9 @@ func _build_circuit() -> void:
 		var p := spline_pts[(wi * 10) % n]
 		var d := (spline_pts[(wi * 10 + 1) % n] - p).normalized()
 		_spawn_flyover(p, atan2(-d.x, -d.y), wall_mat, led_a)
+
+	if is_city:
+		_spawn_start_scene()
 
 	# Risk/Reward Wartungsschacht-Abkürzung
 	shortcut_pts.clear()
@@ -659,6 +677,8 @@ func _spawn_canyon_slice(pt: Vector2, side: Vector2, yaw: float, idx: int, acc_a
 			wh.rotation.y = face_road
 			wh.scale = Vector3(0.46, 0.72, 0.46)
 			add_child(wh)
+		elif not is_docks:
+			_spawn_city_block(pt, side * sgn, yaw, slot)
 		else:
 			# Mehrstufiges dunkles Cyberpunk-Gebäude (wie Chrome Protocol Nachtmarkt!)
 			var h := 22.0 + float((slot * 13) % 28)
@@ -747,7 +767,7 @@ func _spawn_canyon_slice(pt: Vector2, side: Vector2, yaw: float, idx: int, acc_a
 			add_child(lamp)
 			if sgn < 0.0:
 				var sl := OmniLight3D.new()
-				sl.light_color = Color("58d4ff") if idx % 4 == 0 else Color("ff66a8")
+				sl.light_color = (Color("58d4ff") if idx % 4 == 0 else Color("ff66a8")) if is_docks else Color("ffa53d")
 				sl.light_energy = 7.5
 				sl.omni_range = 26.0
 				sl.omni_attenuation = 1.35
@@ -774,6 +794,9 @@ func _spawn_canyon_slice(pt: Vector2, side: Vector2, yaw: float, idx: int, acc_a
 
 		# 3. Gehweg-Deko (Nacht-Graded Props: Neon-Pylone, Automaten, Marktstände, Container, Hydranten, Barrikaden)
 		var prop_pos: Vector2 = pt + side * (road_half_w + 3.6) * sgn
+		if not is_docks:
+			_spawn_city_props(pt, side * sgn, yaw, slot)
+			continue
 		match slot % 6:
 			0:
 				if ResourceLoader.exists("res://assets/models/props/neon_sign_2.glb"):
@@ -934,6 +957,131 @@ func _build_arena() -> void:
 			var hp := Vector2(cos(ang), sin(ang)) * (36.0 if i % 2 == 0 else 18.0)
 			var node := _spawn_hack_cube(hp)
 			hack_cubes.append({"pos": hp, "active": true, "respawn": 0.0, "node": node})
+
+
+const CITY_BUILDINGS := [
+	"Downtown_BrownstoneOffice_2", "Downtown_ModernOffice_3", "Downtown_ArtDeco_1",
+	"Downtown_Mall_1", "Downtown_ModernOffice_2", "Downtown_BrownstoneOffice_1",
+	"Downtown_Residential_3", "Downtown_ModernOffice_1",
+]
+const CITY_FRONTAGE := 19.0
+
+
+## Abstand eines Punkts zur Fahrbahnmitte, damit nichts auf die Straße ragt.
+func _road_distance(p: Vector2) -> float:
+	var best := INF
+	for i in spline_pts.size():
+		var c := Geometry2D.get_closest_point_to_segment(p, spline_pts[i], spline_pts[(i + 1) % spline_pts.size()])
+		best = minf(best, p.distance_to(c))
+	return best
+
+
+## Ein Häuserblock neben der Straße; `out` zeigt von der Fahrbahn weg.
+func _spawn_city_block(pt: Vector2, out: Vector2, yaw: float, slot: int) -> void:
+	var m := StreetKit.mesh("downtown", CITY_BUILDINGS[(slot * 5) % CITY_BUILDINGS.size()])
+	if m == null:
+		return
+	var size := m.get_aabb().size
+	# Die längere Seite liegt an der Straße.
+	var turned := size.x > size.z
+	var along := maxf(size.x, size.z)
+	var deep := minf(size.x, size.z)
+	var s := clampf(CITY_FRONTAGE / along, 0.4, 1.3)
+	var half_deep := deep * s * 0.5
+	var pos := pt + out * (road_half_w + 7.6 + half_deep)
+	if _road_distance(pos) < road_half_w + 6.0 + half_deep:
+		return
+	StreetKit.place(self, m, Vector3(pos.x, 0.0, pos.y), yaw + (PI * 0.5 if turned else 0.0), s)
+	# Beleuchtete Hochhäuser dahinter füllen den Nachthimmel.
+	var back := pos + out * (half_deep + 11.0)
+	if slot % 2 == 0 and _road_distance(back) > road_half_w + 16.0:
+		var tower := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(14.0, 34.0 + float((slot * 13) % 30), 16.0)
+		tower.mesh = box
+		tower.material_override = skyscraper_window_mat()
+		tower.position = Vector3(back.x, box.size.y * 0.5, back.y)
+		tower.rotation.y = yaw
+		add_child(tower)
+
+
+## Läden, Schilder, parkende Autos und Kleinkram auf dem Gehweg.
+func _spawn_city_props(pt: Vector2, out: Vector2, yaw: float, slot: int) -> void:
+	var face := atan2(out.x, out.y) + PI
+	var walk := pt + out * (road_half_w + 4.6)
+	if _road_distance(walk) < road_half_w + 3.0:
+		return
+	var at := Vector3(walk.x, 0.2, walk.y)
+	match slot % 8:
+		0, 4:
+			var sign_at := pt + out * (road_half_w + 7.0)
+			StreetKit.place(self, StreetKit.mesh("neon_vertical", "", 8.5), Vector3(sign_at.x, 2.8, sign_at.y), yaw)
+		1:
+			var shop_at := pt + out * (road_half_w + 6.0)
+			StreetKit.place(self, StreetKit.mesh("noodle-shop-front", "", 5.4), Vector3(shop_at.x, 0.2, shop_at.y), face)
+		2:
+			StreetKit.place(self, StreetKit.mesh("ramen-stand", "", 2.9), at, face)
+		3:
+			_spawn_parked_car(["taxi", "police", "armored"][(slot / 8) % 3], walk, yaw + (PI if slot % 2 == 0 else 0.0))
+		5:
+			if slot % 16 == 5:
+				StreetKit.place(self, StreetKit.mesh("motel", "motel_1_01_2", 10.0), at, yaw)
+		_:
+			var prop := load_prop("vending_machine" if slot % 8 == 6 else "barrier", true)
+			prop.position = at
+			prop.rotation.y = face
+			add_child(prop)
+
+
+func _spawn_parked_car(id: String, at: Vector2, yaw: float) -> void:
+	var rig := VehicleRig.get_data(VehicleVisual.MODEL_PATH % id)
+	if rig.is_empty():
+		return
+	var car := Node3D.new()
+	car.position = Vector3(at.x, 0.2, at.y)
+	car.rotation.y = yaw
+	add_child(car)
+	StreetKit.place(car, rig.body, Vector3.ZERO, 0.0)
+	for wheel: Dictionary in rig.wheels:
+		StreetKit.place(car, wheel.mesh, wheel.center, 0.0)
+
+
+## Gelb-schwarze Warnfläche quer über die Fahrbahn.
+func _spawn_hazard_zone(pos: Vector2, yaw: float) -> void:
+	var plane := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(road_half_w * 2.0, 6.5)
+	plane.mesh = pm
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+varying vec3 world;
+void vertex() { world = VERTEX; }
+void fragment() {
+	float band = step(0.5, fract((world.x + world.z) / 2.6));
+	float edge = step(2.6, abs(world.z));
+	float wear = fract(sin(dot(floor(world.xz * 9.0), vec2(12.9898, 78.233))) * 43758.5453);
+	vec3 paint = mix(vec3(0.035), vec3(0.85, 0.55, 0.04), mix(band, 1.0, edge));
+	ALBEDO = paint * (0.82 + 0.18 * wear);
+	ROUGHNESS = 0.28;
+	EMISSION = paint * 0.07;
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	plane.material_override = mat
+	plane.position = Vector3(pos.x, 0.018, pos.y)
+	plane.rotation.y = yaw
+	add_child(plane)
+
+
+## Am Start stehen Polizei und gepanzerte Wagen quer am Streckenrand.
+func _spawn_start_scene() -> void:
+	var a := spline_pts[0]
+	var dir := (spline_pts[1] - a).normalized()
+	var side := Vector2(-dir.y, dir.x)
+	var yaw := atan2(-dir.x, -dir.y)
+	var cars := [["police", -1.0, -6.0], ["armored", 1.0, -3.0], ["police", 1.0, 5.0], ["taxi", -1.0, 6.0]]
+	for c: Array in cars:
+		_spawn_parked_car(c[0], a + side * (road_half_w + 3.4) * float(c[1]) + dir * float(c[2]), yaw + PI * 0.3 * float(c[1]))
 
 
 func _spawn_checkpoint_arch(pos: Vector2, yaw: float, is_finish: bool, col: Color, title_txt := "CHECKPOINT") -> void:

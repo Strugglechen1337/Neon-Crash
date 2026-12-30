@@ -88,9 +88,9 @@ const VEHICLES := [
 	{
 		"id": "prowler",
 		"name": "Night-Prowler",
-		"klass": "Electric Hypercar",
+		"klass": "80er Turbo-Coupé",
 		"tag": "SPEED / AGGRESSIVE",
-		"desc": "Tiefer Hypercar mit hoher Endgeschwindigkeit und starkem Plasma-Drift.",
+		"desc": "Flacher Keil-Turbo aus den Achtzigern mit hohem Tempo.",
 		"color": Color("32394a"),
 		"accent": Color("ff2a85"),
 		"speed": 48.0,
@@ -122,9 +122,9 @@ const VEHICLES := [
 	{
 		"id": "rebel",
 		"name": "Neon-Rebel",
-		"klass": "Cyber-Buggy",
+		"klass": "Muscle Car",
 		"tag": "DRIFT / BOOST",
-		"desc": "Mikro-Racer mit Fokus auf Drift-Kontrolle, Boost-Ketten und engstes Kurven-Handling.",
+		"desc": "Wuchtiger Muscle-Car mit kräftigem Antritt und breitem Heck.",
 		"color": Color("2a223b"),
 		"accent": Color("ff2a85"),
 		"speed": 44.0,

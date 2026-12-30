@@ -58,16 +58,16 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein g
 
 ## Fahrzeug-Roster
 
-Die sechs Rennwagen verwenden texturierte 3D-Modelle; ihre individuellen Fahrwerte und Fahrzeugnamen bleiben erhalten.
+Die sechs Fahrzeuge haben detaillierte 3D-Modelle mit Glas, Innenraum und drehenden, lenkenden Rädern. Urheber stehen in [QUELLEN.md](QUELLEN.md).
 
 | Fahrzeug | Klasse | Charakteristik |
 |---|---|---|
 | **Kusanagi-X** | Widebody Drift Racer | Leicht und wendig, mit starkem Drift |
 | **Hazard-99** | GT Race Car | Ausgewogener GT-Renner mit stabilem Drift |
 | **Ram-Bot** | Rally Raid Racer | Schwerer Ram-Racer mit hoher Masse |
-| **Night-Prowler** | Electric Hypercar | Flacher Rennwagen mit hoher Endgeschwindigkeit |
+| **Night-Prowler** | 80er Turbo-Coupé | Flacher Keil-Turbo mit hohem Tempo |
 | **Express-44** | Turbo Sport Compact | Hohe Beschleunigung und agile Lenkung |
-| **Neon-Rebel** | Cyber-Buggy | Drift-Kontrolle und Boost-Ketten |
+| **Neon-Rebel** | Muscle Car | Kräftiger Antritt und breites Heck |
 
 ---
 

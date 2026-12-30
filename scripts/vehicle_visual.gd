@@ -3,20 +3,17 @@ extends Node3D
 ## Realistische 3D-Fahrzeugdarstellung: PBR-Klarlack, echte SpotLight3D-Scheinwerfer,
 ## Rücklichter, realistischer Unterboden-Lichtschein, Fresnel-Firewall-Schild & schmale Reifen-Driftspuren.
 
-# Keep stable vehicle IDs for saved games and multiplayer; these map to the
-# new visual roster. The source meshes are centred and approximately 1.9 m long.
-const ARCADE_MODELS := {
-	"kusanagi": ["drift-racer", -0.2965],
-	"hazard": ["gt-racer", -0.2673],
-	"rambot": ["ram-racer", -0.4743],
-	"prowler": ["speed-racer", -0.2395],
-	"express": ["turbo-racer", -0.3143],
-	"rebel": ["cyber-buggy", -0.4360],
-}
-const ARCADE_SCALE := 1.8
+# Die Fahrzeug-IDs bleiben für Spielstände und Netzwerk gleich; die Modelle
+# liegen als car_<id>.glb vor und werden von VehicleRig aufbereitet.
+const MODEL_PATH := "res://assets/models/vehicles/car_%s.glb"
+const STEER_ANGLE := 0.45
 var vehicle_id := "kusanagi"
 var arcade_car := false
 var body_root: Node3D
+var wheel_spins: Array[Node3D] = []
+var wheel_steers: Array[Node3D] = []
+var wheel_radii: Array[float] = []
+var half_width := 0.78
 var shield_mesh: MeshInstance3D
 var emp_mesh: MeshInstance3D
 var flame_l: MeshInstance3D
@@ -67,14 +64,7 @@ func _enhance_car_materials(node: Node) -> void:
 		if mi.mesh:
 			for s in mi.mesh.get_surface_count():
 				var orig := mi.get_active_material(s)
-				if arcade_car and orig is StandardMaterial3D and orig.albedo_texture and orig.normal_texture and orig.roughness_texture:
-					var paint := ShaderMaterial.new()
-					paint.shader = load("res://shaders/vehicle_paint.gdshader")
-					paint.set_shader_parameter("base_color", orig.albedo_texture)
-					paint.set_shader_parameter("normal_map", orig.normal_texture)
-					paint.set_shader_parameter("orm_map", orig.roughness_texture)
-					mi.set_surface_override_material(s, paint)
-				elif orig is StandardMaterial3D:
+				if orig is StandardMaterial3D:
 					var dup: StandardMaterial3D = orig.duplicate()
 					# Preserve the artist's PBR textures and material values. A blanket
 					# metallic clearcoat also makes rubber, glass and lamps look like paint.
@@ -82,6 +72,27 @@ func _enhance_car_materials(node: Node) -> void:
 					mi.set_surface_override_material(s, dup)
 	for ch in node.get_children():
 		_enhance_car_materials(ch)
+
+
+func _add_rig(rig: Dictionary) -> void:
+	half_width = (rig.size as Vector3).x * 0.5
+	var body := MeshInstance3D.new()
+	body.mesh = rig.body
+	body_root.add_child(body)
+	for wheel: Dictionary in rig.wheels:
+		# Die Räder hängen am Fahrzeug, nicht am kippenden Aufbau.
+		var steer := Node3D.new()
+		steer.position = wheel.center
+		add_child(steer)
+		var spin := Node3D.new()
+		steer.add_child(spin)
+		var mi := MeshInstance3D.new()
+		mi.mesh = wheel.mesh
+		spin.add_child(mi)
+		wheel_spins.append(spin)
+		wheel_radii.append(wheel.radius)
+		if wheel.front:
+			wheel_steers.append(steer)
 
 
 func _cyl(parent: Node3D, r1: float, r2: float, h: float, pos: Vector3, mat: Material, rot_deg := Vector3.ZERO) -> MeshInstance3D:
@@ -103,24 +114,21 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 	body_root = Node3D.new()
 	add_child(body_root)
 	var acc_col: Color = cfg.accent
-	var model: Array = ARCADE_MODELS.get(vehicle_id, [])
-	var arcade_path := "res://assets/models/vehicles/%s.glb" % model[0] if not model.is_empty() else ""
-	arcade_car = not arcade_path.is_empty() and ResourceLoader.exists(arcade_path)
+	var rig := VehicleRig.get_data(MODEL_PATH % vehicle_id)
+	arcade_car = not rig.is_empty()
 	var is_bike := not arcade_car and vehicle_id in ["kusanagi", "prowler"]
 
 	# The old assets remain a fallback if a replacement is absent.
-	var glb_path := arcade_path if arcade_car else "res://assets/models/vehicles/%s.glb" % vehicle_id
+	var glb_path := "res://assets/models/vehicles/%s.glb" % vehicle_id
 	var loaded := false
-	if ResourceLoader.exists(glb_path):
+	if arcade_car:
+		_add_rig(rig)
+		loaded = true
+	elif ResourceLoader.exists(glb_path):
 		var scene: PackedScene = load(glb_path)
 		if scene:
 			var inst := scene.instantiate()
 			body_root.add_child(inst)
-			if arcade_car:
-				inst.scale = Vector3.ONE * ARCADE_SCALE
-				# Mint meshes face +Z; gameplay and the headlights face -Z.
-				inst.rotation.y = PI
-				inst.position.y = -float(model[1]) * ARCADE_SCALE
 			_enhance_car_materials(inst)
 			loaded = true
 
@@ -142,7 +150,7 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 			strip_mesh.size = Vector3(0.035, 0.035, 1.0)
 			strip.mesh = strip_mesh
 			strip.material_override = neon
-			strip.position = Vector3(side * 0.78, 0.23, 0.0)
+			strip.position = Vector3(side * (half_width - 0.08), 0.23, 0.0)
 			body_root.add_child(strip)
 
 	# Weicher dunkler Kontaktschatten unter dem Fahrzeug (erdet das Modell auf dem Asphalt!)
@@ -291,6 +299,11 @@ func _make_sparks(pos: Vector3, count: int, lifetime: float, velocity: float, pa
 func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: float, shield_hp: int, emp_t: float, glitch_t: float, in_blackout: bool) -> void:
 	var target_roll := clampf(-steer * (0.26 if not arcade_car and vehicle_id in ["kusanagi", "prowler"] else 0.08), -0.34, 0.34)
 	body_root.rotation.z = lerpf(body_root.rotation.z, target_roll, minf(1.0, dt * 10.0))
+
+	for i in wheel_spins.size():
+		wheel_spins[i].rotation.x = wrapf(wheel_spins[i].rotation.x - speed / wheel_radii[i] * dt, -PI, PI)
+	for pivot in wheel_steers:
+		pivot.rotation.y = lerpf(pivot.rotation.y, -clampf(steer, -1.0, 1.0) * STEER_ANGLE, minf(1.0, dt * 12.0))
 
 	if headlight_spot:
 		headlight_spot.light_energy = 10.5 if in_blackout else 4.2
