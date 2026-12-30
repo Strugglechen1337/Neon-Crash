@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/screenshots/titel.jpg" alt="Neon-Crash: 3D-Garage mit Kusanagi-X" width="100%"></p>
 
-<h1 align="center">NEON-CRASH</h1>
+<p align="center"><img src="docs/logo.png" alt="Neon-Crash" width="720"></p>
 
 <p align="center">
 <b>Cyberpunk LAN- &amp; Online-Fun-Racer für Windows, Linux und Android (auch AYN Thor).</b><br>

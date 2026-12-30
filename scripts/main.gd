@@ -446,7 +446,14 @@ func _option(box: Container, title_txt: String, items: Array, idx: int, changed:
 func _home() -> void:
 	var box := _page()
 	at_home = true
-	_head(box, "NEON-CRASH", 50)
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/ui/logo.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	logo.custom_minimum_size = Vector2(340, 170)
+	box.add_child(logo)
+	box.add_child(Ui.neon_bar(Ui.CYAN, 3.0))
 	var sub := Ui.label("Cyberpunk LAN-Fun-Racer · 6 Fahrzeuge · 5 Quick-Hacks · 3 Modi", 15, Ui.MUTED)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(sub)
