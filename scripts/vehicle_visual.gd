@@ -309,7 +309,10 @@ var _queue: Array = []
 var _task := -1
 var _result: ArrayMesh
 
-const DENT_REACH := 1.25
+const DENT_REACH := 1.1
+const DENT_MAX := 0.22  # tiefer würde Blech durch Innenraum und Gegenseite stoßen
+
+var _dents: Array = []  # [Ort, Richtung nach innen, Tiefe]
 
 
 ## Verbeult die Karosserie an der Stelle `at` (x rechts, y hinten) und lässt Funken und Splitter fliegen.
@@ -320,15 +323,25 @@ func dent(at: Vector2, power: float) -> void:
 	var box := _pristine.get_aabb()
 	var hit := Vector3(clampf(at.x, box.position.x, box.end.x), box.position.y + box.size.y * 0.45, clampf(at.y, box.position.z, box.end.z))
 	var inward := Vector3(-hit.x, 0.0, -hit.z * 0.35).normalized()
-	_debris(hit, -inward, Color("ffb347"), 40, Vector3(0.04, 0.04, 0.22), true)
-	_debris(hit, -inward, Color("14161c"), 14, Vector3(0.16, 0.04, 0.1), false)
-	_queue.append([hit, inward, clampf(power * 0.028, 0.14, 0.45)])
+	_debris(hit, -inward, Color("ffb347"), 16, Vector3(0.025, 0.025, 0.14), true)
+	_debris(hit, -inward, Color("14161c"), 6, Vector3(0.09, 0.025, 0.06), false)
+	var depth := clampf(power * 0.013, 0.07, 0.17)
+	_queue.append([hit, inward, depth])
 	_work()
+
+
+## Zeigt kurz den EMP-Sender auf dem Dach.
+func show_device() -> void:
+	var device := Fx.prop("emp_device", 0.8)
+	device.position.y = _body.get_aabb().end.y - 0.05 if _body else 1.0
+	add_child(device)
+	get_tree().create_timer(1.2).timeout.connect(device.queue_free)
 
 
 func repair() -> void:
 	_queue.clear()
 	_finish_task()
+	_dents.clear()
 	_surfaces.clear()
 	if _body:
 		_body.mesh = _pristine
@@ -344,8 +357,20 @@ func _work() -> void:
 			for extra in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
 				source[extra] = null
 			_surfaces.append(source)
-	var job: Array = _queue.pop_front()
-	_task = WorkerThreadPool.add_task(_deform.bind(job[0], job[1], job[2]))
+	# Treffer an fast derselben Stelle vertiefen die vorhandene Beule.
+	for job: Array in _queue:
+		var merged := false
+		for old: Array in _dents:
+			if (old[0] as Vector3).distance_to(job[0]) < 0.5:
+				old[2] = minf(DENT_MAX, float(old[2]) + float(job[2]) * 0.5)
+				merged = true
+				break
+		if not merged:
+			_dents.append(job)
+			if _dents.size() > 10:
+				_dents.pop_front()
+	_queue.clear()
+	_task = WorkerThreadPool.add_task(_deform.bind(_dents.duplicate(true)))
 	set_process(true)
 
 
@@ -368,26 +393,57 @@ func _exit_tree() -> void:
 	_finish_task()
 
 
-func _deform(hit: Vector3, inward: Vector3, depth: float) -> void:
+## Verschiebung an einem Punkt: hängt nur vom Ort ab und ändert sich sanft, damit
+## Blech, Scheiben und Innenraum gemeinsam nachgeben und nichts aufreißt.
+func _offset(v: Vector3, dents: Array) -> Vector3:
+	var sum := Vector3.ZERO
+	for dent_at: Array in dents:
+		var d := v.distance_to(dent_at[0])
+		if d >= DENT_REACH:
+			continue
+		var fall := smoothstep(0.0, 1.0, 1.0 - d / DENT_REACH)
+		var crease := 1.0 + 0.6 * sin(v.x * 7.3 + v.y * 5.1) * sin(v.z * 6.4 + v.y * 3.0)
+		sum += ((dent_at[1] as Vector3) + Vector3.DOWN * 0.25) * float(dent_at[2]) * fall * crease
+	var length := sum.length()
+	if length > 0.001:
+		sum *= DENT_MAX * tanh(length / DENT_MAX) / length
+	return sum
+
+
+func _deform(dents: Array) -> void:
 	var mesh := ArrayMesh.new()
 	for s in _surfaces.size():
-		var arrays: Array = _surfaces[s]
-		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var arrays: Array = (_surfaces[s] as Array).duplicate()
+		var verts: PackedVector3Array = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+		var normals: PackedVector3Array = (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+		# Zerkratzter, angesengter Lack: Eckfarben dunkeln die Trefferstelle ab
+		var colors := PackedColorArray()
+		if arrays[Mesh.ARRAY_COLOR] != null:
+			colors = (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
+		else:
+			colors.resize(verts.size())
+			colors.fill(Color.WHITE)
 		for i in verts.size():
 			var v := verts[i]
-			var d := v.distance_squared_to(hit)
-			if d >= DENT_REACH * DENT_REACH:
+			var moved := _offset(v, dents)
+			if moved == Vector3.ZERO:
 				continue
-			var fall := 1.0 - sqrt(d) / DENT_REACH
-			# Knitter: je Ort gleich, damit zusammenliegende Punkte zusammenbleiben
-			var crease := 0.65 + 0.7 * absf(sin(v.x * 11.3 + v.y * 7.7) * sin(v.z * 9.1 + v.x * 5.3))
-			var moved := v + inward * depth * fall * crease
-			moved.y -= depth * 0.35 * fall * fall
-			verts[i] = moved
-			normals[i] = (normals[i] + Vector3(sin(v.z * 13.0), sin(v.x * 17.0), sin(v.y * 15.0 + v.z * 6.0)) * fall * 0.75).normalized()
+			verts[i] = v + moved
+			var grime := clampf(moved.length() / DENT_MAX * (1.25 + 0.7 * sin(v.x * 19.0 + v.z * 7.0) * sin(v.y * 23.0 + v.z * 13.0)), 0.0, 0.8)
+			colors[i] = colors[i] * Color(1.0 - grime, 1.0 - grime * 1.04, 1.0 - grime * 1.08)
+			# Licht folgt der Beule: Neigung der Verschiebung entlang der Fläche
+			if moved.length_squared() < 0.0004:
+				continue
+			var n := normals[i]
+			var here := moved.dot(n)
+			var slope := Vector3(
+					_offset(v + Vector3(0.03, 0, 0), dents).dot(n) - here,
+					_offset(v + Vector3(0, 0.03, 0), dents).dot(n) - here,
+					_offset(v + Vector3(0, 0, 0.03), dents).dot(n) - here) / 0.03
+			normals[i] = (n - (slope - n * slope.dot(n)) * 2.2).normalized()
 		arrays[Mesh.ARRAY_VERTEX] = verts
 		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_COLOR] = colors
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		mesh.surface_set_material(s, _pristine.surface_get_material(s))
 	_result = mesh

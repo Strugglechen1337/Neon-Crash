@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dygkp0jvt1rhf"
-path="res://.godot/imported/laser_prism_fantasy.glb-eb7a1985b37ff59c6e19872752586787.scn"
+uid="uid://bbaj4xsrwj2hc"
+path="res://.godot/imported/emp_device.glb-950879b4135edc0d6612bf1d32eb04db.scn"
 
 [deps]
 
-source_file="res://assets/models/weapons/laser_prism_fantasy.glb"
-dest_files=["res://.godot/imported/laser_prism_fantasy.glb-eb7a1985b37ff59c6e19872752586787.scn"]
+source_file="res://assets/models/weapons/emp_device.glb"
+dest_files=["res://.godot/imported/emp_device.glb-950879b4135edc0d6612bf1d32eb04db.scn"]
 
 [params]
 

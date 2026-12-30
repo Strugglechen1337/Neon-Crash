@@ -33,7 +33,7 @@ static func handles(id: String) -> bool:
 func fire(shooter: Racer, id: String) -> void:
 	match id:
 		"rocket":
-			var rack := Fx.prop("rocket_launcher_fantasy", 0.6)
+			var rack := Fx.prop("rocket_pod", 0.85)
 			add_child(rack)
 			racks.append({"owner": shooter, "time": 0.9, "node": rack})
 			for i in 3:
@@ -56,6 +56,24 @@ func fire(shooter: Racer, id: String) -> void:
 			_drop_mine(shooter)
 
 
+## Waffenteile einmal unsichtbar klein zeichnen (siehe Fx.warmup).
+func warmup(cam: Camera3D) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var box := Node3D.new()
+	box.position = Vector3(0, -0.6, -4.0)
+	box.scale = Vector3.ONE * 0.02
+	cam.add_child(box)
+	for part: Node3D in [_barrel(), _rocket_model()]:
+		box.add_child(part)
+	for muzzle: Sprite3D in box.find_children("muzzle", "Sprite3D", true, false):
+		muzzle.visible = true
+	var beam := _beam()
+	beam.reparent(box, false)
+	Sfx.looped("minigun_loop")
+	cam.get_tree().create_timer(1.2).timeout.connect(box.queue_free)
+
+
 func clear() -> void:
 	for list: Array in [rockets, racks, guns, lasers, mines]:
 		for item: Dictionary in list:
@@ -65,11 +83,21 @@ func clear() -> void:
 
 
 func step(dt: float) -> void:
+	_follow(dt)
+	# Frisch gesetzte Teile ohne Nachziehen vom Ursprung zeigen
+	for list: Array in [racks, guns, lasers]:
+		for item: Dictionary in list:
+			if not item.get("placed", false):
+				item.placed = true
+				item.node.reset_physics_interpolation()
+
+
+func _follow(dt: float) -> void:
 	for i in range(racks.size() - 1, -1, -1):
 		var k := racks[i]
 		var car: Racer = k.owner
 		k.time -= dt
-		k.node.position = Vector3(car.pos.x, 1.55, car.pos.y)
+		k.node.position = Vector3(car.pos.x, 1.25, car.pos.y)
 		k.node.rotation.y = car.yaw
 		if k.time <= 0.0:
 			k.node.queue_free()
@@ -143,9 +171,8 @@ func _explode(owner: Racer, p: Vector2, amount: float, reach: float, size: float
 
 func _rocket_model() -> Node3D:
 	var root := Node3D.new()
-	var body := Fx.prop("rocket_fantasy", 0.8)
-	body.rotation.x = -PI * 0.5  # Spitze (+Y) nach vorn (-Z)
-	body.position.z = 0.45
+	var body := Fx.prop("rocket", 1.3)
+	body.position.y = -0.2
 	root.add_child(body)
 	var flame := Fx.puffs("flame_03", 16, 0.16, 0.7, [Color(1.0, 0.9, 0.6, 1.0), Color(1.0, 0.4, 0.05, 0.0)], true)
 	flame.position.z = 0.5
@@ -201,45 +228,23 @@ func _step_rockets(dt: float) -> void:
 ## Zwei Läufe an den Flanken, damit man Waffe und Leuchtspur von hinten sieht.
 func _barrel() -> Node3D:
 	var root := Node3D.new()
-	var turret := Fx.prop("turret_spin_fantasy", 0.5)
-	turret.position.y = 0.45
-	root.add_child(turret)
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color("8d95a8")
-	steel.metallic = 0.9
-	steel.roughness = 0.3
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color("5a4a18")
-	paint.emission_enabled = true
-	paint.emission = Color("ffb000")
-	paint.emission_energy_multiplier = 0.15
 	for side: int in 2:
 		var gun := Node3D.new()
 		gun.name = "gun%d" % side
-		gun.position = Vector3(-1.05 if side == 0 else 1.05, 0.0, 0.0)
+		gun.position = Vector3(-0.98 if side == 0 else 0.98, 0.0, 0.0)
 		root.add_child(gun)
+		var model := Fx.prop("minigun", 0.85)
+		model.position.y = -0.45
+		gun.add_child(model)
+		# Das Laufbündel dreht sich um seine eigene Achse, nicht um den Modellboden.
+		var barrels: MeshInstance3D = model.find_child("barrels", true, false)
 		var drum := Node3D.new()
 		drum.name = "drum"
-		gun.add_child(drum)
-		for i in 6:
-			var pipe := MeshInstance3D.new()
-			var c := CylinderMesh.new()
-			c.top_radius = 0.045
-			c.bottom_radius = 0.045
-			c.height = 1.1
-			pipe.mesh = c
-			pipe.material_override = steel
-			pipe.rotation.x = -PI * 0.5
-			var a := TAU * i / 6.0
-			pipe.position = Vector3(cos(a) * 0.11, sin(a) * 0.11, -0.55)
-			drum.add_child(pipe)
-		var block := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.26, 0.26, 0.55)
-		block.mesh = box
-		block.material_override = paint
-		block.position.z = 0.25
-		gun.add_child(block)
+		drum.position = barrels.get_aabb().get_center()
+		model.add_child(drum)
+		barrels.owner = null
+		barrels.reparent(drum, false)
+		barrels.position = -drum.position
 		var muzzle := Sprite3D.new()
 		muzzle.name = "muzzle"
 		muzzle.texture = Fx.book("muzzle_flash_energy")
@@ -249,7 +254,7 @@ func _barrel() -> Node3D:
 		muzzle.shaded = false
 		muzzle.pixel_size = 2.2 / 256.0
 		muzzle.modulate = Color(1.6, 1.3, 1.0)
-		muzzle.position.z = -1.3
+		muzzle.position.z = -0.85
 		muzzle.visible = false
 		gun.add_child(muzzle)
 	return root
@@ -263,7 +268,9 @@ func _tracer(from: Vector3, to: Vector3) -> void:
 	mi.material_override = Fx.glow_mat(Color("ffd23f"))
 	add_child(mi)
 	mi.look_at_from_position(from.lerp(to, 0.15), to, Vector3.UP)
+	mi.reset_physics_interpolation()
 	var t := mi.create_tween()
+	t.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	t.tween_property(mi, "position", from.lerp(to, 0.92), 0.11)
 	t.tween_callback(mi.queue_free)
 
@@ -280,7 +287,7 @@ func _step_guns(dt: float) -> void:
 		node.position = Vector3(owner.pos.x, 0.95, owner.pos.y)
 		node.rotation.y = owner.yaw
 		for side in 2:
-			node.get_node("gun%d/drum" % side).rotation.z += dt * 40.0
+			node.get_node("gun%d" % side).find_child("drum", true, false).rotation.z += dt * 40.0
 			node.get_node("gun%d/muzzle" % side).visible = false
 		g.next -= dt
 		if g.next <= 0.0 and owner.wreck_t <= 0.0:
@@ -327,9 +334,9 @@ func _beam() -> Node3D:
 		mi.material_override = Fx.glow_mat(layer[2], layer[3])
 		mi.rotation.x = -PI * 0.5
 		root.add_child(mi)
-	var prism := Fx.prop("laser_prism_fantasy", 0.55)
-	prism.position = Vector3(0, -0.45, 0.35)
-	root.add_child(prism)
+	var cannon := Fx.prop("laser_cannon", 0.8)
+	cannon.position = Vector3(0, -0.28, 0.6)
+	root.add_child(cannon)
 	var flare := MeshInstance3D.new()
 	flare.name = "flare"
 	var quad := QuadMesh.new()
@@ -401,16 +408,10 @@ func _drop_mine(owner: Racer) -> void:
 	var root := Node3D.new()
 	root.position = Vector3(p.x, 0.22, p.y)
 	root.position.y = 0.02
-	root.add_child(Fx.prop("mine_beacon_fantasy", 1.5))
-	var lamp := MeshInstance3D.new()
-	lamp.name = "lamp"
-	var ball := SphereMesh.new()
-	ball.radius = 0.17
-	ball.height = 0.3
-	lamp.mesh = ball
-	lamp.material_override = Fx.glow_mat(Color("ff2a2a"))
-	lamp.position.y = 0.95
-	root.add_child(lamp)
+	var body := Fx.prop("mine", 1.6)
+	body.name = "body"
+	root.add_child(body)
+	(body.find_child("lamp", true, false) as MeshInstance3D).material_override = Fx.glow_mat(Color("ff2a2a"))
 	var light := OmniLight3D.new()
 	light.name = "light"
 	light.light_color = Color("ff2a2a")
@@ -427,7 +428,7 @@ func _step_mines(dt: float) -> void:
 		var m := mines[i]
 		m.age += dt
 		var on: bool = fmod(m.age, 0.5) < 0.22
-		m.node.get_node("lamp").visible = on
+		m.node.get_node("body").find_child("lamp", true, false).visible = on
 		m.node.get_node("light").light_energy = 3.5 if on else 0.0
 		var boom: bool = m.age > MINE_LIFE
 		if m.age > 0.6:

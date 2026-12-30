@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 0.9.1 – Flüssiger, neue Waffenmodelle, echte Dellen
+- Flüssiger: weniger Zeichenaufrufe, Waffen und Effekte werden vorab geladen, Android rendert die 3D-Szene mit 80 % Auflösung.
+- Neue Waffenmodelle für Raketen, Minigun, Laser, Mine und EMP.
+- Schadensmodell neu: Blech beult ein und der Lack ist angesengt, statt Löcher zu reißen.
+- Strecken aufgeräumt: nichts steckt mehr in Gebäuden, Tribünen und Zuschauer schauen zur Fahrbahn.
+
 ## 0.9.0 – Waffen, Effekte, neue Stadt
 - Neue Waffen: Raketen, Minigun, Plasma-Laser und Haftmine; Drohne, Glitch-Spur und Jammer entfallen.
 - Animierte Explosionen, Rauch, Feuer und Funken; Reifenqualm beim Drift.

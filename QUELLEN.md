@@ -112,7 +112,7 @@ Grab3D: laut Quelle prozedurale Blender-Skripte mit KI-Programmierassistenz; kei
 ## Waffen, Effekte, Geräusche und Stadt (30.12.2026)
 
 ### Eigene Werke (für Neon-Crash erzeugt, Dotty / OpenAI)
-- Waffenmodelle `assets/models/weapons/*.glb`
+- Waffenmodelle `assets/models/weapons/*.glb` samt eingebetteten Texturen (`minigun`, `rocket_pod`, `rocket`, `laser_cannon`, `mine`, `emp_device`: eigene Werke mit Blender, CC0 1.0; `shield_powerup`)
 - Effekt-Bildfolgen `assets/textures/fx/*.png`
 - `countdown_beep.wav`, `go.wav`, `mine_armed.wav`
 

@@ -7,8 +7,41 @@ const DIR := "res://assets/textures/arcade_fx_20261229/kenney_%s.png"
 const BOOK := "res://assets/textures/fx/%s.png"
 
 
+static var _keep := {}  # hält geladene Bilder und Modelle im Speicher
+
+
+static func _res(path: String) -> Resource:
+	if not _keep.has(path):
+		_keep[path] = load(path)
+	return _keep[path]
+
+
 static func book(name: String) -> Texture2D:
-	return load(BOOK % name)
+	return _res(BOOK % name)
+
+
+## Alles einmal winzig vor die Kamera stellen, damit Laden und Shader-Übersetzen in den
+## Countdown fallen und nicht mitten ins Rennen.
+static func warmup(cam: Camera3D) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var box := Node3D.new()
+	box.position = Vector3(0, -0.6, -4.0)
+	box.scale = Vector3.ONE * 0.02
+	cam.add_child(box)
+	explosion(box, Vector3.ZERO, 1.0)
+	for name: String in ["electric_arc", "electric_sparks", "muzzle_flash_energy"]:
+		sheet(box, Vector3.ZERO, name, 1.0, 1.0, name != "muzzle_flash_energy")
+	for p: CPUParticles3D in [flipbook("smoke", 4, 1.0, 1.0), flipbook("fire", 4, 1.0, 1.0, Color.WHITE, true, true),
+			puffs("flame_03", 4, 0.5, 1.0, [Color.WHITE, Color.WHITE], true), puffs("spark_01", 4, 0.5, 1.0, [Color.WHITE, Color.WHITE], true)]:
+		box.add_child(p)
+	for name: String in ["rocket", "rocket_pod", "minigun", "laser_cannon", "mine", "emp_device", "shield_powerup"]:
+		box.add_child(prop(name, 0.3))
+	var beam := MeshInstance3D.new()
+	beam.mesh = BoxMesh.new()
+	beam.material_override = glow_mat(Color.RED, 0.5)
+	box.add_child(beam)
+	cam.get_tree().create_timer(1.2).timeout.connect(box.queue_free)
 
 
 ## Teilchen, die eine 8x8-Bildfolge abspielen (einmal je Lebenszeit, Feuer im Kreis).
@@ -52,10 +85,19 @@ static func sheet(parent: Node, at: Vector3, name: String, size: float, time: fl
 	return s
 
 
+const ACCENT := {"minigun": Color("ffb000"), "rocket_pod": Color("ff6a1f"), "rocket": Color("ff6a1f"),
+		"laser_cannon": Color("ff1f5a"), "emp_device": Color("00d8ff")}
+
+
 ## Modell aus assets/models/weapons, mit laufender Zierbewegung falls vorhanden.
 static func prop(name: String, size: float) -> Node3D:
-	var n: Node3D = (load("res://assets/models/weapons/%s.glb" % name) as PackedScene).instantiate()
+	var n: Node3D = (_res("res://assets/models/weapons/%s.glb" % name) as PackedScene).instantiate()
 	n.scale = Vector3.ONE * size
+	# Leuchtstreifen in der Farbe der Waffe, damit sie nachts erkennbar bleibt
+	if ACCENT.has(name):
+		var accent := n.find_child("%s_accent" % name, true, false) as MeshInstance3D
+		if accent:
+			accent.material_override = glow_mat(ACCENT[name])
 	for ap: AnimationPlayer in n.find_children("*", "AnimationPlayer", true, false):
 		var list := ap.get_animation_list()
 		if not list.is_empty():
@@ -65,7 +107,7 @@ static func prop(name: String, size: float) -> Node3D:
 
 
 static func tex(name: String) -> Texture2D:
-	return load(DIR % name)
+	return _res(DIR % name)
 
 
 static func material(name: String, additive: bool) -> StandardMaterial3D:
@@ -172,6 +214,7 @@ static func explosion(parent: Node, at: Vector3, size := 1.0) -> void:
 	ring.scale = Vector3(1.0, 0.3, 1.0)
 	parent.add_child(ring)
 	var wave := ring.create_tween().set_parallel()
+	wave.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	wave.tween_property(ring, "scale", Vector3(6.0 * size, 0.3, 6.0 * size), 0.35)
 	wave.tween_property(glow, "albedo_color:a", 0.0, 0.35)
 	wave.chain().tween_callback(ring.queue_free)

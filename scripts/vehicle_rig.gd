@@ -82,6 +82,13 @@ static func _assemble(body: Array, wheels: Dictionary) -> Dictionary:
 	var c := box.get_center()
 	var place := Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(-c.x, -box.position.y, -c.z) * s) * Transform3D(turn)
 	var out := {"body": _merge(body, place), "wheels": [], "size": box.size * s}
+	# Eckfarben von Anfang an nutzen (weiß, solange heil): Schäden dunkeln sie später ab,
+	# ohne dass beim ersten Treffer ein neuer Shader übersetzt werden muss.
+	var shell: ArrayMesh = out.body
+	for surface in shell.get_surface_count():
+		var paint := shell.surface_get_material(surface) as StandardMaterial3D
+		if paint:
+			paint.vertex_color_use_as_albedo = true
 	for key in ["fl", "fr", "rl", "rr"]:
 		var center: Vector3 = place * (centers[key] as Vector3)
 		var local := Transform3D(Basis.IDENTITY, -center) * place

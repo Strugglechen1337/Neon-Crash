@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://db2nh23qydq51"
-path="res://.godot/imported/rocket_fantasy.glb-956a9ad4785d992c59e773626d2e9742.scn"
+uid="uid://d337nl44g7lw3"
+path="res://.godot/imported/rocket_pod.glb-d984bc0fad0a0b1196d74783b1a0b466.scn"
 
 [deps]
 
-source_file="res://assets/models/weapons/rocket_fantasy.glb"
-dest_files=["res://.godot/imported/rocket_fantasy.glb-956a9ad4785d992c59e773626d2e9742.scn"]
+source_file="res://assets/models/weapons/rocket_pod.glb"
+dest_files=["res://.godot/imported/rocket_pod.glb-d984bc0fad0a0b1196d74783b1a0b466.scn"]
 
 [params]
 

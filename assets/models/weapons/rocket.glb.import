@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://xrdx18lqy1me"
-path="res://.godot/imported/turret_spin_fantasy.glb-98de7ed9c88526c1f5883aac9a84a57a.scn"
+uid="uid://7l3u4q41w7dw"
+path="res://.godot/imported/rocket.glb-dd44177fe04bd59a98148f7497e81d5f.scn"
 
 [deps]
 
-source_file="res://assets/models/weapons/turret_spin_fantasy.glb"
-dest_files=["res://.godot/imported/turret_spin_fantasy.glb-98de7ed9c88526c1f5883aac9a84a57a.scn"]
+source_file="res://assets/models/weapons/rocket.glb"
+dest_files=["res://.godot/imported/rocket.glb-dd44177fe04bd59a98148f7497e81d5f.scn"]
 
 [params]
 

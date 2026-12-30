@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dvkdrevkg1i8j"
-path="res://.godot/imported/mine_beacon_fantasy.glb-18efd0741774a4901e9890b8ff80100b.scn"
+uid="uid://c71h7lpx6imq4"
+path="res://.godot/imported/laser_cannon.glb-8628503f68f53ec061f1f5164327cc3f.scn"
 
 [deps]
 
-source_file="res://assets/models/weapons/mine_beacon_fantasy.glb"
-dest_files=["res://.godot/imported/mine_beacon_fantasy.glb-18efd0741774a4901e9890b8ff80100b.scn"]
+source_file="res://assets/models/weapons/laser_cannon.glb"
+dest_files=["res://.godot/imported/laser_cannon.glb-8628503f68f53ec061f1f5164327cc3f.scn"]
 
 [params]
 

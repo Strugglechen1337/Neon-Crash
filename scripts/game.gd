@@ -99,6 +99,8 @@ func start(match_cfg: Dictionary) -> void:
 		var fwd := local_racer.forward_vec()
 		cam.position = Vector3(local_racer.pos.x - fwd.x * 7.6, 3.3, local_racer.pos.y - fwd.y * 7.6)
 	_place_camera(1.0)
+	Fx.warmup(cam)
+	weapons.warmup(cam)
 
 	active = true
 	Sfx.start_race_music()
@@ -324,6 +326,8 @@ func _on_hack_used(r: Racer, hack_id: String) -> void:
 		Sfx.world("emp" if hack_id == "emp" else "shield", r.pos, -3.0)
 	match hack_id:
 		"emp":
+			if r.visual:
+				r.visual.show_device()
 			_spawn_emp_ring(r.pos, 18.0)
 			Fx.sheet(self, Vector3(r.pos.x, 1.4, r.pos.y), "electric_sparks", 14.0, 0.9, true)
 			for other in racers:
@@ -348,6 +352,8 @@ func _broadcast_hack(rid: int, hack_id: String, x: float, y: float) -> void:
 		return
 	_blast(Vector2(x, y), hdata.get("color", Color.WHITE), is_instance_valid(local_racer) and local_racer.rid == rid)
 	if hack_id == "emp":
+		if shooter and shooter.visual:
+			shooter.visual.show_device()
 		_spawn_emp_ring(Vector2(x, y), 18.0)
 	Sfx.world("emp" if hack_id == "emp" else "shield", Vector2(x, y), -6.0)
 

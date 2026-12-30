@@ -30,6 +30,7 @@ var sun_light: DirectionalLight3D
 var _t := 0.0
 var _obstacles_on := true
 var _hacks_on := true
+var merge_off := false  # Prüfskripte: Teile einzeln lassen
 
 static var _prop_cache := {}
 static var _mat_cache := {}
@@ -54,6 +55,54 @@ func build(idx: int, enable_hacks := true, enable_obstacles := true) -> void:
 		_build_arena()
 	else:
 		_build_circuit()
+	if not merge_off:
+		_merge_static()
+
+
+## Fasst die vielen kleinen festen Teile (Striche, Leisten, Rahmen ...) je Material und
+## Geländekachel zu einem Netz zusammen; das spart die meisten Zeichenaufrufe.
+func _merge_static() -> void:
+	var moving := {}
+	for list: Array in [shutters, drones, hack_cubes]:
+		for item: Dictionary in list:
+			moving[item.node] = true
+	var groups := {}
+	_collect_static(self, Transform3D.IDENTITY, moving, groups)
+	for key: String in groups:
+		var parts: Array = groups[key]
+		if parts.size() < 2:
+			continue
+		var st := SurfaceTool.new()
+		for part: Array in parts:
+			st.append_from((part[0] as MeshInstance3D).mesh, 0, part[1])
+		var merged := MeshInstance3D.new()
+		merged.mesh = st.commit()
+		var first: MeshInstance3D = parts[0][0]
+		merged.material_override = first.material_override
+		merged.visibility_range_end = first.visibility_range_end
+		add_child(merged)
+		for part: Array in parts:
+			var old: MeshInstance3D = part[0]
+			old.get_parent().remove_child(old)
+			old.queue_free()
+
+
+func _collect_static(node: Node, parent: Transform3D, moving: Dictionary, groups: Dictionary) -> void:
+	for child in node.get_children():
+		if moving.has(child) or not child is Node3D:
+			continue
+		var xf := parent * (child as Node3D).transform
+		var mi := child as MeshInstance3D
+		if mi and mi.mesh is PrimitiveMesh and mi.get_child_count() == 0 and mi.visible:
+			var mat := mi.material_override as StandardMaterial3D
+			# Texturierte Dreiseiten-Materialien hängen an der Eigenlage und bleiben einzeln.
+			if mat and not mat.uv1_triplanar and mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+				var key := "%d_%d_%d_%d" % [mat.get_instance_id(), floori(xf.origin.x / 70.0), floori(xf.origin.z / 70.0), int(mi.visibility_range_end)]
+				if not groups.has(key):
+					groups[key] = []
+				groups[key].append([mi, xf])
+				continue
+		_collect_static(child, xf, moving, groups)
 
 
 func _build_smooth_spline(subdivs: int) -> void:
@@ -1031,6 +1080,13 @@ func _road_distance(p: Vector2) -> float:
 
 ## Ein Häuserblock neben der Straße; `out` zeigt von der Fahrbahn weg.
 func _spawn_city_block(pt: Vector2, out: Vector2, yaw: float, slot: int) -> void:
+	# Ab und zu steht statt eines Blocks ein Neon-Laden in der Häuserzeile.
+	if slot % 14 == 5:
+		var front := pt + out * (road_half_w + 7.6 + 4.8)
+		if _road_distance(front) >= road_half_w + 11.0:
+			CityDressing.place(self, ["record-store-front", "retro-video-store-front"][(slot / 14) % 2], front,
+					atan2(-out.x, -out.y), 0.8, 0.2, 0.45, 110.0 if OS.has_feature("mobile") else 180.0)
+			return
 	var m := StreetKit.mesh("downtown", CITY_BUILDINGS[(slot * 5) % CITY_BUILDINGS.size()])
 	if m == null:
 		return
@@ -1073,12 +1129,8 @@ func _spawn_city_props(pt: Vector2, out: Vector2, yaw: float, slot: int) -> void
 			var sign_at := pt + out * (road_half_w + 7.0)
 			StreetKit.place(self, StreetKit.mesh("neon_vertical", "", 8.5), Vector3(sign_at.x, 2.8, sign_at.y), yaw)
 		1:
-			var shop_at := pt + out * (road_half_w + 6.0)
+			var shop_at := pt + out * (road_half_w + 5.0)
 			StreetKit.place(self, StreetKit.mesh("noodle-shop-front", "", 5.4), Vector3(shop_at.x, 0.2, shop_at.y), face)
-		2:
-			var store := pt + out * (road_half_w + 7.0)
-			if _road_distance(store) > road_half_w + 6.4:
-				CityDressing.place(self, ["record-store-front", "retro-video-store-front"][(slot / 8) % 2], store, face + PI, 0.8, 0.2, 0.45)
 		3:
 			_spawn_parked_car(["taxi", "police", "armored"][(slot / 8) % 3], walk, yaw + (PI if slot % 2 == 0 else 0.0))
 		5:

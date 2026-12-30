@@ -7,6 +7,33 @@ const PEOPLE := ["man-in-hoodie", "woman-in-denim-jacket", "man-with-backpack", 
 const SIGNS := ["billboard_night_sector", "billboard_ion_grid", "billboard_vector_lane"]
 
 static var _graded := {}
+static var _solid: Array = []  # Gebäude als [Kehrwert der Lage, Grundkörper]
+
+
+## Merkt sich alles Hohe, das schon steht, damit nichts hineingebaut wird.
+static func _remember_buildings(t: Node) -> void:
+	_solid.clear()
+	for c in t.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null or mi.mesh == null or c.has_meta("span"):
+			continue
+		var box := mi.mesh.get_aabb()
+		if box.size.y * mi.scale.y > 3.0 and maxf(box.size.x, box.size.z) * mi.scale.x < 60.0:
+			_solid.append([mi.transform.affine_inverse(), box])
+
+
+## Passt ein Rechteck (Breite quer zur Blickrichtung, Tiefe) hier hin?
+static func fits(at: Vector2, yaw: float, width: float, depth: float) -> bool:
+	var basis := Basis(Vector3.UP, yaw)
+	for x in 5:
+		for z in 4:
+			var q := Vector3(at.x, 1.0, at.y) + basis * Vector3(width * (x / 4.0 - 0.5), 0.0, depth * (z / 3.0 - 0.5))
+			for solid: Array in _solid:
+				var local: Vector3 = (solid[0] as Transform3D) * q
+				var box: AABB = solid[1]
+				if local.x > box.position.x and local.x < box.end.x and local.z > box.position.z and local.z < box.end.z:
+					return false
+	return true
 
 
 static func _mobile() -> bool:
@@ -52,7 +79,9 @@ static func place(parent: Node, name: String, at: Vector2, yaw: float, scale := 
 
 ## Zuschauer mit leicht versetzter Bewegung.
 static func person(parent: Node, at: Vector2, yaw: float, idx: int, y := 0.2) -> void:
-	var n := place(parent, PEOPLE[idx % PEOPLE.size()], at, yaw, 1.25, y, 1.0, 70.0 if _mobile() else 110.0)
+	var n := place(parent, PEOPLE[idx % PEOPLE.size()], at, yaw, 1.25, y, 1.0, 55.0 if _mobile() else 80.0)
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for ap: AnimationPlayer in n.find_children("*", "AnimationPlayer", true, false):
 		ap.get_animation("Idle").loop_mode = Animation.LOOP_LINEAR
 		if ap.is_inside_tree():
@@ -64,16 +93,21 @@ static func person(parent: Node, at: Vector2, yaw: float, idx: int, y := 0.2) ->
 
 ## Kleines Podest mit Neonkante, damit man die Leute über der Leitplanke sieht.
 static func deck(parent: Node, at: Vector2, yaw: float, size: Vector3) -> void:
-	for part: Array in [[size, 0.0, TrackBuilder._mat(Color("161b26"), 0.6, 0.3)], [Vector3(size.x + 0.08, 0.07, size.z + 0.08), size.y * 0.5, _glow(Color("ffae3d"), 1.2)]]:
+	var root := Node3D.new()
+	root.position = Vector3(at.x, 0.0, at.y)
+	root.rotation.y = yaw
+	parent.add_child(root)
+	# Lokales -Z zeigt zur Straße
+	for part: Array in [[size, Vector3(0, size.y * 0.5, 0), TrackBuilder._mat(Color("161b26"), 0.6, 0.3)],
+			[Vector3(size.x, 0.06, 0.06), Vector3(0, size.y - 0.04, -size.z * 0.5 - 0.02), _glow(Color("ffae3d"), 1.2)]]:
 		var mi := MeshInstance3D.new()
 		var box := BoxMesh.new()
 		box.size = part[0]
 		mi.mesh = box
 		mi.material_override = part[2]
-		mi.position = Vector3(at.x, size.y * 0.5 + float(part[1]), at.y)
-		mi.rotation.y = yaw
+		mi.position = part[1]
 		mi.visibility_range_end = 130.0
-		parent.add_child(mi)
+		root.add_child(mi)
 
 
 static func billboard(parent: Node, at: Vector2, yaw: float, idx: int) -> void:
@@ -131,39 +165,48 @@ static func circuit(t: TrackBuilder, acc_a: Color, acc_b: Color, is_docks: bool)
 	var pts := t.spline_pts
 	var n := pts.size()
 	var half := t.road_half_w
+	_remember_buildings(t)
 	var slot := 0
 	for i in range(1, n, 3):
 		var p := pts[i]
 		var d := (pts[(i + 1) % n] - p).normalized()
 		var side := Vector2(-d.y, d.x)
+		# Unter den Neon-Rahmen und am Start bleibt der Gehweg frei.
+		var reserved := (i >= 30 and i <= 39) or (i >= 60 and i <= 69) or i <= 12
 		for sgn: float in [-1.0, 1.0]:
 			slot += 1
 			var out := side * sgn
-			var face := atan2(-out.x, -out.y)  # Blick zur Straße
-			var along := atan2(-d.x, -d.y)
+			var face := atan2(out.x, out.y)  # lokales -Z zeigt zur Straße
 			var spot := p + out * (half + 2.5)
-			if t._road_distance(spot) < half + 1.6 or t._shortcut_distance(spot) < 6.0:
+			if reserved or t._road_distance(spot) < half + 1.6 or t._shortcut_distance(spot) < 6.0:
 				continue
 			match slot % 9:
 				1, 5, 8:
-					# Zuschauergruppe hinter der Leitplanke
-					var crowd := 2 if _mobile() else 4
-					deck(t, spot + out * 0.5, atan2(-d.x, -d.y), Vector3(2.6, 0.7, float(crowd) * 1.6))
+					# Zuschauergruppe auf einem Podest hinter der Leitplanke
+					var crowd := 2 if _mobile() else 3
+					var mid := p + out * (half + 3.0)
+					var length := float(crowd) * 1.6
+					if not fits(mid, face, length, 2.4):
+						continue
+					deck(t, mid, face, Vector3(length, 0.7, 2.2))
 					for k in crowd:
-						var q := spot + d * (float(k) - 1.5) * 1.5 + out * float(k % 2) * 1.1
-						if t._road_distance(q) > half + 1.6:
-							person(t, q, face, slot + k, 0.7)
+						var q := mid + d * (float(k) - float(crowd - 1) * 0.5) * 1.4 + out * (float(k % 2) * 0.7 - 0.4)
+						person(t, q, face + PI, slot + k, 0.7)
 				3:
+					var at := p + out * (half + 4.4)
 					if is_docks:
-						place(t, "shipping-container-proz", p + out * (half + 4.4), along + PI * 0.5, 1.2, 0.2, 0.55)
-					else:
-						billboard(t, p + out * (half + 4.6), face, slot)
+						var along := atan2(-d.x, -d.y)
+						if fits(at, along, 3.2, 7.6):
+							place(t, "shipping-container-proz", at, along + PI * 0.5, 1.2, 0.2, 0.55)
+					elif fits(at, face, 7.4, 3.0):
+						billboard(t, at, face + PI, slot)
 				7:
-					var q := p + out * (half + 3.0)
-					place(t, ["dumpster", "cardboard-box-stack", "utility-cabinet", "construction-barrier"][(slot / 9) % 4], q, face, 1.4)
+					var at := p + out * (half + 3.0)
+					if fits(at, face, 3.6, 1.8):
+						place(t, ["dumpster", "cardboard-box-stack", "utility-cabinet", "construction-barrier"][(slot / 9) % 4], at, face, 1.4)
 		# Kamera-Drohnen über der Strecke
 		if i % 24 == 1:
-			var drone := place(t, "camera-drone", p + side * (half * 0.6), atan2(d.x, d.y), 6.0, 7.5, 0.9)
+			var drone := place(t, "camera-drone", p + side * (half * 0.6), atan2(d.x, d.y), 3.5, 8.5, 0.9)
 			drone.set_meta("span", true)
 
 	# Start: Ampelbrücke und Tribüne voller Leute
@@ -175,12 +218,12 @@ static func circuit(t: TrackBuilder, acc_a: Color, acc_b: Color, is_docks: bool)
 	gantry.set_meta("span", true)
 	for sgn: float in [-1.0, 1.0]:
 		var out := Vector2(-dir.y, dir.x) * sgn
-		var stand := start - dir * 8.0 + out * (half + 7.0)
-		if t._road_distance(stand) > half + 6.0:
-			var face := atan2(-out.x, -out.y)
-			place(t, "grandstand", stand, face + PI, 1.0, 0.2, 0.6, 180.0)
-			for k in (3 if _mobile() else 7):
-				person(t, stand - out * 4.2 + dir * (float(k) - 3.0) * 1.6, face, k + int(sgn) + 2)
+		var stand := start - dir * 8.0 + out * (half + 4.6)
+		var face := atan2(out.x, out.y)
+		if t._road_distance(stand) > half + 3.5 and fits(stand, face, 8.6, 4.8):
+			place(t, "grandstand", stand, face + PI, 0.65, 0.2, 0.6, 180.0)
+			for k in (3 if _mobile() else 5):
+				person(t, stand - out * 3.1 + dir * (float(k) - 2.0) * 1.5, face + PI, k + int(sgn) + 2)
 
 	# Neon-Tunnel auf zwei Abschnitten
 	for wp: int in [3, 6]:
@@ -195,7 +238,7 @@ static func arena(t: TrackBuilder) -> void:
 		var out := Vector2(cos(a), sin(a))
 		var face := atan2(-out.x, -out.y)
 		if i % 2 == 0:
-			place(t, "grandstand", out * (r + 9.0), face + PI, 1.3, 1.4, 0.6, 220.0)
+			place(t, "grandstand", out * (r + 9.0), face, 1.3, 1.4, 0.6, 220.0)
 			for k in (3 if _mobile() else 6):
 				var tang := Vector2(-out.y, out.x)
 				person(t, out * (r + 3.2) + tang * (float(k) - 2.5) * 1.8, face, i + k, 3.0)
