@@ -59,6 +59,7 @@ func _ready() -> void:
 	game.ended.connect(_ended)
 	game.aborted.connect(_aborted)
 	game.feed_event.connect(hud.push_feed)
+	game.flash.connect(hud.flash)
 	controls.pause_pressed.connect(_pause)
 	controls.chat_pressed.connect(_talk)
 	controls.camera_pressed.connect(game.cycle_camera)

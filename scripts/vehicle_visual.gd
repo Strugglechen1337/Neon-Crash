@@ -79,6 +79,8 @@ func _add_rig(rig: Dictionary) -> void:
 	var body := MeshInstance3D.new()
 	body.mesh = rig.body
 	body_root.add_child(body)
+	_body = body
+	_pristine = rig.body
 	for wheel: Dictionary in rig.wheels:
 		# Die Räder hängen am Fahrzeug, nicht am kippenden Aufbau.
 		var steer := Node3D.new()
@@ -297,6 +299,124 @@ func _make_sparks(pos: Vector3, count: int, lifetime: float, velocity: float, pa
 
 
 var _damage_smoke: CPUParticles3D
+var _body: MeshInstance3D
+var _pristine: Mesh
+var _surfaces: Array = []  # Netzdaten dieses Autos, sobald es Beulen hat
+var _queue: Array = []
+var _task := -1
+var _result: ArrayMesh
+
+const DENT_REACH := 1.25
+
+
+## Verbeult die Karosserie an der Stelle `at` (x rechts, y hinten) und lässt Funken und Splitter fliegen.
+## Gerechnet wird nebenher, damit ein Treffer nicht ruckelt.
+func dent(at: Vector2, power: float) -> void:
+	if _body == null:
+		return
+	var box := _pristine.get_aabb()
+	var hit := Vector3(clampf(at.x, box.position.x, box.end.x), box.position.y + box.size.y * 0.45, clampf(at.y, box.position.z, box.end.z))
+	var inward := Vector3(-hit.x, 0.0, -hit.z * 0.35).normalized()
+	_debris(hit, -inward, Color("ffb347"), 40, Vector3(0.04, 0.04, 0.22), true)
+	_debris(hit, -inward, Color("14161c"), 14, Vector3(0.16, 0.04, 0.1), false)
+	_queue.append([hit, inward, clampf(power * 0.028, 0.14, 0.45)])
+	_work()
+
+
+func repair() -> void:
+	_queue.clear()
+	_finish_task()
+	_surfaces.clear()
+	if _body:
+		_body.mesh = _pristine
+
+
+func _work() -> void:
+	if _task >= 0 or _queue.is_empty():
+		return
+	if _surfaces.is_empty():
+		for s in _pristine.get_surface_count():
+			var source := _pristine.surface_get_arrays(s)
+			# Zusatzkanäle braucht keine Fahrzeugtextur; ungesetzt lehnt Godot sie beim Neuaufbau ab.
+			for extra in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
+				source[extra] = null
+			_surfaces.append(source)
+	var job: Array = _queue.pop_front()
+	_task = WorkerThreadPool.add_task(_deform.bind(job[0], job[1], job[2]))
+	set_process(true)
+
+
+func _process(_dt: float) -> void:
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+		_finish_task()
+		_body.mesh = _result
+		_work()
+	if _task < 0:
+		set_process(false)
+
+
+func _finish_task() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
+func _exit_tree() -> void:
+	_finish_task()
+
+
+func _deform(hit: Vector3, inward: Vector3, depth: float) -> void:
+	var mesh := ArrayMesh.new()
+	for s in _surfaces.size():
+		var arrays: Array = _surfaces[s]
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		for i in verts.size():
+			var v := verts[i]
+			var d := v.distance_squared_to(hit)
+			if d >= DENT_REACH * DENT_REACH:
+				continue
+			var fall := 1.0 - sqrt(d) / DENT_REACH
+			# Knitter: je Ort gleich, damit zusammenliegende Punkte zusammenbleiben
+			var crease := 0.65 + 0.7 * absf(sin(v.x * 11.3 + v.y * 7.7) * sin(v.z * 9.1 + v.x * 5.3))
+			var moved := v + inward * depth * fall * crease
+			moved.y -= depth * 0.35 * fall * fall
+			verts[i] = moved
+			normals[i] = (normals[i] + Vector3(sin(v.z * 13.0), sin(v.x * 17.0), sin(v.y * 15.0 + v.z * 6.0)) * fall * 0.75).normalized()
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(s, _pristine.surface_get_material(s))
+	_result = mesh
+
+
+func _debris(at: Vector3, out: Vector3, col: Color, count: int, size: Vector3, glow: bool) -> void:
+	var p := CPUParticles3D.new()
+	p.position = at
+	p.local_coords = false
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = count
+	p.lifetime = 0.55 if glow else 0.9
+	p.direction = (out + Vector3.UP * 0.6).normalized()
+	p.spread = 55.0
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 11.0
+	p.gravity = Vector3(0, -14, 0)
+	var bit := BoxMesh.new()
+	bit.size = size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	if glow:
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.emission_enabled = true
+		mat.emission = col
+		mat.emission_energy_multiplier = 3.0
+	bit.material = mat
+	p.mesh = bit
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(1.4).timeout.connect(p.queue_free)
 
 
 ## Rauch ab halbem Zustand, Feuer beim Wrack.
@@ -314,15 +434,16 @@ func show_damage(health: float, wrecked: bool) -> void:
 		_damage_smoke.gravity = Vector3(0, 2.4, 0)
 		_damage_smoke.initial_velocity_min = 0.6
 		_damage_smoke.initial_velocity_max = 1.8
-		var puff := SphereMesh.new()
-		puff.radius = 0.24
-		puff.height = 0.48
-		puff.radial_segments = 8
-		puff.rings = 4
+		var puff := QuadMesh.new()
+		puff.size = Vector2(1.1, 1.1)
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.vertex_color_use_as_albedo = true
+		mat.albedo_texture = load("res://assets/textures/arcade_fx_20261229/kenney_smoke_05.png")
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.particles_anim_h_frames = 1
+		mat.particles_anim_v_frames = 1
 		puff.material = mat
 		_damage_smoke.mesh = puff
 		var fade := Gradient.new()

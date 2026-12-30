@@ -39,6 +39,8 @@ func _run() -> void:
 	_assert(b.hp_max - b.hp > a.hp_max - a.hp, "rammer takes less damage than victim")
 	_assert(b.pos.y < start_y - 1.0, "side hit really shoves the other car")
 	_assert(a.rams == 1, "ram is counted once")
+	_assert(a.dent_n == 1 and b.dent_n == 1, "both cars get a dent")
+	_assert(absf(b.dent_at.x) > 0.3 or absf(b.dent_at.y) > 0.3, "dent sits at the hit side")
 	_assert(a.pos.distance_to(b.pos) > 1.8, "cars do not stay inside each other")
 
 	b.safe_t = 0.0
@@ -56,6 +58,29 @@ func _run() -> void:
 		a.step(1.0 / 60.0, idle, track, [a], true)
 	a.step(1.0 / 60.0, use, track, [a], true)
 	_assert(a.held_hack == "" and a.shield_hp == 1, "item works after the roulette")
+	# Treffer am Heck dreht den Wagen.
+	var hitter := _car(4, Vector2(40, 8), 0.0, track)
+	var target := _car(5, Vector2(38.6, 4.6), PI * 0.5, track)
+	var pair: Array[Racer] = [hitter, target]
+	hitter.vel = Vector2(0, -22)
+	var before := target.yaw
+	for i in 40:
+		for car in pair:
+			car.step(1.0 / 60.0, idle, track, pair, true)
+	_assert(absf(angle_difference(before, target.yaw)) > deg_to_rad(30.0), "off-centre hit spins the car")
+
+	# Die Startlinie zählt beim Losfahren nicht als Runde.
+	var city := TrackBuilder.new()
+	root.add_child(city)
+	city.build(0, false, false)
+	var c := _car(2, Vector2.ZERO, 0.0, city)
+	var spawn := city.spawn_transform(0, 2)
+	c.pos = spawn.pos
+	c.yaw = spawn.yaw
+	for i in 120:
+		c.step(1.0 / 60.0, {"throttle": 1.0, "steer": 0.0, "drift": false, "hack": false}, city, [c], true)
+	_assert(c.lap == 1 and c.total_progress < 0.5, "crossing the start line at launch is no lap")
+
 	if not failed:
 		print("PASS: test_crash")
 	quit(1 if failed else 0)

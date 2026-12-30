@@ -114,7 +114,7 @@ func _input(e: InputEvent) -> void:
 				if _touch_ids.is_empty():
 					_touch_steer = 0.0
 	elif e is InputEventScreenDrag and _touch_ids.has(e.index):
-		_touch_steer = clampf((e.position.x - _steer_center.x) / 90.0, -1.0, 1.0)
+		_touch_steer = clampf((e.position.x - _steer_center.x) / 130.0, -1.0, 1.0)
 
 
 func sample() -> Dictionary:
@@ -140,7 +140,9 @@ func sample() -> Dictionary:
 		var j := Input.get_connected_joypads()[0]
 		var lx := Input.get_joy_axis(j, JOY_AXIS_LEFT_X)
 		if absf(lx) > 0.14:
-			steer = clampf(lx, -1.0, 1.0)
+			# Feiner um die Mitte, voller Einschlag erst am Anschlag
+			var amount := clampf((absf(lx) - 0.14) / 0.82, 0.0, 1.0)
+			steer = signf(lx) * pow(amount, 1.6)
 		if Input.is_joy_button_pressed(j, JOY_BUTTON_DPAD_LEFT):
 			steer = -1.0
 		elif Input.is_joy_button_pressed(j, JOY_BUTTON_DPAD_RIGHT):

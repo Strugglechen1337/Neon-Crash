@@ -43,6 +43,7 @@ var glitch_t := 0.0
 var jammer_t := 0.0
 var hit_flash := 0.0
 var roll_t := 0.0  # Glücksrad läuft
+var wheel := 0.0  # Lenkradstellung, folgt der Eingabe weich
 
 # Zustand & Stöße
 var hp := 100.0
@@ -52,6 +53,13 @@ var safe_t := 0.0  # kurzer Schutz nach der Reparatur
 var push := Vector2.ZERO  # Stoß-Geschwindigkeit, die die Reifen nicht sofort schlucken
 var spin := 0.0
 var _ram_cd := 0.0
+var stun_t := 0.0  # ins Schleudern geraten: wenig Haftung, Lenkung schwach
+
+# Beulen: Stelle im Fahrzeug (x rechts, y hinten), Wucht und laufende Nummer (geht übers Netz)
+var dent_n := 0
+var dent_at := Vector2.ZERO
+var dent_power := 0.0
+var _dent_shown := 0
 
 # Fortschritt & Wertung
 var lap := 1
@@ -66,6 +74,9 @@ var wrong_way := false
 # Netzwerk-Interpolation (nur Clients)
 var net_pos := Vector2.ZERO
 var net_yaw := 0.0
+
+## Lenkrate je Einheit Handling (rad/s)
+const TURN := 0.6
 
 var visual: VehicleVisual
 var _bot_hack_t := 2.0
@@ -122,6 +133,7 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	roll_t = maxf(0.0, roll_t - dt)
 	safe_t = maxf(0.0, safe_t - dt)
 	_ram_cd = maxf(0.0, _ram_cd - dt)
+	stun_t = maxf(0.0, stun_t - dt)
 
 	var throttle := clampf(float(inp.get("throttle", 0.0)), -1.0, 1.0)
 	var steer := clampf(float(inp.get("steer", 0.0)), -1.0, 1.0)
@@ -135,12 +147,19 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 		want_hack = false
 		if wreck_t <= 0.0:
 			hp = hp_max
+			dent_n = 0
 			safe_t = 2.5
 
 	# Glitch-Spur invertiert die Lenkung
 	if glitch_t > 0.0:
 		steer = -steer
+	# Lenkrad braucht einen Moment bis zum Einschlag, zurück geht es schneller
+	var rate := 30.0 if is_bot else 4.5 if absf(steer) > absf(wheel) and steer * wheel >= 0.0 else 9.0
+	wheel = move_toward(wheel, steer, rate * dt)
+	steer = wheel
 	steer_val = steer
+	if stun_t > 0.0:
+		steer *= 0.35
 
 	# Quick-Hack auslösen
 	if want_hack and not held_hack.is_empty() and roll_t <= 0.0:
@@ -160,7 +179,7 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 		if not drifting:
 			drifting = true
 			drift_dir = signf(steer) if absf(steer) > 0.1 else (drift_dir if drift_dir != 0.0 else 1.0)
-		drift_charge += dt * float(stats.drift) * (1.0 + 0.35 * absf(steer))
+		drift_charge += dt * float(stats.drift) * (1.0 + 0.35 * absf(float(inp.get("steer", 0.0))))
 		var new_tier := 0
 		for i in Data.DRIFT_TIERS.size():
 			if drift_charge >= float(Data.DRIFT_TIERS[i].time):
@@ -178,10 +197,11 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 
 	# Lenken (mit Drift-Einschlag)
 	var speed_factor := clampf(absf(fwd_speed) / 10.0, 0.25, 1.0)
-	var turn_rate := float(stats.handling) * speed_factor
+	var turn_rate := float(stats.handling) * TURN * speed_factor
+	turn_rate *= lerpf(1.0, 0.72, clampf(absf(fwd_speed) / (46.0 * Data.TEMPO), 0.0, 1.0))  # schnell = ruhiger
 	if drifting:
-		var drift_steer := drift_dir * 0.52 + steer * 0.72
-		yaw -= drift_steer * turn_rate * 1.18 * dt
+		var drift_steer := drift_dir * 0.62 + steer * 0.62
+		yaw -= drift_steer * turn_rate * 1.6 * dt
 	else:
 		var rev_sign := -1.0 if fwd_speed < -2.0 else 1.0
 		yaw -= steer * turn_rate * rev_sign * dt
@@ -216,16 +236,16 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	fwd_speed = clampf(fwd_speed, -14.0 * Data.TEMPO, max_spd)
 
 	# Seitenhaftung (Grip beim normalen Fahren, kontrolliertes Rutschen beim Drift)
-	var grip := 2.4 if drifting else 8.8
+	var grip := 0.9 if stun_t > 0.0 else (2.4 if drifting else 8.8)
 	lat_speed = move_toward(lat_speed, 0.0, grip * maxf(6.0, absf(lat_speed)) * dt)
 	if drifting:
-		lat_speed = clampf(lat_speed - drift_dir * 7.5 * dt, -18.0, 18.0)
+		lat_speed = clampf(lat_speed - drift_dir * 4.5 * dt, -11.0, 11.0)
 
 	vel = fwd * fwd_speed + rgt * lat_speed
 	pos += (vel + push) * dt
-	push *= exp(-3.2 * dt)
+	push *= exp(-4.5 * dt)
 	yaw += spin * dt
-	spin *= exp(-4.0 * dt)
+	spin *= exp((-2.6 if stun_t > 0.0 else -7.0) * dt)
 	speed = vel.length()
 
 	# Strecken-Begrenzung, Wartungsschacht, Boost-Pads, Hindernisse & Near-Miss Overclock
@@ -329,18 +349,17 @@ func _handle_track_interactions(dt: float, track: TrackBuilder) -> void:
 				apply_boost(20.0 * float(stats.boost) if not bool(bp.drift_only) else 26.0 * float(stats.boost), 0.9)
 				boost_triggered.emit(self, 2 if bool(bp.drift_only) else 1)
 
-	# Sicherheits-Schotts
+	# Sicherheits-Schotts: fest wie eine Wand, so breit wie sie aussehen
 	for sh in track.shutters:
-		if bool(sh.closed) and pos.distance_to(sh.pos) < 4.5:
-			var away: Vector2 = (pos - Vector2(sh.pos)).normalized()
-			if away.length_squared() < 0.01:
-				away = -forward_vec()
-			if shield_hp > 0:
-				shield_hp -= 1
-			else:
-				vel = away * 14.0 * Data.TEMPO
-				take_damage(12.0 * dt * 8.0)
-				hit_flash = 0.45
+		if not bool(sh.closed):
+			continue
+		var rel: Vector2 = pos - Vector2(sh.pos)
+		var deep := rel.dot(sh.dir)
+		var reach := 0.55 + body_radius()
+		if absf(deep) < reach and absf(rel.dot(sh.side)) < track.road_half_w * 0.575 + body_radius():
+			var away: Vector2 = Vector2(sh.dir) * (1.0 if deep >= 0.0 else -1.0)
+			pos += away * (reach - absf(deep))
+			_wall_bounce(away)
 
 	# Kreuzende Transportdrohnen
 	for dr in track.drones:
@@ -392,6 +411,12 @@ func _wall_bounce(normal: Vector2) -> void:
 		return
 	if vn < -11.0:
 		take_damage((-vn - 11.0) * 1.6)
+	if vn < -8.0:
+		# Die zuerst einschlagende Ecke dreht den Wagen und bekommt die Beule
+		var ends := body_ends()
+		var nose := ends[0] if (ends[0] - pos).dot(normal) < (ends[1] - pos).dot(normal) else ends[1]
+		_twist(-normal * vn * 0.55, nose)
+		add_dent(nose - normal * body_radius(), -vn)
 	vel -= normal * minf(0.0, vel.dot(normal)) * 1.3
 	push -= normal * minf(0.0, push.dot(normal)) * 1.4
 	if vn < -6.0:
@@ -413,8 +438,26 @@ func _add_impulse(dv: Vector2, contact: Vector2) -> void:
 	var along := dv.dot(fwd)
 	vel += fwd * along
 	push += dv - fwd * along
-	# Treffer neben dem Schwerpunkt drehen das Auto
-	spin = clampf(spin - (contact - pos).cross(dv) * 0.09, -3.5, 3.5)
+	_twist(dv, contact)
+
+
+## Treffer neben dem Schwerpunkt drehen das Auto und bringen es ins Schleudern.
+func _twist(dv: Vector2, contact: Vector2) -> void:
+	var force := dv.length()
+	if force < 2.5:
+		return  # Anlehnen und Schleifen bleibt ruhig
+	spin = clampf(spin - (contact - pos).cross(dv) * 0.24, -5.0, 5.0)
+	stun_t = maxf(stun_t, minf(0.9, force * 0.07))
+
+
+## Merkt eine Beule an der Weltposition `at` vor; die Darstellung verformt dort das Blech.
+func add_dent(at: Vector2, power: float) -> void:
+	if safe_t > 0.0 or shield_hp > 0 or power < 5.0:
+		return
+	var rel := at - pos
+	dent_at = Vector2(rel.dot(right_vec()), -rel.dot(forward_vec()))
+	dent_power = power
+	dent_n += 1
 
 
 func _handle_racer_collisions(_dt: float, racers: Array[Racer], is_arena: bool) -> void:
@@ -450,8 +493,11 @@ func _handle_racer_collisions(_dt: float, racers: Array[Racer], is_arena: bool) 
 		var closing := -(mine - theirs).dot(nrm)
 		if closing <= 0.0:
 			continue
-		var j := 1.3 * closing / (1.0 / my_w + 1.0 / other_w)
+		var j := 1.05 * closing / (1.0 / my_w + 1.0 / other_w)  # kaum Abprall
 		var contact := (near[0] + near[1]) * 0.5
+		if closing >= 5.0 and _ram_cd <= 0.0:
+			add_dent(contact, closing)
+			other.add_dent(contact, closing)
 		_add_impulse(nrm * j / my_w, contact)
 		other._add_impulse(-nrm * j / other_w, contact)
 
@@ -486,10 +532,13 @@ func _update_progress(track: TrackBuilder) -> void:
 	if checkpoint_progress > 0.82 and p < 0.18 and max_progress > 0.72:
 		lap += 1
 		max_progress = p
-	elif p > checkpoint_progress and p - checkpoint_progress < 0.45:
+	# Hinter der Startlinie (vor der ersten Runde) zählt noch nichts
+	elif p > checkpoint_progress and p - checkpoint_progress < 0.45 and not (lap == 1 and max_progress < 0.25 and p > 0.72):
 		max_progress = maxf(max_progress, p)
 	checkpoint_progress = p
 	total_progress = float(lap - 1) + p
+	if lap == 1 and max_progress < 0.25 and p > 0.72:
+		total_progress = p - 1.0
 
 
 func _sync_transform(dt: float, track: TrackBuilder) -> void:
@@ -498,6 +547,12 @@ func _sync_transform(dt: float, track: TrackBuilder) -> void:
 	if visual:
 		visual.update_fx(dt, speed, steer_val, drift_tier, boost_t, shield_hp, emp_t, glitch_t, track.in_blackout(pos))
 		visual.show_damage(hp / hp_max, wreck_t > 0.0)
+		if dent_n != _dent_shown:
+			if dent_n == 0:
+				visual.repair()
+			else:
+				visual.dent(dent_at, dent_power)
+			_dent_shown = dent_n
 
 
 func interpolate_client(dt: float, track: TrackBuilder) -> void:

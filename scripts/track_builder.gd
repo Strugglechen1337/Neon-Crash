@@ -348,6 +348,9 @@ func _build_spline_ribbon(r_inner: float, r_outer: float, y_lo: float, y_hi: flo
 		var b := spline_pts[j]
 		var sa := sides[i]
 		var sb := sides[j]
+		# Erhabene Ränder öffnen sich, wo die Abkürzung sie kreuzt
+		if y_hi > 0.3 and _shortcut_distance((a + b) * 0.5 + (sa + sb) * 0.25 * (r_inner + r_outer)) < 4.4 + a.distance_to(b) * 0.5:
+			continue
 		var seg_l := a.distance_to(b)
 		var u0 := u_acc * 0.1
 		var u1 := (u_acc + seg_l) * 0.1
@@ -398,6 +401,49 @@ func _build_spline_ribbon(r_inner: float, r_outer: float, y_lo: float, y_hi: flo
 	add_child(mi)
 
 
+## Abstand zur Mittellinie der Abkürzung (unendlich, wenn es keine gibt).
+func _shortcut_distance(p: Vector2) -> float:
+	var best := INF
+	for i in shortcut_pts.size() - 1:
+		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, shortcut_pts[i], shortcut_pts[i + 1])))
+	return best
+
+
+## Entfernt alles Feste, das auf der Fahrbahn oder in der Abkürzung auf Autohöhe steht.
+## Bögen und Hochbahn (Meta "span") überspannen die Straße absichtlich.
+func _clear_drivable() -> void:
+	for node: Node in get_children():
+		if node.has_meta("span"):
+			continue
+		if _blocks_road(node, Transform3D.IDENTITY):
+			remove_child(node)
+			node.queue_free()
+
+
+func _blocks_road(node: Node, parent: Transform3D) -> bool:
+	var xf := parent * (node as Node3D).transform if node is Node3D else parent
+	if node is MeshInstance3D and node.mesh:
+		var box: AABB = node.mesh.get_aabb()
+		var world := xf * box
+		# Flaches (Fahrbahn, Markierungen), Hohes und riesige Bänder zählen nicht.
+		if world.end.y > 0.4 and world.position.y < 1.8 and maxf(world.size.x, world.size.z) < 60.0:
+			var mid := Vector2(world.get_center().x, world.get_center().z)
+			var reach := Vector2(world.size.x, world.size.z).length() * 0.5
+			if _road_distance(mid) < road_half_w + reach or _shortcut_distance(mid) < 3.8 + reach:
+				var nx := maxi(1, ceili(box.size.x * xf.basis.x.length()))
+				var nz := maxi(1, ceili(box.size.z * xf.basis.z.length()))
+				for i in nx + 1:
+					for k in nz + 1:
+						var q := xf * (box.position + Vector3(box.size.x * i / nx, 0.0, box.size.z * k / nz))
+						var p := Vector2(q.x, q.z)
+						if _road_distance(p) < road_half_w - 0.2 or _shortcut_distance(p) < 3.8:
+							return true
+	for child in node.get_children():
+		if _blocks_road(child, xf):
+			return true
+	return false
+
+
 func _build_circuit() -> void:
 	var acc_a: Color = cfg.accent_a
 	var acc_b: Color = cfg.accent_b
@@ -406,6 +452,10 @@ func _build_circuit() -> void:
 	if is_city:
 		acc_a = Color("ffae3d")
 		acc_b = Color("ff7a1a")
+	# Abkürzung schon jetzt merken: Leitplanken lassen dort eine Lücke.
+	shortcut_pts.clear()
+	for sp: Vector2 in cfg.get("shortcut", []):
+		shortcut_pts.append(sp)
 	var road_mat := wet_asphalt_mat(Color(0.54, 0.58, 0.64), 0.88, true)
 	var sidewalk_mat := pbr_mat("concrete_floor", Color("262d3a"), Vector3(0.24, 0.24, 0.24), true)
 	var wall_mat := pbr_mat("concrete_wall", Color("343d4c"), Vector3(0.26, 0.26, 0.26), false)
@@ -461,7 +511,7 @@ func _build_circuit() -> void:
 	for sgn: float in [-1.0, 1.0]:
 		var edge := sgn * (road_half_w - 0.65)
 		_build_spline_ribbon(edge - 0.07, edge + 0.07, 0.025, 0.025, stripe_mat)
-		var rail := sgn * (road_half_w + 0.55)
+		var rail := sgn * (road_half_w + 0.55)  # außerhalb der Fahrbahn
 		var rail_mat := _mat(Color("e9a23b"), 0.35, 0.55, Color("b66c20"), 0.25)
 		_build_spline_ribbon(rail - 0.12, rail + 0.12, 1.08, 1.23, rail_mat)
 
@@ -514,11 +564,10 @@ func _build_circuit() -> void:
 		_spawn_start_scene()
 
 	# Risk/Reward Wartungsschacht-Abkürzung
-	shortcut_pts.clear()
-	for sp: Vector2 in cfg.get("shortcut", []):
-		shortcut_pts.append(sp)
 	if shortcut_pts.size() >= 3:
 		_build_shortcut(shortcut_pts)
+
+	_clear_drivable()
 
 	# Neon-Boost-Pads
 	for bp: Dictionary in cfg.get("boost_pads", []):
@@ -1089,7 +1138,8 @@ func _spawn_checkpoint_arch(pos: Vector2, yaw: float, is_finish: bool, col: Colo
 	arch.position = Vector3(pos.x, 0.0, pos.y)
 	arch.rotation.y = yaw
 	add_child(arch)
-	var x_scale := (road_half_w * 2.0) / 22.0
+	arch.set_meta("span", true)
+	var x_scale := (road_half_w * 2.0 + 3.0) / 22.0
 	if ResourceLoader.exists("res://assets/models/props/checkpoint_arch.glb"):
 		var model := load_prop("checkpoint_arch")
 		model.scale = Vector3(x_scale, 1.0, 1.0)
@@ -1139,10 +1189,13 @@ func _spawn_checkpoint_arch(pos: Vector2, yaw: float, is_finish: bool, col: Colo
 func _spawn_monorail(pos: Vector2, yaw: float, _is_docks := false) -> void:
 	if not ResourceLoader.exists("res://assets/models/props/monorail.glb"):
 		return
+	if _shortcut_distance(pos) < road_half_w + 16.0:
+		return  # die Pfeiler stünden in der Abkürzung
 	var bridge := load_prop("monorail")
 	bridge.position = Vector3(pos.x, 0.0, pos.y)
 	bridge.rotation.y = yaw
-	bridge.scale = Vector3((road_half_w * 2.0) / 22.0, 1.0, 1.0)
+	bridge.scale = Vector3((road_half_w + 0.8) / 8.4, 1.0, 1.0)  # Pfeiler neben die Fahrbahn
+	bridge.set_meta("span", true)
 	add_child(bridge)
 
 

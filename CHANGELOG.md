@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 0.8.1 – Dellen, Schleudern, ruhigere Steuerung
+- Treffer verbeulen das Blech; Funken und Splitter.
+- Seitlich getroffene Autos drehen sich und geraten ins Schleudern.
+- Lenkung ruhiger, Stick um die Mitte feiner, Kamera weicher.
+- Abkürzung und Fahrbahn von Gebäuden, Kränen und Pfeilern befreit; Sperrschotts so breit wie sichtbar.
+- Power-ups mit Lichtblitz, Funken, Druckwelle und Wackler.
+- Die erste Runde zählt nicht mehr schon beim Start.
+- Netzwerk: ältere Versionen werden abgewiesen.
+
 ## 0.8.0 – Rammen, Schaden, Glücksrad
 - Autos stoßen in ihrer Länge zusammen; Stöße schieben und drehen, der Rammer steckt weniger ein.
 - Schaden mit Zustandsanzeige, Rauch und Wrack samt Reparatur.

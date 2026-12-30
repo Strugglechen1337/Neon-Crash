@@ -5,6 +5,7 @@ extends Node3D
 
 signal ended(results: Array[Dictionary], mode: String)
 signal aborted
+signal flash(col: Color)
 signal feed_event(text: String, color: Color)
 
 const ELIMINATION_INTERVAL := 20.0
@@ -243,7 +244,7 @@ func _send_snapshot() -> void:
 			r.drift_tier, r.boost_t, r.overclock, r.held_hack,
 			r.shield_hp, r.emp_t, r.glitch_t, r.jammer_t,
 			r.lap, r.race_rank, r.arena_score, r.eliminated, r.finished,
-			r.hp, r.wreck_t, r.roll_t,
+			r.hp, r.wreck_t, r.roll_t, r.dent_n, r.dent_at, r.dent_power,
 		])
 	_snapshot.rpc(elapsed, countdown, elim_timer, arr)
 
@@ -280,6 +281,9 @@ func _snapshot(srv_elapsed: float, srv_cd: float, srv_elim: float, arr: Array) -
 		r.hp = float(row[19])
 		r.wreck_t = float(row[20])
 		r.roll_t = float(row[21])
+		r.dent_n = int(row[22])
+		r.dent_at = row[23]
+		r.dent_power = float(row[24])
 
 
 func _on_boost(r: Racer, tier: int) -> void:
@@ -308,6 +312,7 @@ func _on_hit_event(attacker: Racer, victim: Racer, reason: String) -> void:
 
 func _on_hack_used(r: Racer, hack_id: String) -> void:
 	var hdata: Dictionary = Data.HACKS.get(hack_id, {})
+	_blast(r.pos, hdata.get("color", Color.WHITE), r == local_racer)
 	if r == local_racer:
 		Sfx.play("hack", -3.0)
 	match hack_id:
@@ -341,10 +346,60 @@ func _on_hack_used(r: Racer, hack_id: String) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _broadcast_hack(_rid: int, hack_id: String, x: float, y: float) -> void:
+func _broadcast_hack(rid: int, hack_id: String, x: float, y: float) -> void:
+	var hdata: Dictionary = Data.HACKS.get(hack_id, {})
+	_blast(Vector2(x, y), hdata.get("color", Color.WHITE), is_instance_valid(local_racer) and local_racer.rid == rid)
 	if hack_id == "emp":
 		_spawn_emp_ring(Vector2(x, y), 18.0)
 	Sfx.play("hack", -6.0)
+
+
+## Auslöse-Effekt: Lichtblitz, Funkenwolke, Druckwelle; beim eigenen Auto auch Wackler und Farbblitz.
+func _blast(p: Vector2, col: Color, own: bool) -> void:
+	var at := Vector3(p.x, 0.9, p.y)
+	var light := OmniLight3D.new()
+	light.light_color = col
+	light.light_energy = 14.0
+	light.omni_range = 16.0
+	light.position = at + Vector3.UP
+	add_child(light)
+	var sparks := CPUParticles3D.new()
+	sparks.position = at
+	sparks.one_shot = true
+	sparks.explosiveness = 1.0
+	sparks.amount = 90
+	sparks.lifetime = 0.7
+	sparks.spread = 180.0
+	sparks.initial_velocity_min = 7.0
+	sparks.initial_velocity_max = 19.0
+	sparks.gravity = Vector3(0, -12, 0)
+	var bit := BoxMesh.new()
+	bit.size = Vector3(0.09, 0.09, 0.38)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = col.lightened(0.35)
+	mat.emission_enabled = true
+	mat.emission = col
+	mat.emission_energy_multiplier = 3.0
+	bit.material = mat
+	sparks.mesh = bit
+	sparks.set_particle_flag(CPUParticles3D.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY, true)
+	add_child(sparks)
+	sparks.emitting = true
+	var tween := create_tween()
+	tween.tween_property(light, "light_energy", 0.0, 0.45)
+	tween.tween_interval(0.5)
+	tween.tween_callback(func() -> void:
+		light.queue_free()
+		sparks.queue_free())
+	_spawn_emp_ring(p, 9.0)
+	var ring: Dictionary = emp_rings[-1]
+	var ring_mat: StandardMaterial3D = ring.node.material_override
+	ring_mat.albedo_color = Color(col, 0.85)
+	ring_mat.emission = col
+	if own:
+		_shake = maxf(_shake, 0.7)
+		flash.emit(col)
 
 
 func _find_ahead_target(shooter: Racer) -> Racer:
@@ -455,6 +510,8 @@ func _step_world_hacks(dt: float) -> void:
 			if dist < 2.2:
 				var side_push := tgt.right_vec() * (28.0 if randf() > 0.5 else -28.0)
 				if tgt.apply_knockback(side_push * Data.TEMPO):
+					tgt.spin = 4.5 if randf() > 0.5 else -4.5
+					tgt.stun_t = 0.9
 					tgt.take_damage(25.0)
 					var atk := _racer_by_id(int(d.owner))
 					if atk:
@@ -615,7 +672,7 @@ func _place_camera(dt: float) -> void:
 		return
 
 	# 3rd-Person Mario-Kart Chase-Kamera direkt hinter dem Fahrzeug (zeigt hohe Neon-Häuserschlucht!)
-	var yaw_follow := 5.2 if r.drifting else 7.8
+	var yaw_follow := 3.8 if r.drifting else 5.4
 	_cam_yaw = lerp_angle(_cam_yaw, r.yaw, minf(1.0, dt * yaw_follow))
 	var cam_fwd := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
 	var dist := (5.0 if cam_mode == 1 else 6.6) + (1.05 if boosting else speed_norm * 0.45)

@@ -12,6 +12,14 @@ var _icons := {}
 var _slot_step := -1
 
 
+var _flash := Color(0, 0, 0, 0)
+
+
+## Kurzer Farbblitz an den Bildrändern.
+func flash(col: Color) -> void:
+	_flash = Color(col, 1.0)
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -91,6 +99,7 @@ func _draw() -> void:
 	draw_rect(Rect2(38, sz.y - 29, 214, 8), Color("0a1220"))
 	draw_rect(Rect2(38, sz.y - 29, 214 * health, 8), h_col)
 	_draw_slot(sz, r)
+	_draw_flash(sz)
 
 	# Bottom-Right: Tacho + Plasma-Drift + Overclock
 	var br := Rect2(sz.x - 284, sz.y - 134, 262, 110)
@@ -192,6 +201,14 @@ func _draw_scoreboard() -> void:
 
 
 ## Item-Fenster oben in der Mitte: Beim Einsammeln laufen die Symbole durch und bremsen aus.
+func _draw_flash(sz: Vector2) -> void:
+	if _flash.a <= 0.0:
+		return
+	_flash.a = maxf(0.0, _flash.a - get_process_delta_time() * 2.6)
+	for i in 6:
+		draw_rect(Rect2(Vector2.ZERO, sz).grow(-9.0 - 18.0 * i), Color(_flash, _flash.a * 0.34 * (1.0 - i / 6.0)), false, 18.0)
+
+
 func _draw_slot(sz: Vector2, r: Racer) -> void:
 	if r.held_hack.is_empty():
 		_slot_step = -1
