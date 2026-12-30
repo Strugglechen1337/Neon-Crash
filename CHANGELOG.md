@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.7.1 – Controller im Menü
+- A wählt in den Menüs aus, B geht zurück.
+
 ## 0.7.0 – Detaillierte Autos und neue Stadtstrecke
 - Sechs neue Fahrzeugmodelle mit Glas, Innenraum und drehenden, lenkenden Rädern.
 - Neon-Markt: Häuserfassaden, Läden, Leuchtschilder, parkende Wagen, warmes Straßenlicht und gelb-schwarze Warnflächen.

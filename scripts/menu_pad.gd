@@ -13,9 +13,20 @@ var held := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_add_pad_buttons()
 	get_viewport().gui_focus_changed.connect(func(c: Control) -> void:
 		if is_instance_valid(c):
 			last = c.get_global_rect().get_center())
+
+
+## Godot belegt "Bestätigen" und "Zurück" von sich aus nur mit Tasten.
+static func _add_pad_buttons() -> void:
+	for pair: Array in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = pair[1]
+		e.device = -1
+		if not InputMap.action_has_event(pair[0], e):
+			InputMap.action_add_event(pair[0], e)
 
 
 func root() -> Control:
