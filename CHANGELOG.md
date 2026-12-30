@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.10.1 – Streckenfehler behoben
+- Neon-Markt: Ein falsch eingetragener Streckenpunkt ließ die Straße in sich knicken, Wände lagen quer auf der Fahrbahn.
+- Abkürzung: eigene Leitplanken; wer seitlich abkommt, wird nicht mehr quer durch die Stadt auf die Straße versetzt.
+- Häuser und Kräne stecken in Kurven nicht mehr ineinander.
+- Keine grellen Lichtflecken auf der Fahrbahn und keine riesigen Regentropfen vor der Kamera mehr.
+- Checkpoint-Schrift nicht mehr doppelt oder spiegelverkehrt, Ziellinie kariert, Schotts als Schranke erkennbar.
+
 ## 0.10.0 – Driften mit L1/R1, neue Strecken, neue Waffen
 - L1 driftet nach links, R1 nach rechts, der Stick macht den Bogen enger oder weiter; der Wagen stellt sich quer. Items jetzt auf X, Y oder B.
 - An Wänden gleitet man entlang, statt abzuprallen; nur harte Einschläge kosten Tempo und Blech.

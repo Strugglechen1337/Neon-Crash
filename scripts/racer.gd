@@ -331,35 +331,41 @@ func _handle_track_interactions(dt: float, track: TrackBuilder) -> void:
 	var on_shortcut := track.in_shortcut(pos)
 	var proj := track.project_on_track(pos)
 
-	if on_shortcut:
-		# Risk/Reward Wartungsschacht: ohne Schild & zu langsam -> Abbremsen durch Engstelle
-		if shield_hp == 0 and speed < 26.0 * Data.TEMPO:
-			vel *= maxf(0.0, 1.0 - dt * 1.4)
+	# Risk/Reward Wartungsschacht: ohne Schild & zu langsam -> Abbremsen durch Engstelle
+	if on_shortcut and shield_hp == 0 and speed < 26.0 * Data.TEMPO:
+		vel *= maxf(0.0, 1.0 - dt * 1.4)
+	if track.is_arena:
+		var limit := track.arena_radius - rad
+		var d := pos.length()
+		if d > limit:
+			var nrm := -pos.normalized()
+			pos = -nrm * limit
+			_wall_bounce(nrm)
+		# Arena-Säulen
+		for pil in track.pillars:
+			var diff := pos - Vector2(pil.pos)
+			var min_d := float(pil.radius) + rad
+			if diff.length() < min_d:
+				var nrm := diff.normalized() if diff.length_squared() > 0.001 else Vector2(1, 0)
+				pos = Vector2(pil.pos) + nrm * min_d
+				_wall_bounce(nrm)
 	else:
-		if track.is_arena:
-			var limit := track.arena_radius - rad
-			var d := pos.length()
-			if d > limit:
-				var nrm := -pos.normalized()
-				pos = -nrm * limit
-				_wall_bounce(nrm)
-			# Arena-Säulen
-			for pil in track.pillars:
-				var diff := pos - Vector2(pil.pos)
-				var min_d := float(pil.radius) + rad
-				if diff.length() < min_d:
-					var nrm := diff.normalized() if diff.length_squared() > 0.001 else Vector2(1, 0)
-					pos = Vector2(pil.pos) + nrm * min_d
-					_wall_bounce(nrm)
-		else:
-			var limit := track.road_half_w - rad
-			if float(proj.dist) > limit:
-				var nrm: Vector2 = proj.normal
-				pos = Vector2(proj.closest) - nrm * limit
-				_wall_bounce(nrm)
-			elif float(proj.wall_gap) < rad + 1.8 and speed > 28.0 * Data.TEMPO and _near_miss_cd <= 0.0:
-				_near_miss_cd = 0.65
-				_add_overclock(0.22)
+		var limit := track.road_half_w - rad
+		var short := track.on_shortcut_line(pos)
+		var short_limit := maxf(1.5, 3.9 - rad)
+		if float(proj.dist) > limit and float(short.dist) > short_limit:
+			# Zurück auf die nähere der beiden Fahrbahnen, nie quer durch die Stadt
+			var fix: Vector2 = Vector2(proj.closest) - Vector2(proj.normal) * limit
+			if float(short.dist) < INF:
+				var other: Vector2 = Vector2(short.pt) + (pos - Vector2(short.pt)).normalized() * short_limit
+				if pos.distance_to(other) < pos.distance_to(fix):
+					fix = other
+			var nrm := (fix - pos).normalized()
+			pos = fix
+			_wall_bounce(nrm)
+		elif float(proj.wall_gap) < rad + 1.8 and speed > 28.0 * Data.TEMPO and _near_miss_cd <= 0.0:
+			_near_miss_cd = 0.65
+			_add_overclock(0.22)
 
 	# Neon-Boost-Pads
 	for bp in track.boost_pads:

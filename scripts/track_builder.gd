@@ -22,6 +22,9 @@ var drones: Array[Dictionary] = []
 var hack_cubes: Array[Dictionary] = []
 var pillars: Array[Dictionary] = []
 var shortcut_pts: Array[Vector2] = []
+const AMBIENT := 1.5
+
+var _claimed: Array[PackedVector2Array] = []  # Grundflächen der Kulisse
 var blackout_center := Vector2.ZERO
 var blackout_radius := 0.0
 
@@ -46,6 +49,7 @@ func build(idx: int, enable_hacks := true, enable_obstacles := true) -> void:
 	_obstacles_on = enable_obstacles
 
 	waypoints.clear()
+	_claimed.clear()
 	for p: Vector2 in cfg.waypoints:
 		waypoints.append(p)
 	_build_smooth_spline(10 if not is_arena else 1)
@@ -318,7 +322,7 @@ func _build_environment() -> void:
 	if ResourceLoader.exists("res://assets/textures/night_city.hdr"):
 		var pm_sky := PanoramaSkyMaterial.new()
 		pm_sky.panorama = load("res://assets/textures/night_city.hdr")
-		pm_sky.energy_multiplier = 0.2
+		pm_sky.energy_multiplier = 0.42
 		sky.sky_material = pm_sky
 	else:
 		var sm := ProceduralSkyMaterial.new()
@@ -332,7 +336,7 @@ func _build_environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 0.50
 	env.ambient_light_color = Color("1a2438")
-	env.ambient_light_energy = 0.46
+	env.ambient_light_energy = AMBIENT
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# Cinematisches ACES Filmic Tonemapping + SSAO + SSR + atmosphärischer Nacht-Nebel (wie Chrome Protocol)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
@@ -364,6 +368,7 @@ func _build_environment() -> void:
 	sun_light = DirectionalLight3D.new()
 	sun_light.light_color = Color("7ea8dc")
 	sun_light.light_energy = 0.62
+	sun_light.light_specular = 0.08  # sonst grelle Flecken auf nassem Asphalt
 	sun_light.rotation_degrees = Vector3(-42, 32, 0)
 	sun_light.shadow_enabled = is_pc
 	add_child(sun_light)
@@ -757,6 +762,7 @@ func _spawn_lantern_string(center: Vector2, side: Vector2, yaw: float, acc_a: Co
 		lbl.modulate = acc_a if idx % 4 == 1 else Color("ffcf70")
 		lbl.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 		lbl.position = Vector3(0, 9.1, 0)
+		lbl.double_sided = false
 		root.add_child(lbl)
 		var back_lbl := lbl.duplicate()
 		back_lbl.rotation_degrees.y = 180.0
@@ -780,8 +786,10 @@ func _spawn_canyon_slice(pt: Vector2, side: Vector2, yaw: float, idx: int, acc_a
 
 		# 1. Einheitliche dunkle Megacity-Häuserzeile / Industrie-Hafen-Kulisse
 		if is_docks and slot % 4 == 0 and ResourceLoader.exists("res://assets/models/props/crane.glb"):
-			var crane := load_prop("crane", true)
 			var cr_p: Vector2 = pt + side * (road_half_w + 18.5) * sgn
+			if not _claim(cr_p, face_road, Vector2(11.0, 33.0)):
+				continue
+			var crane := load_prop("crane", true)
 			crane.position = Vector3(cr_p.x, 0.0, cr_p.y)
 			crane.rotation.y = face_road
 			add_child(crane)
@@ -793,8 +801,10 @@ func _spawn_canyon_slice(pt: Vector2, side: Vector2, yaw: float, idx: int, acc_a
 					cont.rotation.y = yaw
 					add_child(cont)
 		elif is_docks and slot % 4 == 2 and ResourceLoader.exists("res://assets/models/props/building_industrial.glb"):
-			var wh := load_prop("building_industrial", true)
 			var wh_p: Vector2 = pt + side * (road_half_w + 17.5) * sgn
+			if not _claim(wh_p, face_road, Vector2(20.2, 18.1)):
+				continue
+			var wh := load_prop("building_industrial", true)
 			wh.position = Vector3(wh_p.x, 0.0, wh_p.y)
 			wh.rotation.y = face_road
 			wh.scale = Vector3(0.46, 0.72, 0.46)
@@ -803,6 +813,8 @@ func _spawn_canyon_slice(pt: Vector2, side: Vector2, yaw: float, idx: int, acc_a
 			_spawn_city_block(pt, side * sgn, yaw, slot)
 		else:
 			# Mehrstufiges dunkles Cyberpunk-Gebäude (wie Chrome Protocol Nachtmarkt!)
+			if not _claim(pos, yaw, Vector2(13.0, 19.5), 3.0):
+				continue
 			var h := 22.0 + float((slot * 13) % 28)
 			var w := 13.0
 			var d := 19.5  # Breit genug, um eine dichte Häuserschlucht ohne Lücken zu bilden
@@ -898,8 +910,8 @@ func _spawn_canyon_slice(pt: Vector2, side: Vector2, yaw: float, idx: int, acc_a
 
 		# A few distant landmark towers add depth without multiplying the asset
 		# across every street segment. The original model is centred at the origin.
-		if not is_docks and sgn > 0.0 and idx % 12 == 2 and ResourceLoader.exists("res://assets/models/props/neon-skyline-tower.glb"):
-			var landmark_pos := pt + side * (road_half_w + 31.0)
+		var landmark_pos := pt + side * (road_half_w + 31.0)
+		if not is_docks and sgn > 0.0 and idx % 12 == 2 and ResourceLoader.exists("res://assets/models/props/neon-skyline-tower.glb") and _claim(landmark_pos, yaw, Vector2(11.0, 11.0)):
 			var landmark := load_prop("neon-skyline-tower")
 			landmark.scale = Vector3.ONE * 20.0
 			landmark.position = Vector3(landmark_pos.x, 19.03, landmark_pos.y)
@@ -1100,12 +1112,30 @@ func _road_distance(p: Vector2) -> float:
 	return best
 
 
+## Belegt ein Rechteck am Boden (size: quer und längs zur Drehung `yaw`). Falsch, wenn dort
+## schon Kulisse steht oder das Rechteck näher als `road_gap` an die Fahrbahn reicht.
+func _claim(center: Vector2, yaw: float, size: Vector2, road_gap := 1.4) -> bool:
+	var ax := Vector2(cos(yaw), -sin(yaw)) * maxf(0.5, size.x - 1.0) * 0.5
+	var az := Vector2(sin(yaw), cos(yaw)) * maxf(0.5, size.y - 1.0) * 0.5
+	var rect := PackedVector2Array([center - ax - az, center + ax - az, center + ax + az, center - ax + az])
+	for other in _claimed:
+		if not Geometry2D.intersect_polygons(rect, other).is_empty():
+			return false
+	for i in 4:
+		for k in 4:
+			var q := rect[i].lerp(rect[(i + 1) % 4], k / 4.0)
+			if _road_distance(q) < road_half_w + road_gap or _shortcut_distance(q) < 4.6:
+				return false
+	_claimed.append(rect)
+	return true
+
+
 ## Ein Häuserblock neben der Straße; `out` zeigt von der Fahrbahn weg.
 func _spawn_city_block(pt: Vector2, out: Vector2, yaw: float, slot: int) -> void:
 	# Ab und zu steht statt eines Blocks ein Neon-Laden in der Häuserzeile.
 	if slot % 14 == 5:
 		var front := pt + out * (road_half_w + 7.6 + 4.8)
-		if _road_distance(front) >= road_half_w + 11.0:
+		if _road_distance(front) >= road_half_w + 11.0 and _claim(front, atan2(-out.x, -out.y), Vector2(12.0, 9.0)):
 			CityDressing.place(self, ["record-store-front", "retro-video-store-front"][(slot / 14) % 2], front,
 					atan2(-out.x, -out.y), 0.8, 0.2, 0.45, 110.0 if OS.has_feature("mobile") else 180.0)
 			return
@@ -1118,17 +1148,26 @@ func _spawn_city_block(pt: Vector2, out: Vector2, yaw: float, slot: int) -> void
 	var along := maxf(size.x, size.z)
 	var deep := minf(size.x, size.z)
 	var s := clampf(CITY_FRONTAGE / along, 0.4, 1.3)
-	var half_deep := deep * s * 0.5
-	var pos := pt + out * (road_half_w + 7.6 + half_deep)
-	if _road_distance(pos) < road_half_w + 6.0 + half_deep:
+	var turn := yaw + (PI * 0.5 if turned else 0.0)
+	var half_deep := 0.0
+	var pos := Vector2.ZERO
+	var placed := false
+	# In engen Kurven passt oft nur eine schmalere Ausgabe des Hauses.
+	for shrink: float in [1.0, 0.65]:
+		half_deep = deep * s * shrink * 0.5
+		pos = pt + out * (road_half_w + 7.6 + half_deep)
+		if _road_distance(pos) >= road_half_w + 6.0 + half_deep and _claim(pos, turn, Vector2(size.x, size.z) * s * shrink, 4.0):
+			StreetKit.place(self, m, Vector3(pos.x, 0.0, pos.y), turn, s * shrink)
+			placed = true
+			break
+	if not placed:
 		return
-	StreetKit.place(self, m, Vector3(pos.x, 0.0, pos.y), yaw + (PI * 0.5 if turned else 0.0), s)
 	# Beleuchtete Hochhäuser dahinter füllen den Nachthimmel.
 	var back := pos + out * (half_deep + 11.0)
-	if slot % 10 == 3 and _road_distance(back) > road_half_w + 16.0:
+	if slot % 10 == 3 and _road_distance(back) > road_half_w + 16.0 and _claim(back, yaw, Vector2(18.6, 19.0)):
 		CityDressing.place(self, "cyberpunk-building", back, yaw, 1.5, 0.0, 0.6, 320.0)
 		return
-	if slot % 2 == 0 and _road_distance(back) > road_half_w + 16.0:
+	if slot % 2 == 0 and _road_distance(back) > road_half_w + 16.0 and _claim(back, yaw, Vector2(14.0, 16.0)):
 		var tower := MeshInstance3D.new()
 		var box := BoxMesh.new()
 		box.size = Vector3(14.0, 34.0 + float((slot * 13) % 30), 16.0)
@@ -1223,7 +1262,8 @@ func _spawn_checkpoint_arch(pos: Vector2, yaw: float, is_finish: bool, col: Colo
 	add_child(arch)
 	arch.set_meta("span", true)
 	var x_scale := (road_half_w * 2.0 + 3.0) / 22.0
-	if ResourceLoader.exists("res://assets/models/props/checkpoint_arch.glb"):
+	var has_model := ResourceLoader.exists("res://assets/models/props/checkpoint_arch.glb")
+	if has_model:
 		var model := load_prop("checkpoint_arch")
 		model.scale = Vector3(x_scale, 1.0, 1.0)
 		arch.add_child(model)
@@ -1253,20 +1293,31 @@ func _spawn_checkpoint_arch(pos: Vector2, yaw: float, is_finish: bool, col: Colo
 	lbl.outline_size = 10
 	lbl.modulate = col
 	lbl.position = Vector3(0, 6.1, 0.95)
+	lbl.double_sided = false
 	arch.add_child(lbl)
 	var back_lbl := lbl.duplicate()
 	back_lbl.position = Vector3(0, 6.1, -0.95)
 	back_lbl.rotation_degrees.y = 180.0
 	arch.add_child(back_lbl)
+	if has_model:
+		# Nur am Ziel ein eigener Schriftzug, unterhalb des Balkens
+		for text: Label3D in [lbl, back_lbl]:
+			text.position.y = 5.0
+			text.visible = is_finish
 
 	if is_finish:
-		var line := MeshInstance3D.new()
-		var lm := BoxMesh.new()
-		lm.size = Vector3(road_half_w * 1.92, 0.03, 1.8)
-		line.mesh = lm
-		line.material_override = _mat(Color("dce8f5"), 0.35, 0.1, Color("00d8ff"), 1.0)
-		line.position = Vector3(0, 0.03, 0)
-		arch.add_child(line)
+		var white := _mat(Color("aeb9c6"), 0.55, 0.05, Color("55606e"), 0.2)
+		var black := _mat(Color("0c0f16"), 0.55, 0.05)
+		var cell := road_half_w * 2.0 / 16.0
+		for column in 16:
+			for row in 2:
+				var tile := MeshInstance3D.new()
+				var lm := BoxMesh.new()
+				lm.size = Vector3(cell, 0.02, 0.9)
+				tile.mesh = lm
+				tile.material_override = white if (column + row) % 2 == 0 else black
+				tile.position = Vector3(-road_half_w + (column + 0.5) * cell, 0.03, (row - 0.5) * 0.9)
+				arch.add_child(tile)
 
 
 func _spawn_monorail(pos: Vector2, yaw: float, _is_docks := false) -> void:
@@ -1291,8 +1342,23 @@ func _build_shortcut(pts: Array[Vector2]) -> void:
 		var diff := b - a
 		var length := diff.length()
 		var dir := diff / maxf(0.01, length)
-		var mid := (a + b) * 0.5
 		var yaw := atan2(-dir.x, -dir.y)
+		_spawn_shortcut_rails(a, dir, length)
+		# Belag nur außerhalb der Hauptstraße, sonst liegt eine Platte quer auf der Fahrbahn.
+		var from := 0.0
+		var to := length
+		while from < length and _road_distance(a + dir * from) < road_half_w + 0.3:
+			from += 0.5
+		while to > from and _road_distance(a + dir * to) < road_half_w + 0.3:
+			to -= 0.5
+		if i < pts.size() - 2:
+			to = length
+		if i > 0:
+			from = 0.0
+		if to - from < 1.0:
+			continue
+		var mid := a + dir * (from + to) * 0.5
+		length = to - from
 		var deck := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(7.2, 0.12, length)
@@ -1309,6 +1375,30 @@ func _build_shortcut(pts: Array[Vector2]) -> void:
 		stripe.position = Vector3(mid.x, 0.05, mid.y)
 		stripe.rotation.y = yaw
 		add_child(stripe)
+
+
+## Niedrige Leitplanken mit Leuchtkante beidseits der Abkürzung.
+func _spawn_shortcut_rails(a: Vector2, dir: Vector2, length: float) -> void:
+	var side := Vector2(-dir.y, dir.x)
+	var yaw := atan2(-dir.x, -dir.y)
+	var wall := pbr_mat("concrete_wall", Color("343d4c"), Vector3(0.26, 0.26, 0.26), false)
+	var light := _mat(Color("ffb833"), 0.2, 0.2, Color("ffb833"), 1.6)
+	var count := maxi(1, ceili(length / 2.0))
+	var piece := length / count
+	for k in count:
+		for sgn: float in [-1.0, 1.0]:
+			var p := a + dir * (k + 0.5) * piece + side * sgn * 4.25
+			if _road_distance(p) < road_half_w + 1.3 + piece * 0.5:
+				continue
+			for part: Array in [[Vector3(0.4, 0.8, piece + 0.05), 0.4, wall], [Vector3(0.12, 0.1, piece + 0.05), 0.84, light]]:
+				var mi := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = part[0]
+				mi.mesh = bm
+				mi.material_override = part[2]
+				mi.position = Vector3(p.x, float(part[1]), p.y)
+				mi.rotation.y = yaw
+				add_child(mi)
 
 
 func _spawn_boost_pad(pos: Vector2, dir: Vector2, drift_only: bool) -> void:
@@ -1336,13 +1426,30 @@ func _spawn_shutter(pos: Vector2, dir: Vector2) -> Node3D:
 	root.position = Vector3(pos.x, 0.0, pos.y)
 	root.rotation.y = atan2(-dir.x, -dir.y)
 	add_child(root)
-	var gate := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(road_half_w * 1.15, 2.4, 1.1)
-	gate.mesh = bm
-	gate.material_override = _mat(Color("ff3b30"), 0.25, 0.5, Color("ff3b30"), 2.2)
-	gate.position = Vector3(0, 1.2, 0)
-	root.add_child(gate)
+	var width := road_half_w * 1.15
+	var steel := _mat(Color("2a303c"), 0.4, 0.8)
+	var red := _mat(Color("ff3b30"), 0.3, 0.3, Color("ff3b30"), 1.6)
+	var amber := _mat(Color("ffb020"), 0.3, 0.3, Color("ff9a00"), 1.2)
+	# [Größe, Ort, Drehung um z, Material]
+	var parts := [
+		[Vector3(width, 1.9, 0.7), Vector3(0, 1.25, 0), 0.0, steel],
+		[Vector3(width + 0.1, 0.22, 0.85), Vector3(0, 2.3, 0), 0.0, red],
+		[Vector3(width + 0.1, 0.18, 0.85), Vector3(0, 0.22, 0), 0.0, red],
+		[Vector3(0.45, 2.6, 0.95), Vector3(-width * 0.5, 1.3, 0), 0.0, steel],
+		[Vector3(0.45, 2.6, 0.95), Vector3(width * 0.5, 1.3, 0), 0.0, steel],
+	]
+	var stripes := int(width / 1.6)
+	for i in stripes:
+		parts.append([Vector3(0.45, 2.0, 0.76), Vector3(-width * 0.5 + (i + 0.5) * width / stripes, 1.25, 0), -0.6, amber])
+	for part: Array in parts:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = part[0]
+		mi.mesh = bm
+		mi.position = part[1]
+		mi.rotation.z = part[2]
+		mi.material_override = part[3]
+		root.add_child(mi)
 	return root
 
 
@@ -1370,7 +1477,8 @@ func _spawn_blackout_marker(center: Vector2, radius: float) -> void:
 	tm.outer_radius = radius
 	ring.mesh = tm
 	ring.material_override = _mat(Color("6a1fff"), 0.2, 0.0, Color("6a1fff"), 1.6, 0.28)
-	ring.position = Vector3(center.x, 0.08, center.y)
+	ring.position = Vector3(center.x, 0.02, center.y)
+	ring.scale = Vector3(1.0, 0.08, 1.0)
 	add_child(ring)
 
 
@@ -1483,7 +1591,7 @@ func step(dt: float, focus_pos: Vector2) -> void:
 	if sun_light and env_node and env_node.environment:
 		var dim := in_blackout(focus_pos)
 		sun_light.light_energy = lerpf(sun_light.light_energy, 0.08 if dim else 0.62, minf(1.0, dt * 5.0))
-		env_node.environment.ambient_light_energy = lerpf(env_node.environment.ambient_light_energy, 0.10 if dim else 0.46, minf(1.0, dt * 5.0))
+		env_node.environment.ambient_light_energy = lerpf(env_node.environment.ambient_light_energy, 0.14 if dim else AMBIENT, minf(1.0, dt * 5.0))
 
 
 func in_blackout(pos: Vector2) -> bool:
@@ -1498,6 +1606,16 @@ func in_shortcut(pos: Vector2) -> bool:
 		if d < 3.6:
 			return true
 	return false
+
+
+## Nächster Punkt auf der Abkürzung: {pt, dist}; dist = unendlich ohne Abkürzung.
+func on_shortcut_line(pos: Vector2) -> Dictionary:
+	var best := {"pt": pos, "dist": INF}
+	for i in shortcut_pts.size() - 1:
+		var res := _dist_to_segment(pos, shortcut_pts[i], shortcut_pts[i + 1])
+		if float(res.dist) < float(best.dist):
+			best = res
+	return best
 
 
 func project_on_track(pos: Vector2) -> Dictionary:

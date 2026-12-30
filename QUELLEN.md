@@ -134,5 +134,5 @@ Grab3D: laut Quelle prozedurale Blender-Skripte mit KI-Programmierassistenz; kei
 - Zuschauer (man-in-hoodie, man-with-backpack, woman-in-denim-jacket, woman-in-tracksuit): [vinish.dev](https://vinish.dev/free-3d-models/casual-people) – [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); im Spiel skaliert und abgedunkelt
 
 ### Himmel und Asphalt – Poly Haven, CC0 1.0
-- [modern_buildings_night](https://polyhaven.com/a/modern_buildings_night) (Greg Zaal) als `night_city.hdr`
+- [modern_buildings_night](https://polyhaven.com/a/modern_buildings_night) (Greg Zaal) als `night_city.hdr` (sehr helle Lampen gekappt, sonst grelle Spiegelflecken auf der Straße)
 - [asphalt_track](https://polyhaven.com/a/asphalt_track) (Dimitrios Savva), auf 1024 px verkleinert, AO und Rauheit zusammengefasst
