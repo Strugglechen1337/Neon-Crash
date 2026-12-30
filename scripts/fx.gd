@@ -35,8 +35,8 @@ static func warmup(cam: Camera3D) -> void:
 	for p: CPUParticles3D in [flipbook("smoke", 4, 1.0, 1.0), flipbook("fire", 4, 1.0, 1.0, Color.WHITE, true, true),
 			puffs("flame_03", 4, 0.5, 1.0, [Color.WHITE, Color.WHITE], true), puffs("spark_01", 4, 0.5, 1.0, [Color.WHITE, Color.WHITE], true)]:
 		box.add_child(p)
-	for name: String in ["rocket", "rocket_pod", "minigun", "laser_cannon", "mine", "emp_device", "shield_powerup"]:
-		box.add_child(prop(name, 0.3))
+	box.add_child(prop("shield_powerup", 0.3))
+	box.add_child(glow_sprite(Color("ffc070"), 1.0))
 	var beam := MeshInstance3D.new()
 	beam.mesh = BoxMesh.new()
 	beam.material_override = glow_mat(Color.RED, 0.5)
@@ -85,19 +85,10 @@ static func sheet(parent: Node, at: Vector3, name: String, size: float, time: fl
 	return s
 
 
-const ACCENT := {"minigun": Color("ffb000"), "rocket_pod": Color("ff6a1f"), "rocket": Color("ff6a1f"),
-		"laser_cannon": Color("ff1f5a"), "emp_device": Color("00d8ff")}
-
-
 ## Modell aus assets/models/weapons, mit laufender Zierbewegung falls vorhanden.
 static func prop(name: String, size: float) -> Node3D:
 	var n: Node3D = (_res("res://assets/models/weapons/%s.glb" % name) as PackedScene).instantiate()
 	n.scale = Vector3.ONE * size
-	# Leuchtstreifen in der Farbe der Waffe, damit sie nachts erkennbar bleibt
-	if ACCENT.has(name):
-		var accent := n.find_child("%s_accent" % name, true, false) as MeshInstance3D
-		if accent:
-			accent.material_override = glow_mat(ACCENT[name])
 	for ap: AnimationPlayer in n.find_children("*", "AnimationPlayer", true, false):
 		var list := ap.get_animation_list()
 		if not list.is_empty():
@@ -176,6 +167,52 @@ static func burst(parent: Node, at: Vector3, p: CPUParticles3D, speed: float, sp
 	parent.get_tree().create_timer(p.lifetime + 0.3).timeout.connect(p.queue_free)
 
 
+## Waffe klappt federnd aus der Karosserie.
+static func deploy(node: Node3D, size: float) -> void:
+	node.scale = Vector3(size, 0.05, size) * 0.4
+	var t := node.create_tween()
+	t.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	t.tween_property(node, "scale", Vector3.ONE * size, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Fährt ein und entfernt sich (darf auch schon weg sein).
+static func retract(node: Variant, delay := 0.0) -> void:
+	if not is_instance_valid(node) or not (node as Node).is_inside_tree():
+		return
+	var t := (node as Node3D).create_tween()
+	t.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	t.tween_interval(delay)
+	t.tween_property(node, "scale", Vector3.ONE * 0.02, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	t.tween_callback((node as Node).queue_free)
+
+
+static var _glows := {}
+
+
+## Weicher Lichtpunkt, immer zur Kamera gedreht.
+static func glow_sprite(col: Color, size: float) -> MeshInstance3D:
+	if not _glows.has(col):
+		var g := GradientTexture2D.new()
+		g.gradient = _ramp([Color(1, 1, 1, 1), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0.0)])
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(1.0, 0.5)
+		g.width = 64
+		g.height = 64
+		var m := glow_mat(col)
+		m.albedo_texture = g
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.billboard_keep_scale = true
+		var q := QuadMesh.new()
+		q.material = m
+		_glows[col] = q
+	var mi := MeshInstance3D.new()
+	mi.mesh = _glows[col]
+	mi.scale = Vector3.ONE * size
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
 static func flash(parent: Node, at: Vector3, col: Color, energy: float, reach: float, time := 0.35) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = col
@@ -199,25 +236,48 @@ static func explosion(parent: Node, at: Vector3, size := 1.0) -> void:
 	var sparks := puffs("spark_04", int(26 * size), 0.8, 0.7 * size, [Color(1.0, 0.95, 0.6, 1.0), Color(1.0, 0.4, 0.05, 0.0)], true)
 	sparks.gravity = Vector3(0, -16, 0)
 	burst(parent, at, sparks, 17.0)
-	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.9
-	torus.outer_radius = 1.05
-	ring.mesh = torus
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	glow.albedo_color = Color(1.0, 0.65, 0.3, 0.8)
-	ring.material_override = glow
-	ring.position = Vector3(at.x, 0.25, at.z)
-	ring.scale = Vector3(1.0, 0.3, 1.0)
-	parent.add_child(ring)
-	var wave := ring.create_tween().set_parallel()
-	wave.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	wave.tween_property(ring, "scale", Vector3(6.0 * size, 0.3, 6.0 * size), 0.35)
-	wave.tween_property(glow, "albedo_color:a", 0.0, 0.35)
-	wave.chain().tween_callback(ring.queue_free)
+	_shockwave(parent, at, 7.5 * size)
+	# Trümmer, Glut und eine nachziehende Rauchsäule
+	var chunks := CPUParticles3D.new()
+	var bit := BoxMesh.new()
+	bit.size = Vector3(0.22, 0.08, 0.3) * size
+	bit.material = WeaponModels.material("gun")
+	chunks.mesh = bit
+	chunks.amount = int(16 * size) + 2
+	chunks.lifetime = 1.2
+	chunks.local_coords = false
+	chunks.gravity = Vector3(0, -22, 0)
+	chunks.angle_min = -180.0
+	chunks.angle_max = 180.0
+	chunks.angular_velocity_min = -700.0
+	chunks.angular_velocity_max = 700.0
+	chunks.particle_flag_rotate_y = true
+	chunks.scale_amount_min = 0.5
+	chunks.scale_amount_max = 1.5
+	burst(parent, at, chunks, 13.0 * size, 70.0)
+	var embers := puffs("spark_01", int(30 * size), 1.5, 0.22, [Color(1.0, 0.85, 0.4, 1.0), Color(1.0, 0.35, 0.05, 0.9), Color(0.6, 0.1, 0.0, 0.0)], true)
+	embers.gravity = Vector3(0, -5, 0)
+	burst(parent, at + Vector3.UP * 0.5, embers, 11.0 * size)
+	var column := flipbook("smoke", 7, 2.8, 2.6 * size, Color(0.2, 0.19, 0.2, 0.75))
+	column.gravity = Vector3(0, 2.2, 0)
+	column.one_shot = true
+	column.explosiveness = 0.2
+	column.direction = Vector3.UP
+	column.spread = 30.0
+	column.initial_velocity_max = 2.0
+	column.position = at
+	parent.add_child(column)
+	column.emitting = true
+	parent.get_tree().create_timer(6.0).timeout.connect(column.queue_free)
+	# Heller Kern, der sofort wieder zusammenfällt
+	var core := glow_sprite(Color("ffc070"), 2.0 * size)
+	core.position = at + Vector3.UP * 0.6
+	parent.add_child(core)
+	var pop := core.create_tween()
+	pop.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	pop.tween_property(core, "scale", Vector3.ONE * 7.0 * size, 0.08)
+	pop.tween_property(core, "scale", Vector3.ONE * 0.05, 0.22)
+	pop.tween_callback(core.queue_free)
 	var scorch := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(4.5, 4.5) * size
@@ -234,6 +294,28 @@ static func explosion(parent: Node, at: Vector3, size := 1.0) -> void:
 	fade.tween_interval(6.0)
 	fade.tween_property(burn, "albedo_color:a", 0.0, 2.0)
 	fade.tween_callback(scorch.queue_free)
+
+
+static var _wave: PlaneMesh
+
+
+static func _shockwave(parent: Node, at: Vector3, reach: float) -> void:
+	if _wave == null:
+		_wave = PlaneMesh.new()
+		_wave.size = Vector2.ONE * 2.0
+	var mat := ShaderMaterial.new()
+	mat.shader = _res("res://shaders/shockwave.gdshader")
+	var ring := MeshInstance3D.new()
+	ring.mesh = _wave
+	ring.material_override = mat
+	ring.position = Vector3(at.x, 0.12, at.z)
+	ring.scale = Vector3(reach, 1.0, reach)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(ring)
+	var t := ring.create_tween()
+	t.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	t.tween_method(func(v: float) -> void: mat.set_shader_parameter("t", v), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_callback(ring.queue_free)
 
 
 static func glow_mat(col: Color, alpha := 1.0) -> StandardMaterial3D:

@@ -55,8 +55,29 @@ func build(idx: int, enable_hacks := true, enable_obstacles := true) -> void:
 		_build_arena()
 	else:
 		_build_circuit()
+	_limit_detail(self)
 	if not merge_off:
 		_merge_static()
+
+
+## Feine Modelle (Barrieren, Automaten, Laternen ...) nur in der Nähe zeichnen; auf dem
+## Handheld kürzer. Spart die meisten Dreiecke, ohne dass man es im Nebel sieht.
+func _limit_detail(node: Node) -> void:
+	if node is MeshInstance3D and node.mesh is ArrayMesh and node.visibility_range_end == 0.0:
+		var mesh: ArrayMesh = node.mesh
+		var corners := 0
+		for s in mesh.get_surface_count():
+			corners += mesh.surface_get_array_index_len(s)
+		var size: Vector3 = mesh.get_aabb().size * (node as Node3D).scale
+		var mobile := OS.has_feature("mobile")
+		if corners > 9000 and size.y < 4.0:
+			node.visibility_range_end = 65.0 if mobile else 100.0
+		elif corners > 9000 and size.y < 12.0:
+			node.visibility_range_end = 110.0 if mobile else 180.0
+		elif corners <= 9000 and size.y < 30.0 and mobile:
+			node.visibility_range_end = 260.0
+	for child in node.get_children():
+		_limit_detail(child)
 
 
 ## Fasst die vielen kleinen festen Teile (Striche, Leisten, Rahmen ...) je Material und
@@ -362,7 +383,10 @@ func _build_environment() -> void:
 func _build_distant_skyline() -> void:
 	var win_mat := skyscraper_window_mat()
 	var dark_mat := pbr_mat("concrete_wall", Color("1a202c"), Vector3(0.12, 0.12, 0.12), false)
-	var ring_r := 175.0 if not is_arena else 118.0
+	var ring_r := 118.0
+	if not is_arena:
+		for p in waypoints:
+			ring_r = maxf(ring_r, p.length() + 60.0)
 	for i in 36:
 		var ang := TAU * float(i) / 36.0
 		var r := ring_r + float((i * 19) % 36)
@@ -588,23 +612,21 @@ func _build_circuit() -> void:
 		var b := spline_pts[(si + 1) % n]
 		var dir := (b - a).normalized()
 		var yaw := atan2(-dir.x, -dir.y)
-		if is_city and (wi == 0 or wi % 3 == 0):
+		if is_city and wi % 5 == 0:
 			_spawn_hazard_zone(a, yaw)
-		if wi == 0 or wi % 3 == 0:
-			var cp_label := "START / FINISH" if wi == 0 else "CHECKPOINT 0%d" % (wi / 3)
+		if wi % 5 == 0:
+			var cp_label := "START / FINISH" if wi == 0 else "CHECKPOINT 0%d" % (wi / 5)
 			_spawn_checkpoint_arch(a, yaw, wi == 0, acc_a if wi == 0 else acc_b, cp_label)
-		elif wi in [1, 5, 8]:
+		elif wi == 1 or wi == waypoints.size() / 2 or wi == waypoints.size() * 4 / 5:
 			_spawn_monorail(a, yaw, is_docks)
-		elif wi == 4 and ResourceLoader.exists("res://assets/models/props/overpass.glb"):
+		elif wi == waypoints.size() * 2 / 5 and ResourceLoader.exists("res://assets/models/props/overpass.glb"):
 			var ov := load_prop("overpass", true)
 			ov.position = Vector3(a.x, 0.0, a.y)
 			ov.rotation.y = yaw
 			add_child(ov)
 
 	# Elevated cross streets give the expressway a layered city silhouette.
-	for wi in [2, 7]:
-		if wi >= waypoints.size():
-			continue
+	for wi: int in [2, waypoints.size() * 7 / 10]:
 		var p := spline_pts[(wi * 10) % n]
 		var d := (spline_pts[(wi * 10 + 1) % n] - p).normalized()
 		_spawn_flyover(p, atan2(-d.x, -d.y), wall_mat, led_a)
@@ -1406,6 +1428,15 @@ func _dir_on_seg(wp: int) -> Vector2:
 	var p0 := _point_on_seg(wp, 0.45)
 	var p1 := _point_on_seg(wp, 0.55)
 	return (p1 - p0).normalized()
+
+
+## Punkt und Fahrtrichtung `dist` Meter nach der Startlinie (läuft rundherum).
+func point_at(dist: float) -> Dictionary:
+	var d := fposmod(dist, total_length)
+	var i := clampi(seg_cum.bsearch(d, false) - 1, 0, spline_pts.size() - 1)
+	var a := spline_pts[i]
+	var b := spline_pts[(i + 1) % spline_pts.size()]
+	return {"pos": a.lerp(b, clampf((d - seg_cum[i]) / seg_lengths[i], 0.0, 1.0)), "dir": (b - a).normalized()}
 
 
 func spawn_transform(slot: int, total: int) -> Dictionary:

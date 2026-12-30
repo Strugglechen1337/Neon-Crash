@@ -33,6 +33,7 @@ var emp_rings: Array[Dictionary] = []       # {node: MeshInstance3D, life: float
 var _peer_inputs := {}  # peer_id -> input dict
 var _snap_acc := 0.0
 var _shake := 0.0
+var _jolt := Vector3.ZERO
 var _finished_match := false
 var _finish_wait := 0.0
 var _last_count_int := 4
@@ -251,7 +252,7 @@ func _send_snapshot() -> void:
 			r.drift_tier, r.boost_t, r.overclock, r.held_hack,
 			r.shield_hp, r.emp_t, r.glitch_t, r.jammer_t,
 			r.lap, r.race_rank, r.arena_score, r.eliminated, r.finished,
-			r.hp, r.wreck_t, r.roll_t, r.dent_n, r.dent_at, r.dent_power,
+			r.hp, r.wreck_t, r.roll_t, r.dent_n, r.dent_at, r.dent_power, r.drift_dir,
 		])
 	_snapshot.rpc(elapsed, countdown, elim_timer, arr)
 
@@ -291,6 +292,7 @@ func _snapshot(srv_elapsed: float, srv_cd: float, srv_elim: float, arr: Array) -
 		r.dent_n = int(row[22])
 		r.dent_at = row[23]
 		r.dent_power = float(row[24])
+		r.drift_dir = float(row[25])
 
 
 func _on_boost(r: Racer, tier: int) -> void:
@@ -560,8 +562,7 @@ func _place_camera(dt: float) -> void:
 		var look_ahead := r.forward_vec() * (6.5 + speed_norm * 4.5)
 		var target := Vector3(r.pos.x + look_ahead.x, 0.6, r.pos.y + look_ahead.y)
 		var desired := Vector3(r.pos.x, 26.0 + speed_norm * 5.0, r.pos.y + 22.0 + speed_norm * 4.0)
-		if _shake > 0.0:
-			desired += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.85
+		desired += _shake_offset() * 0.85
 		cam.position = cam.position.lerp(desired, minf(1.0, dt * 7.5))
 		cam.look_at(target, Vector3.UP)
 		return
@@ -573,17 +574,24 @@ func _place_camera(dt: float) -> void:
 	var dist := (5.0 if cam_mode == 1 else 6.6) + (1.05 if boosting else speed_norm * 0.45)
 	var height := (2.15 if cam_mode == 1 else 2.65) + speed_norm * 0.20
 	var desired := Vector3(r.pos.x - cam_fwd.x * dist, height, r.pos.y - cam_fwd.y * dist)
-	if _shake > 0.0:
-		desired += Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * _shake * 0.45
 	var pos_lerp := 1.0 if dt >= 0.99 else minf(1.0, dt * 11.5)
 	cam.position = cam.position.lerp(desired, pos_lerp)
+	var jolt := _shake_offset() * 0.3
+	cam.position += jolt - _jolt
+	_jolt = jolt
 
 	var look_dist := 13.0 if cam_mode == 1 else 15.5
 	var target := Vector3(r.pos.x + cam_fwd.x * look_dist, 1.95, r.pos.y + cam_fwd.y * look_dist)
 	cam.look_at(target, Vector3.UP)
 
-	var target_fov := (68.0 if cam_mode == 1 else 64.0) + speed_norm * 6.0 + (8.0 if boosting else 0.0)
+	var target_fov := (68.0 if cam_mode == 1 else 64.0) + speed_norm * 6.0 + (8.0 if boosting else 0.0) + _shake * 5.0
 	cam.fov = lerpf(cam.fov, target_fov, minf(1.0, dt * 6.5))
+
+
+## Stößt die Kamera in weichen, überlagerten Schwingungen an.
+func _shake_offset() -> Vector3:
+	var t := Time.get_ticks_msec() * 0.001
+	return Vector3(sin(t * 31.0) + sin(t * 53.0) * 0.5, sin(t * 41.0 + 2.0) * 0.8, sin(t * 27.0 + 4.0)) * (_shake * _shake * 0.7)
 
 
 ## Explosionen in der Nähe rütteln an der Kamera.

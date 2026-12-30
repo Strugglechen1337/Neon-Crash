@@ -101,7 +101,7 @@ func _input(e: InputEvent) -> void:
 				chat_pressed.emit()
 			JOY_BUTTON_RIGHT_STICK:
 				camera_pressed.emit()
-			JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_RIGHT_SHOULDER:
+			JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B:
 				_hack_queued = true
 	elif e is InputEventScreenTouch:
 		if e.position.x < get_viewport_rect().size.x * 0.5:
@@ -121,6 +121,7 @@ func sample() -> Dictionary:
 	var throttle := 0.0
 	var steer := 0.0
 	var drift := false
+	var drift_dir := 0  # -1 links, 1 rechts, 0 = in Lenkrichtung
 
 	# Tastatur
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
@@ -153,8 +154,12 @@ func sample() -> Dictionary:
 			throttle = maxf(throttle, maxf(rt, 1.0 if Input.is_joy_button_pressed(j, JOY_BUTTON_A) else 0.0))
 		if lt > 0.1:
 			throttle -= lt
-		if Input.is_joy_button_pressed(j, JOY_BUTTON_B) or Input.is_joy_button_pressed(j, JOY_BUTTON_LEFT_SHOULDER):
+		# L1 driftet nach links, R1 nach rechts
+		var l1 := Input.is_joy_button_pressed(j, JOY_BUTTON_LEFT_SHOULDER)
+		var r1 := Input.is_joy_button_pressed(j, JOY_BUTTON_RIGHT_SHOULDER)
+		if l1 or r1:
 			drift = true
+			drift_dir = int(r1) - int(l1)
 		if Input.is_joy_button_pressed(j, JOY_BUTTON_BACK):
 			scoreboard_held = true
 
@@ -163,6 +168,7 @@ func sample() -> Dictionary:
 		throttle = -0.8 if _touch_brake else 1.0
 		steer = _touch_steer
 		drift = _touch_drift
+		drift_dir = 0
 
 	var hack := _hack_queued
 	_hack_queued = false
@@ -170,5 +176,6 @@ func sample() -> Dictionary:
 		"throttle": clampf(throttle, -1.0, 1.0),
 		"steer": clampf(steer, -1.0, 1.0),
 		"drift": drift,
+		"drift_dir": drift_dir,
 		"hack": hack,
 	}

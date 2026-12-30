@@ -14,7 +14,7 @@ signal host_moved(ready_now: bool)
 const PORT := 47840
 const FIND_PORT := 47841
 const MAX_PLAYERS := 8
-const MAGIC := "NEONCRASH3"  # bei jeder Änderung am Netzwerkformat hochzählen
+const MAGIC := "NEONCRASH4"  # bei jeder Änderung am Netzwerkformat hochzählen
 const VOTE_TIME := 20.0
 
 var map_votes := {}

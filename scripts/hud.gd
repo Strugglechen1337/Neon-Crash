@@ -164,12 +164,17 @@ func _draw_minimap(rect: Rect2) -> void:
 	if track == null:
 		return
 	var center := rect.get_center()
-	var scale_f := 0.56 if not track.is_arena else 1.05
+	var scale_f := 1.05
+	if not track.is_arena:
+		var reach := Vector2.ONE
+		for p in track.waypoints:
+			reach = reach.max(p.abs())
+		scale_f = minf((rect.size.x * 0.5 - 10.0) / reach.x, (rect.size.y * 0.5 - 10.0) / reach.y)
 	if track.is_arena:
 		draw_arc(center, track.arena_radius * scale_f, 0.0, TAU, 32, Ui.MAGENTA, 2.0)
 	else:
 		var pts := PackedVector2Array()
-		for p in track.waypoints:
+		for p in track.spline_pts:
 			pts.append(center + p * scale_f)
 		if pts.size() >= 2:
 			pts.append(pts[0])

@@ -77,6 +77,8 @@ var net_yaw := 0.0
 
 ## Lenkrate je Einheit Handling (rad/s)
 const TURN := 0.6
+const DRIFT_TURN := 1.05
+const DRIFT_GRIP := 6.5  # wie schnell das seitliche Rutschen abklingt
 
 var visual: VehicleVisual
 var _bot_hack_t := 2.0
@@ -139,6 +141,7 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	var steer := clampf(float(inp.get("steer", 0.0)), -1.0, 1.0)
 	var want_drift := bool(inp.get("drift", false))
 	var want_hack := bool(inp.get("hack", false))
+	var drift_key := clampi(int(inp.get("drift_dir", 0)), -1, 1)  # L1/R1 geben die Seite vor
 	if wreck_t > 0.0:
 		wreck_t = maxf(0.0, wreck_t - dt)
 		throttle = 0.0
@@ -153,8 +156,9 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	# Glitch-Spur invertiert die Lenkung
 	if glitch_t > 0.0:
 		steer = -steer
+		drift_key = -drift_key
 	# Lenkrad braucht einen Moment bis zum Einschlag, zurück geht es schneller
-	var rate := 30.0 if is_bot else 4.5 if absf(steer) > absf(wheel) and steer * wheel >= 0.0 else 9.0
+	var rate := 30.0 if is_bot else 6.0 if absf(steer) > absf(wheel) and steer * wheel >= 0.0 else 9.0
 	wheel = move_toward(wheel, steer, rate * dt)
 	steer = wheel
 	steer_val = steer
@@ -175,33 +179,32 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	var lat_speed := vel.dot(rgt)
 
 	# Plasma-Drift-Logik (3 Stufen: Cyan -> Orange -> Magenta)
-	if want_drift and fwd_speed > 13.0 * Data.TEMPO and (absf(steer) > 0.15 or drifting):
+	# Wechsel von L1 direkt auf R1 zündet erst den Boost und driftet dann anders herum.
+	if drifting and drift_key != 0 and float(drift_key) != drift_dir:
+		_end_drift()
+	var fast_enough := fwd_speed > (8.0 if drifting else 13.0) * Data.TEMPO
+	if want_drift and fast_enough and (drifting or drift_key != 0 or absf(steer) > 0.15):
 		if not drifting:
 			drifting = true
-			drift_dir = signf(steer) if absf(steer) > 0.1 else (drift_dir if drift_dir != 0.0 else 1.0)
-		drift_charge += dt * float(stats.drift) * (1.0 + 0.35 * absf(float(inp.get("steer", 0.0))))
+			drift_dir = float(drift_key) if drift_key != 0 else signf(steer)
+		# In die Kurve gelenkt lädt schneller als gegengelenkt.
+		drift_charge += dt * float(stats.drift) * (1.0 + 0.45 * steer * drift_dir)
 		var new_tier := 0
 		for i in Data.DRIFT_TIERS.size():
 			if drift_charge >= float(Data.DRIFT_TIERS[i].time):
 				new_tier = i + 1
 		drift_tier = new_tier
 	else:
-		if drifting and drift_tier > 0:
-			var tdata: Dictionary = Data.DRIFT_TIERS[drift_tier - 1]
-			apply_boost(float(tdata.boost) * float(stats.boost), float(tdata.dur))
-			boost_triggered.emit(self, drift_tier)
-		drifting = false
-		drift_charge = 0.0
-		drift_tier = 0
-		drift_dir = 0.0
+		_end_drift()
 
 	# Lenken (mit Drift-Einschlag)
 	var speed_factor := clampf(absf(fwd_speed) / 10.0, 0.25, 1.0)
 	var turn_rate := float(stats.handling) * TURN * speed_factor
 	turn_rate *= lerpf(1.0, 0.72, clampf(absf(fwd_speed) / (46.0 * Data.TEMPO), 0.0, 1.0))  # schnell = ruhiger
 	if drifting:
-		var drift_steer := drift_dir * 0.62 + steer * 0.62
-		yaw -= drift_steer * turn_rate * 1.6 * dt
+		# Die Seite steht fest, der Stick macht den Bogen enger oder weiter.
+		var amount := clampf(1.0 + 0.75 * steer * drift_dir, 0.25, 1.75)
+		yaw -= drift_dir * amount * turn_rate * DRIFT_TURN * dt
 	else:
 		var rev_sign := -1.0 if fwd_speed < -2.0 else 1.0
 		yaw -= steer * turn_rate * rev_sign * dt
@@ -236,10 +239,15 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	fwd_speed = clampf(fwd_speed, -14.0 * Data.TEMPO, max_spd)
 
 	# Seitenhaftung (Grip beim normalen Fahren, kontrolliertes Rutschen beim Drift)
-	var grip := 0.9 if stun_t > 0.0 else (2.4 if drifting else 8.8)
-	lat_speed = move_toward(lat_speed, 0.0, grip * maxf(6.0, absf(lat_speed)) * dt)
-	if drifting:
-		lat_speed = clampf(lat_speed - drift_dir * 4.5 * dt, -11.0, 11.0)
+	if drifting and stun_t <= 0.0:
+		# Leichtes Ausbrechen nach außen, ohne dass der Schwung verloren geht.
+		lat_speed *= exp(-DRIFT_GRIP * dt)
+		if throttle > 0.0:
+			var carried := sqrt(maxf(0.0, vel.length_squared() - lat_speed * lat_speed))
+			fwd_speed = maxf(fwd_speed, minf(carried, max_spd))
+	else:
+		var grip := 0.9 if stun_t > 0.0 else 8.8
+		lat_speed = move_toward(lat_speed, 0.0, grip * maxf(6.0, absf(lat_speed)) * dt)
 
 	vel = fwd * fwd_speed + rgt * lat_speed
 	pos += (vel + push) * dt
@@ -253,6 +261,18 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	_handle_racer_collisions(dt, racers, track.is_arena)
 	_update_progress(track)
 	_sync_transform(dt, track)
+
+
+## Drift beenden; geladene Stufen zünden den Nachbrenner.
+func _end_drift() -> void:
+	if drifting and drift_tier > 0:
+		var tdata: Dictionary = Data.DRIFT_TIERS[drift_tier - 1]
+		apply_boost(float(tdata.boost) * float(stats.boost), float(tdata.dur))
+		boost_triggered.emit(self, drift_tier)
+	drifting = false
+	drift_charge = 0.0
+	drift_tier = 0
+	drift_dir = 0.0
 
 
 func apply_boost(power: float, duration: float) -> void:
@@ -406,21 +426,27 @@ func take_damage(amount: float) -> bool:
 
 
 func _wall_bounce(normal: Vector2) -> void:
-	var vn := (vel + push).dot(normal)
-	if vn >= 0.0:
+	var impact := -(vel + push).dot(normal)
+	# Die Nase dreht sanft in Fahrtrichtung an der Wand entlang.
+	var fwd := forward_vec()
+	var into := fwd.dot(normal)
+	if into < 0.0:
+		var along := fwd - normal * into
+		if along.length() > 0.25:
+			yaw = lerp_angle(yaw, atan2(-along.x, -along.y), 0.14)
+	if impact <= 0.0:
 		return
-	if vn < -11.0:
-		take_damage((-vn - 11.0) * 1.6)
-	if vn < -8.0:
-		# Die zuerst einschlagende Ecke dreht den Wagen und bekommt die Beule
+	if impact > 14.0:
+		take_damage((impact - 14.0) * 1.6)
+	if impact > 9.0:
 		var ends := body_ends()
 		var nose := ends[0] if (ends[0] - pos).dot(normal) < (ends[1] - pos).dot(normal) else ends[1]
-		_twist(-normal * vn * 0.55, nose)
-		add_dent(nose - normal * body_radius(), -vn)
-	vel -= normal * minf(0.0, vel.dot(normal)) * 1.3
+		add_dent(nose - normal * body_radius(), impact)
+	vel -= normal * minf(0.0, vel.dot(normal)) * 1.15
 	push -= normal * minf(0.0, push.dot(normal)) * 1.4
-	if vn < -6.0:
-		vel *= 0.86
+	# Tempo kostet nur ein richtiger Einschlag, Schleifen nicht.
+	if impact > 7.0:
+		vel *= 1.0 - clampf((impact - 7.0) / 40.0, 0.0, 0.2)
 
 
 ## Ein Auto ist eine Kapsel entlang seiner Längsachse (statt eines Kreises).
@@ -548,6 +574,7 @@ func _sync_transform(dt: float, track: TrackBuilder) -> void:
 		visual.update_fx(dt, speed, steer_val, drift_tier, boost_t, shield_hp, emp_t, glitch_t, track.in_blackout(pos))
 		visual.show_damage(hp / hp_max, wreck_t > 0.0)
 		visual.shield(shield_hp > 0)
+		visual.drift_pose(drift_dir, dt)
 		visual.tire_smoke((drifting or drift_tier > 0 or stun_t > 0.0) and speed > 7.0)
 		if dent_n != _dent_shown:
 			if dent_n == 0:
@@ -568,6 +595,7 @@ func compute_bot_input(dt: float, track: TrackBuilder, racers: Array[Racer], dif
 		return {"throttle": 0.0, "steer": 0.0, "drift": false, "hack": false}
 	_bot_hack_t -= dt
 	var target := Vector2.ZERO
+	var bend := 0.0  # wie stark die Strecke ein Stück voraus die Richtung ändert
 	if track.is_arena:
 		# Nächsten Gegner anvisieren und rammen!
 		var best_d := 1e9
@@ -580,25 +608,25 @@ func compute_bot_input(dt: float, track: TrackBuilder, racers: Array[Racer], dif
 		if best_d > 500.0:
 			target = Vector2.ZERO
 	else:
+		# Ein Stück voraus auf der Linie zielen; je schneller, desto weiter.
 		var proj := track.project_on_track(pos)
-		var next_wp := (int(proj.wp) + 1) % track.waypoints.size()
-		var after_wp := (next_wp + 1) % track.waypoints.size()
-		var wp_pos := track.waypoints[next_wp]
-		var seg_dir := (track.waypoints[after_wp] - wp_pos).normalized()
-		var side := Vector2(-seg_dir.y, seg_dir.x)
-		target = wp_pos + side * _bot_target_lane
-		if pos.distance_to(wp_pos) < 16.0:
-			target = track.waypoints[after_wp] + side * _bot_target_lane
-
+		var here := float(proj.progress) * track.total_length
+		var ahead: Dictionary = track.point_at(here + 9.0 + speed * 0.45)
+		var dir: Vector2 = ahead.dir
+		var lane := clampf(_bot_target_lane, -track.road_half_w + 3.0, track.road_half_w - 3.0)
+		target = Vector2(ahead.pos) + Vector2(-dir.y, dir.x) * lane
+		bend = Vector2(proj.dir).angle_to(Vector2(track.point_at(here + 30.0).dir))
 	var to_t := (target - pos).normalized()
 	var fwd := forward_vec()
 	var rgt := right_vec()
 	var angle_err := atan2(rgt.dot(to_t), fwd.dot(to_t))
 	var steer := clampf(angle_err * 2.1, -1.0, 1.0)
-	var sharp := absf(angle_err) > 0.45 and speed > 22.0 * Data.TEMPO
 	var throttle := 0.84 + float(diff) * 0.08
-	if absf(angle_err) > 1.2:
-		throttle = 0.55
+	if absf(angle_err) > 1.2 or (absf(bend) > 1.25 and speed > 30.0 * Data.TEMPO and not drifting):
+		throttle = 0.45
+	# In Kurven driften, solange das Lenkziel auf derselben Seite liegt.
+	var side := signf(bend)
+	var drift := diff >= 1 and side != 0.0 and angle_err * side > (-0.05 if drifting else 0.2) and absf(bend) > (0.3 if drifting else 0.6)
 
 	var use_hack := false
 	if not held_hack.is_empty() and _bot_hack_t <= 0.0:
@@ -609,7 +637,8 @@ func compute_bot_input(dt: float, track: TrackBuilder, racers: Array[Racer], dif
 	return {
 		"throttle": throttle,
 		"steer": steer,
-		"drift": sharp and diff >= 1,
+		"drift": drift,
+		"drift_dir": int(side) if drift else 0,
 		"hack": use_hack,
 	}
 

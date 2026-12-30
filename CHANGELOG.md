@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 0.10.0 – Driften mit L1/R1, neue Strecken, neue Waffen
+- L1 driftet nach links, R1 nach rechts, der Stick macht den Bogen enger oder weiter; der Wagen stellt sich quer. Items jetzt auf X, Y oder B.
+- An Wänden gleitet man entlang, statt abzuprallen; nur harte Einschläge kosten Tempo und Blech.
+- Beide Rennstrecken neu: länger, schmaler, mit Haarnadeln, S-Kurven und neuer Abkürzung.
+- Waffen neu: fahren am Auto aus, Leuchtspuren, Rauchschweife, dicker Laserstrahl, größere Explosionen; Getroffene fliegen hoch.
+- Flüssiger: weichere Kameraerschütterung, weniger Dreiecke.
+- Netzwerk: alle Mitspieler brauchen 0.10.0.
+
 ## 0.9.1 – Flüssiger, neue Waffenmodelle, echte Dellen
 - Flüssiger: weniger Zeichenaufrufe, Waffen und Effekte werden vorab geladen, Android rendert die 3D-Szene mit 80 % Auflösung.
 - Neue Waffenmodelle für Raketen, Minigun, Laser, Mine und EMP.

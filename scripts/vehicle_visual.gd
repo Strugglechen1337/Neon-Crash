@@ -10,6 +10,11 @@ const STEER_ANGLE := 0.45
 var vehicle_id := "kusanagi"
 var arcade_car := false
 var body_root: Node3D
+var _drift_side := 0.0
+var _toss := 1.0
+var _toss_power := 0.0
+var _toss_tilt := Vector2.ZERO
+var _hop := 1.0
 var wheel_spins: Array[Node3D] = []
 var wheel_steers: Array[Node3D] = []
 var wheel_radii: Array[float] = []
@@ -330,12 +335,44 @@ func dent(at: Vector2, power: float) -> void:
 	_work()
 
 
+## Höhe des Dachs, auf dem Waffen sitzen.
+func roof() -> float:
+	return _body.get_aabb().end.y if _body else 1.0
+
+
+func mount(node: Node3D, at: Vector3) -> void:
+	node.position = Vector3(at.x, roof() + at.y, at.z)
+	body_root.add_child(node)
+
+
 ## Zeigt kurz den EMP-Sender auf dem Dach.
 func show_device() -> void:
-	var device := Fx.prop("emp_device", 0.8)
-	device.position.y = _body.get_aabb().end.y - 0.05 if _body else 1.0
-	add_child(device)
-	get_tree().create_timer(1.2).timeout.connect(device.queue_free)
+	var device := WeaponModels.make("emp")
+	mount(device, Vector3(0, -0.04, 0.1))
+	Fx.deploy(device, 1.0)
+	Fx.retract(device, 1.0)
+
+
+## Treffer schleudert den Wagen sichtbar in die Luft und lässt ihn wackelnd landen.
+func toss(power: float) -> void:
+	power = clampf(power, 0.0, 1.2)
+	if _toss < 1.0 and power < _toss_power:
+		return
+	_toss = 0.0
+	_toss_power = power
+	_toss_tilt = Vector2(randf_range(0.12, 0.3) * (1.0 if randf() > 0.5 else -1.0), randf_range(-0.22, 0.22)) * power
+
+
+func _step_toss(dt: float) -> void:
+	if _toss >= 1.0:
+		return
+	_toss = minf(1.0, _toss + dt / 0.85)
+	var air := minf(1.0, _toss / 0.65)
+	var bounce := maxf(0.0, (_toss - 0.65) / 0.35)
+	position.y = sin(air * PI) * 1.25 * _toss_power + sin(bounce * PI) * 0.22 * _toss_power
+	var settle := sin(_toss * PI * 3.0) * (1.0 - _toss)
+	rotation.z = _toss_tilt.x * settle
+	rotation.x = _toss_tilt.y * settle
 
 
 func repair() -> void:
@@ -534,6 +571,17 @@ func tire_smoke(on: bool) -> void:
 			_tires.append(p)
 	for p in _tires:
 		p.emitting = on
+
+
+## Beim Driften stellt sich der Wagen quer und hüpft beim Ansetzen kurz an.
+func drift_pose(dir: float, dt: float) -> void:
+	if dir != 0.0 and _drift_side != dir:
+		_hop = 0.0
+	_drift_side = dir
+	body_root.rotation.y = lerp_angle(body_root.rotation.y, -dir * 0.38, minf(1.0, dt * 9.0))
+	_step_toss(dt)
+	_hop = minf(1.0, _hop + dt / 0.22)
+	body_root.position.y = sin(_hop * PI) * 0.16
 
 
 func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: float, shield_hp: int, emp_t: float, glitch_t: float, in_blackout: bool) -> void:

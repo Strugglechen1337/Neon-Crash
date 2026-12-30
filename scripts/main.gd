@@ -457,7 +457,7 @@ func _home() -> void:
 	box.add_child(Ui.button("Spiel beenden", _quit))
 	box.add_child(Ui.neon_bar(Color(Ui.CYAN, 0.35), 1.0))
 	box.add_child(Ui.label("Version %s  ·  Windows, Linux & Android" % ReleaseUpdater.version(), 14, Ui.MUTED))
-	var hint := Ui.label("Tastatur: WASD/Pfeile · Shift/Space Drift · E/F Quick-Hack · C Kamera · Tab Rangliste · F11 Vollbild\nController: Stick Lenken · RT Gas · B/LB Drift · X/RB Hack · R3 Kamera · LB/RB im Menü Fahrzeug", 13, Ui.MUTED)
+	var hint := Ui.label("Tastatur: WASD/Pfeile · Shift/Space Drift · E/F Quick-Hack · C Kamera · Tab Rangliste · F11 Vollbild\nController: Stick Lenken · RT Gas · LB/RB Drift links/rechts · X/Y/B Hack · R3 Kamera · LB/RB im Menü Fahrzeug", 13, Ui.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(hint)
 	b_solo.grab_focus.call_deferred()

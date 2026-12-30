@@ -118,8 +118,8 @@ Die sechs Fahrzeuge haben detaillierte 3D-Modelle mit Glas, Innenraum und drehen
 |---|---|---|---|
 | Lenken | `A / D` oder `◀ / ▶` | Linker Stick / Steuerkreuz | Links ziehen |
 | Gas / Bremse | `W / S` oder `▲ / ▼` | `RT` / `LT` | Auto-Gas / `BREMS` |
-| Plasma-Drift | `Umschalt` (`Shift`) oder `Leertaste` | `B` oder `LB` | `DRIFT` |
-| Quick-Hack nutzen | `E`, `F` oder `Enter` | `A`, `X`, `Y` oder `RB` | `HACK` |
+| Plasma-Drift | `Umschalt` (`Shift`) oder `Leertaste` | `L1` driftet links, `R1` rechts | `DRIFT` |
+| Quick-Hack nutzen | `E`, `F` oder `Enter` | `X`, `Y` oder `B` | `HACK` |
 | Kamera wechseln (3rd-Person / Nah / Iso) | `C` | Rechter Stick drücken (`R3`) | – |
 | Rangliste / Chat | `Tab` / `T` | `Select` / D-Pad runter | – |
 | Pause / Vollbild | `Esc` / `F11` | `Start` | Tippen |

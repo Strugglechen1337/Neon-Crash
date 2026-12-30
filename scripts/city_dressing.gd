@@ -167,12 +167,15 @@ static func circuit(t: TrackBuilder, acc_a: Color, acc_b: Color, is_docks: bool)
 	var half := t.road_half_w
 	_remember_buildings(t)
 	var slot := 0
+	var tunnels: Array[int] = [3, t.waypoints.size() * 3 / 5]
 	for i in range(1, n, 3):
 		var p := pts[i]
 		var d := (pts[(i + 1) % n] - p).normalized()
 		var side := Vector2(-d.y, d.x)
 		# Unter den Neon-Rahmen und am Start bleibt der Gehweg frei.
-		var reserved := (i >= 30 and i <= 39) or (i >= 60 and i <= 69) or i <= 12
+		var reserved := i <= 12
+		for wp in tunnels:
+			reserved = reserved or (i >= wp * 10 and i <= wp * 10 + 9)
 		for sgn: float in [-1.0, 1.0]:
 			slot += 1
 			var out := side * sgn
@@ -226,7 +229,7 @@ static func circuit(t: TrackBuilder, acc_a: Color, acc_b: Color, is_docks: bool)
 				person(t, stand - out * 3.1 + dir * (float(k) - 2.0) * 1.5, face + PI, k + int(sgn) + 2)
 
 	# Neon-Tunnel auf zwei Abschnitten
-	for wp: int in [3, 6]:
+	for wp in tunnels:
 		neon_tunnel(t, pts, wp * 10 + 1, 7, half, acc_a, acc_b)
 
 
