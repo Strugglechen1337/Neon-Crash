@@ -10,7 +10,7 @@ func _assert(cond: bool, msg: String) -> void:
 func _initialize() -> void:
 	# 1. Roster-Vollständigkeit (alle 6 Fahrzeuge)
 	_assert(Data.VEHICLES.size() == 6, "6 vehicles in roster")
-	_assert(Data.HACKS.size() == 5, "5 Quick-Hacks defined")
+	_assert(Data.HACKS.size() == 6, "6 Quick-Hacks defined")
 	_assert(Data.MODES.size() == 3, "3 game modes defined")
 	_assert(Data.TRACKS.size() == 3, "3 tracks/arenas defined")
 

@@ -147,6 +147,34 @@ const VEHICLES := [
 ]
 
 const HACKS := {
+	"rocket": {
+		"id": "rocket",
+		"name": "RAKETEN",
+		"short": "RAKETE",
+		"color": Color("ff8c1a"),
+		"desc": "Drei Raketen mit leichter Zielsuche nach vorn.",
+	},
+	"minigun": {
+		"id": "minigun",
+		"name": "MINIGUN",
+		"short": "MG",
+		"color": Color("ffd23f"),
+		"desc": "Zwei Sekunden Dauerfeuer auf dem Dach.",
+	},
+	"laser": {
+		"id": "laser",
+		"name": "PLASMA-LASER",
+		"short": "LASER",
+		"color": Color("ff2a6a"),
+		"desc": "Lädt kurz auf und brennt dann durch alles, was voraus ist.",
+	},
+	"mine": {
+		"id": "mine",
+		"name": "HAFTMINE",
+		"short": "MINE",
+		"color": Color("ff4040"),
+		"desc": "Liegt hinter dir und geht hoch, wenn jemand darüberfährt.",
+	},
 	"emp": {
 		"id": "emp",
 		"name": "EMP-IMPULS",
@@ -154,37 +182,16 @@ const HACKS := {
 		"color": Color("00f0ff"),
 		"desc": "Schockwelle im Umkreis – Gegner stottern und verlieren Antrieb.",
 	},
-	"glitch": {
-		"id": "glitch",
-		"name": "GLITCH-SPUR",
-		"short": "GLITCH",
-		"color": Color("ff2a85"),
-		"desc": "Digitale Falle auf dem Asphalt – invertiert die Lenkung für 2 s.",
-	},
-	"drone": {
-		"id": "drone",
-		"name": "ZIEL-DROHNE",
-		"short": "DROHNE",
-		"color": Color("ffb833"),
-		"desc": "Verfolgt den Vordermann und wirft ihn mit einem Schubser aus der Kurve.",
-	},
 	"firewall": {
 		"id": "firewall",
 		"name": "FIREWALL-SCHILD",
 		"short": "SHIELD",
 		"color": Color("33ff99"),
-		"desc": "Blockiert 1 Angriff/Bandenprall und schützt in Wartungsschächten.",
-	},
-	"jammer": {
-		"id": "jammer",
-		"name": "SIGNAL-JAMMER",
-		"short": "JAMMER",
-		"color": Color("c44dff"),
-		"desc": "Comeback-Hack: Löst einen kurzen Lag-Spike bei den Führenden aus.",
+		"desc": "Blockiert 1 Treffer, Angriff oder harten Bandenprall.",
 	},
 }
 
-const HACK_KEYS := ["emp", "glitch", "drone", "firewall", "jammer"]
+const HACK_KEYS := ["rocket", "minigun", "laser", "mine", "emp", "firewall"]
 ## So lange dreht das Glücksrad, bevor ein Item benutzt werden kann.
 const ROLL_TIME := 1.6
 

@@ -299,6 +299,9 @@ func _make_sparks(pos: Vector3, count: int, lifetime: float, velocity: float, pa
 
 
 var _damage_smoke: CPUParticles3D
+var _fire: CPUParticles3D
+var _shield: Node3D
+var _tires: Array[CPUParticles3D] = []
 var _body: MeshInstance3D
 var _pristine: Mesh
 var _surfaces: Array = []  # Netzdaten dieses Autos, sobald es Beulen hat
@@ -425,34 +428,56 @@ func show_damage(health: float, wrecked: bool) -> void:
 	if _damage_smoke == null:
 		if not on:
 			return
-		_damage_smoke = CPUParticles3D.new()
-		_damage_smoke.position = Vector3(0, 0.9, -1.1)
-		_damage_smoke.amount = 28
-		_damage_smoke.lifetime = 1.1
+		_damage_smoke = Fx.flipbook("smoke", 16, 1.7, 2.1)
+		_damage_smoke.position = Vector3(0, 0.85, -1.1)
 		_damage_smoke.direction = Vector3.UP
-		_damage_smoke.spread = 24.0
-		_damage_smoke.gravity = Vector3(0, 2.4, 0)
+		_damage_smoke.spread = 22.0
+		_damage_smoke.gravity = Vector3(0, 2.2, 0)
 		_damage_smoke.initial_velocity_min = 0.6
-		_damage_smoke.initial_velocity_max = 1.8
-		var puff := QuadMesh.new()
-		puff.size = Vector2(1.1, 1.1)
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.vertex_color_use_as_albedo = true
-		mat.albedo_texture = load("res://assets/textures/arcade_fx_20261229/kenney_smoke_05.png")
-		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		mat.particles_anim_h_frames = 1
-		mat.particles_anim_v_frames = 1
-		puff.material = mat
-		_damage_smoke.mesh = puff
-		var fade := Gradient.new()
-		fade.set_color(0, Color(1, 1, 1, 0.75))
-		fade.set_color(1, Color(1, 1, 1, 0.0))
-		_damage_smoke.color_ramp = fade
+		_damage_smoke.initial_velocity_max = 1.7
 		add_child(_damage_smoke)
+		_fire = Fx.flipbook("fire", 7, 0.9, 1.7, Color.WHITE, true, true)
+		_fire.position = Vector3(0, 0.7, -1.0)
+		_fire.direction = Vector3.UP
+		_fire.spread = 30.0
+		_fire.initial_velocity_min = 0.8
+		_fire.initial_velocity_max = 2.4
+		add_child(_fire)
 	_damage_smoke.emitting = on
-	_damage_smoke.color = Color("ff7a1e") if wrecked else (Color("17181c") if health < 0.3 else Color("5a5e66"))
+	_damage_smoke.color = Color("55504c") if wrecked else (Color("2a2b30") if health < 0.3 else Color("8d929c"))
+	_fire.emitting = wrecked or health < 0.2
+
+
+## Kristallkugel über dem Auto, solange der Schild hält.
+func shield(on: bool) -> void:
+	if _shield == null:
+		if not on:
+			return
+		_shield = Fx.prop("shield_powerup", 0.55)
+		_shield.position = Vector3(0, 2.25, 0)
+		add_child(_shield)
+	_shield.visible = on
+	if on:
+		_shield.rotation.y = fmod(Time.get_ticks_msec() / 400.0, TAU)
+
+
+## Reifenqualm beim Driften.
+func tire_smoke(on: bool) -> void:
+	if _tires.is_empty():
+		if not on:
+			return
+		for side: float in [-1.0, 1.0]:
+			var p := Fx.flipbook("smoke", 14, 1.0, 1.5, Color(0.9, 0.92, 0.98, 0.5))
+			p.position = Vector3(side * half_width * 0.85, 0.25, 1.35)
+			p.direction = Vector3(0, 0.5, 1.0)
+			p.spread = 35.0
+			p.initial_velocity_min = 0.8
+			p.initial_velocity_max = 2.6
+			p.gravity = Vector3(0, 0.9, 0)
+			add_child(p)
+			_tires.append(p)
+	for p in _tires:
+		p.emitting = on
 
 
 func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: float, shield_hp: int, emp_t: float, glitch_t: float, in_blackout: bool) -> void:

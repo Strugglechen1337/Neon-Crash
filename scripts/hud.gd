@@ -240,7 +240,7 @@ func _draw_slot(sz: Vector2, r: Racer) -> void:
 			Sfx.play("tick", -12.0)
 	elif _slot_step != -1:
 		_slot_step = -1
-		Sfx.play("click", -6.0)
+		Sfx.play("win", -6.0)
 
 
 func _icon(id: String) -> Texture2D:

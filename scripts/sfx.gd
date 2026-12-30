@@ -3,6 +3,14 @@ extends Node
 ## UI-Klicks, Countdown, Nachbrenner, Ramm-Aufprall, Quick-Hacks, Schutzschild & dezenter Synth-Puls.
 
 const RATE := 22050
+const PACK_DIR := "res://assets/sfx/pack2/%s.wav"
+const PACK := {
+	"beep": "countdown_beep", "go": "go", "tick": "wheel_click", "win": "wheel_win",
+	"boost": "boost", "shield": "shield", "shield_hit": "shield_hit", "emp": "emp", "finish": "finish",
+	"crash": "impact_heavy", "bump": "impact_medium", "scrape": "impact_light", "rail": "impact_guardrail",
+	"boom": "explosion_close", "boom_far": "explosion_far", "rocket": "rocket_launch",
+	"laser": "laser_fire", "charge": "laser_charge", "mine": "mine_armed",
+}
 
 var volume := 0.8
 var music := 0.40
@@ -10,9 +18,10 @@ var music := 0.40
 var _samples := {}
 var _players: Array[AudioStreamPlayer] = []
 var _music_player: AudioStreamPlayer
-var _engine_player: AudioStreamPlayer
+var _engines: Array[AudioStreamPlayer] = []  # tief, mittel, hoch
+var _skid_player: AudioStreamPlayer
 var _headless := false
-var _last_drift_tier := 0
+var listener := Vector2.INF  # Position des eigenen Autos
 
 
 func _ready() -> void:
@@ -32,25 +41,35 @@ func _ready() -> void:
 	_samples["hack"] = _load_or("hack", _tone(980.0, 260.0, 0.28, 0.45, "square"))
 	_samples["shield"] = _load_or("shield", _tone(420.0, 840.0, 0.24, 0.38, "sine"))
 	_samples["crash"] = _load_or("crash", _noise(0.24, 0.55))
-	var drift_sound := "res://assets/sfx/arcade_pack_20261229/drift_squeal_short.ogg"
-	if ResourceLoader.exists(drift_sound):
-		_samples["drift_squeal"] = load(drift_sound)
+	# Aufnahmen aus dem Asset-Paket ersetzen die erzeugten Töne
+	for id: String in PACK:
+		var path := PACK_DIR % PACK[id]
+		if ResourceLoader.exists(path):
+			_samples[id] = load(path)
+	_skid_player = _loop_player("tire_skid_loop_cc0")
+	for name: String in ["engine_low", "engine_mid", "engine_high"]:
+		_engines.append(_loop_player(name))
 
 	_music_player = AudioStreamPlayer.new()
 	add_child(_music_player)
 
-	_engine_player = AudioStreamPlayer.new()
-	var engine_path := "res://assets/sfx/arcade_pack_20261229/engine_loop_0.wav"
-	if ResourceLoader.exists(engine_path):
-		var engine: AudioStreamWAV = load(engine_path).duplicate()
-		engine.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		engine.loop_begin = 0
-		engine.loop_end = roundi(engine.get_length() * engine.mix_rate)
-		_engine_player.stream = engine
-	else:
-		_engine_player.stream = _engine_loop()
-	_engine_player.volume_db = -80.0
-	add_child(_engine_player)
+
+
+## Kopie mit eingeschalteter Endlosschleife.
+func looped(name: String) -> AudioStreamWAV:
+	var w: AudioStreamWAV = load(PACK_DIR % name).duplicate()
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = roundi(w.get_length() * w.mix_rate)
+	return w
+
+
+func _loop_player(name: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = looped(name)
+	p.volume_db = -80.0
+	add_child(p)
+	return p
 
 
 func _load_or(id: String, fallback: AudioStream) -> AudioStream:
@@ -64,11 +83,13 @@ func _load_or(id: String, fallback: AudioStream) -> AudioStream:
 
 
 func _music_stream(is_race: bool) -> AudioStream:
-	var paths := ["res://assets/music/match1.ogg", "res://assets/music/match2.ogg", "res://assets/music/match3.ogg"] if is_race else ["res://assets/music/menue.ogg"]
+	var paths := ["res://assets/music/match1.ogg", "res://assets/music/match2.ogg", "res://assets/music/match3.ogg", "res://assets/music/match4.ogg"] if is_race else ["res://assets/music/menue.ogg"]
 	var valid := paths.filter(func(p: String) -> bool: return ResourceLoader.exists(p))
 	if not valid.is_empty():
 		var st: AudioStream = load(valid.pick_random())
 		if st:
+			if st is AudioStreamOggVorbis:
+				st.loop = true
 			return st
 	return _synth_loop(is_race)
 
@@ -88,11 +109,17 @@ func play(kind: String, db := -4.0) -> void:
 			return
 
 
+## Geräusch an einem Ort der Strecke: weiter weg = leiser.
+func world(kind: String, at: Vector2, db := -4.0) -> void:
+	var far := at.distance_to(listener) if listener != Vector2.INF else 0.0
+	if far < 80.0:
+		play(kind, db - far * 0.3)
+
+
 func start_music() -> void:
 	if _headless or _music_player == null:
 		return
-	if _engine_player and _engine_player.playing:
-		_engine_player.stop()
+	stop_engine()
 	if music <= 0.01:
 		_music_player.stop()
 		return
@@ -103,7 +130,6 @@ func start_music() -> void:
 
 
 func start_race_music() -> void:
-	_last_drift_tier = 0
 	if _headless or _music_player == null:
 		return
 	if music > 0.01:
@@ -112,22 +138,32 @@ func start_race_music() -> void:
 		_music_player.play()
 	else:
 		_music_player.stop()
-	if _engine_player and volume > 0.01:
-		_engine_player.play()
+	if volume > 0.01:
+		for p in _engines:
+			p.play()
+		_skid_player.play()
 
 
+## Drei Motorschichten, weich nach Tempo überblendet; Reifen quietschen beim Drift.
 func update_engine(speed: float, drift_tier: int, boosting: bool) -> void:
-	if _headless or _engine_player == null:
+	if _headless or _engines.is_empty():
 		return
-	if volume <= 0.01:
-		_engine_player.volume_db = -80.0
-		return
-	if drift_tier > 0 and _last_drift_tier == 0 and speed > 8.0:
-		play("drift_squeal", -17.0)
-	_last_drift_tier = drift_tier
 	var norm := clampf(speed / (50.0 * Data.TEMPO), 0.0, 1.4)
-	_engine_player.pitch_scale = 0.72 + norm * 0.95 + float(drift_tier) * 0.12 + (0.22 if boosting else 0.0)
-	_engine_player.volume_db = (-29.0 + norm * 8.0) + linear_to_db(volume)
+	var centers := [0.05, 0.5, 1.0]
+	for i in 3:
+		var share := clampf(1.0 - absf(minf(norm, 1.0) - float(centers[i])) * 2.0, 0.0, 1.0)
+		var p := _engines[i]
+		p.pitch_scale = 0.8 + (norm - float(centers[i])) * 0.5 + norm * 0.25 + (0.15 if boosting else 0.0)
+		p.volume_db = -80.0 if volume <= 0.01 or share <= 0.01 else -17.0 + norm * 4.0 + linear_to_db(volume * share)
+	var skid := drift_tier > 0 and speed > 8.0 and volume > 0.01
+	_skid_player.volume_db = -16.0 + linear_to_db(volume) if skid else -80.0
+
+
+func stop_engine() -> void:
+	for p in _engines:
+		p.stop()
+	if _skid_player:
+		_skid_player.stop()
 
 
 func _tone(f0: float, f1: float, dur: float, amp: float, wave: String) -> AudioStreamWAV:
@@ -151,7 +187,7 @@ func _tone(f0: float, f1: float, dur: float, amp: float, wave: String) -> AudioS
 	return _wav(data, false)
 
 
-func _noise(dur: float, amp: float) -> AudioStreamWAV:
+func _noise(dur: float, amp: float, soft := 0.35) -> AudioStreamWAV:
 	var n := int(RATE * dur)
 	var data := PackedByteArray()
 	data.resize(n * 2)
@@ -159,22 +195,10 @@ func _noise(dur: float, amp: float) -> AudioStreamWAV:
 	for i in n:
 		var t := float(i) / float(maxi(1, n))
 		var raw := randf_range(-1.0, 1.0)
-		lp = lerpf(lp, raw, 0.35)
+		lp = lerpf(lp, raw, soft)
 		var v := clampi(int(lp * amp * (1.0 - t) * 32000.0), -32767, 32767)
 		data.encode_s16(i * 2, v)
 	return _wav(data, false)
-
-
-func _engine_loop() -> AudioStreamWAV:
-	var dur := 0.5
-	var n := int(RATE * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in n:
-		var t := float(i) / float(RATE)
-		var s := 0.55 * sin(TAU * 72.0 * t) + 0.30 * sin(TAU * 144.0 * t) + 0.15 * sin(TAU * 216.0 * t)
-		data.encode_s16(i * 2, clampi(int(s * 9000.0), -32767, 32767))
-	return _wav(data, true)
 
 
 func _synth_loop(fast: bool) -> AudioStreamWAV:

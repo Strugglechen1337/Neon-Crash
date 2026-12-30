@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.9.0 – Waffen, Effekte, neue Stadt
+- Neue Waffen: Raketen, Minigun, Plasma-Laser und Haftmine; Drohne, Glitch-Spur und Jammer entfallen.
+- Animierte Explosionen, Rauch, Feuer und Funken; Reifenqualm beim Drift.
+- Fünf neue Musikstücke, Motor in drei Stufen, neue Aufprall-, Waffen- und Reifengeräusche.
+- Strecken mit neuem Asphalt und Himmel, Startampel, Neon-Tunnel, Zuschauern, Läden, Reklame und Containern.
+- Netzwerk: alle Mitspieler brauchen 0.9.0.
+
 ## 0.8.1 – Dellen, Schleudern, ruhigere Steuerung
 - Treffer verbeulen das Blech; Funken und Splitter.
 - Seitlich getroffene Autos drehen sich und geraten ins Schleudern.

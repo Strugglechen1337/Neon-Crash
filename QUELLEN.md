@@ -28,18 +28,19 @@ Alle 6 Fahrzeugmodelle stammen von [Mint](https://mint.gg/free-3d-models) (**CC0
 
 Die neuen Assets wurden eigens für die Nutzung und Bearbeitung im Projekt erstellt. Keine zusätzlichen Drittanbieter-Assetlizenzen oder Quellenangaben erforderlich. Details zur technischen Prüfung: [Asset-Update](docs/ASSET-UPDATE-2026-12-28.md).
 
-## Eigene Originalmusik
+## Eigene Originalmusik (30.12.2026)
 
-| Einsatz | Titel | BPM | Länge |
-|---|---|---:|---:|
-| Menü (menue.ogg) | Afterglow Terminal | 100 | 115,20 s |
-| Rennen 1 (match1.ogg) | Overdrive Alley | 150 | 76,80 s |
-| Rennen 2 (match2.ogg) | Chrome Pursuit | 168 | 68,57 s |
-| Rennen 3 / Arena (match3.ogg) | Last Lap Voltage | 140 | 82,29 s |
+Fünf für Neon-Crash erzeugte Stücke (prozedurale Synthese, Dotty / OpenAI), ohne fremde Melodien oder Samples.
 
-Die Rennstücke entstehen mit `tools/make_race_music.py`. Die Item-Symbole in `assets/textures/items` sind eigene Grafiken aus `tools/make_item_icons.py`.
+| Einsatz | Titel | BPM |
+|---|---|---:|
+| Menü (menue.ogg) | Rain Above Sector Zero | 100 |
+| Rennen (match1.ogg) | Neon Slipstream | 148 |
+| Rennen (match2.ogg) | Glass Circuit | 160 |
+| Rennen (match3.ogg) | Midnight Compression | 174 |
+| Rennen (match4.ogg) | Voltage Undertow | 168 |
 
-Vier neu komponierte, loopfähige Synthwave-Tracks, erzeugt aus lokalen Oszillatoren, eigenen Harmonien, Melodien, Rhythmen und Effekten. Keine bestehenden Songs, Fremdaufnahmen oder Samples.
+Die Item-Symbole in `assets/textures/items` sind eigene Grafiken aus `tools/make_item_icons.py`.
 
 ### Frühere Musik (ersetzt; Credits nur für Altdateien)
 
@@ -107,3 +108,30 @@ Grab3D: laut Quelle prozedurale Blender-Skripte mit KI-Programmierassistenz; kei
 | `assets/models/street/motel.glb` | [Neon sign Motel in 3 types - Black vizual](https://sketchfab.com/3d-models/none-794708f56b4e454caec677701781bca0) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `assets/models/street/ramen-stand.glb` | [Ramen Stand – Grab3D](https://grab3d.com/models/buildings/ramen-stand/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `assets/models/street/noodle-shop-front.glb` | [Noodle Shop Front – Grab3D](https://grab3d.com/models/buildings/noodle-shop-front/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+## Waffen, Effekte, Geräusche und Stadt (30.12.2026)
+
+### Eigene Werke (für Neon-Crash erzeugt, Dotty / OpenAI)
+- Waffenmodelle `assets/models/weapons/*.glb`
+- Effekt-Bildfolgen `assets/textures/fx/*.png`
+- `countdown_beep.wav`, `go.wav`, `mine_armed.wav`
+
+### Geräusche `assets/sfx/pack2` – CC0 1.0
+| Datei | Urheber und Quelle |
+|---|---|
+| engine_low / mid / high | domasx2, [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops) |
+| tire_skid_loop_cc0 | Dorian Clair, [Screeching tires](https://bigsoundbank.com/screeching-tires-1-s2368.html) |
+| impact_light / medium / heavy / guardrail | Joseph Sardin ([BigSoundBank](https://bigsoundbank.com)), Dorian Clair, Kenney |
+| boost, shield, wheel_click, wheel_win, finish | Kenney ([Sci-Fi Sounds](https://opengameart.org/content/sci-fi-sounds), [Interface Sounds](https://opengameart.org/content/interface-sounds)) |
+| emp, shield_hit | Joseph Sardin, faxcorp ([Electricity Pack](https://opengameart.org/content/electricity-game-sound-pack)), Kenney |
+| rocket_launch, minigun_loop, laser_fire | Kenney, Sci-Fi Sounds |
+| laser_charge | faxcorp, Electricity Pack |
+| explosion_close / far | Kenney, Joseph Sardin ([Explosion #1](https://bigsoundbank.com/explosion-1-s1807.html)) |
+
+### Stadtmodelle `assets/models/city`
+- [Grab3D](https://grab3d.com/models/) – CC0 1.0: billboard, camera-drone, cardboard-box-stack, construction-barrier, cyberpunk-building, dumpster, grandstand, noodle-shop-front, record-store-front, retro-video-store-front, shipping-container-proz, start-light-gantry, utility-cabinet
+- Zuschauer (man-in-hoodie, man-with-backpack, woman-in-denim-jacket, woman-in-tracksuit): [vinish.dev](https://vinish.dev/free-3d-models/casual-people) – [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); im Spiel skaliert und abgedunkelt
+
+### Himmel und Asphalt – Poly Haven, CC0 1.0
+- [modern_buildings_night](https://polyhaven.com/a/modern_buildings_night) (Greg Zaal) als `night_city.hdr`
+- [asphalt_track](https://polyhaven.com/a/asphalt_track) (Dimitrios Savva), auf 1024 px verkleinert, AO und Rauheit zusammengefasst

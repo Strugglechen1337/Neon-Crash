@@ -382,9 +382,9 @@ func _handle_track_interactions(dt: float, track: TrackBuilder) -> void:
 func _pick_hack() -> String:
 	# Comeback-Gewichtung: Signal-Jammer häufiger für hintere Plätze
 	if race_rank >= 4 and randf() < 0.35:
-		return "jammer"
+		return "rocket"
 	if race_rank == 1 and randf() < 0.4:
-		return ["glitch", "firewall", "emp"].pick_random()
+		return ["mine", "firewall", "emp"].pick_random()
 	return Data.HACK_KEYS.pick_random()
 
 
@@ -547,6 +547,8 @@ func _sync_transform(dt: float, track: TrackBuilder) -> void:
 	if visual:
 		visual.update_fx(dt, speed, steer_val, drift_tier, boost_t, shield_hp, emp_t, glitch_t, track.in_blackout(pos))
 		visual.show_damage(hp / hp_max, wreck_t > 0.0)
+		visual.shield(shield_hp > 0)
+		visual.tire_smoke((drifting or drift_tier > 0 or stun_t > 0.0) and speed > 7.0)
 		if dent_n != _dent_shown:
 			if dent_n == 0:
 				visual.repair()
@@ -600,7 +602,8 @@ func compute_bot_input(dt: float, track: TrackBuilder, racers: Array[Racer], dif
 
 	var use_hack := false
 	if not held_hack.is_empty() and _bot_hack_t <= 0.0:
-		use_hack = true
+		# Zielwaffen erst abfeuern, wenn jemand vor der Haube ist
+		use_hack = not held_hack in ["rocket", "minigun", "laser"] or _has_target(racers)
 		_bot_hack_t = randf_range(2.0, 4.5)
 
 	return {
@@ -609,3 +612,12 @@ func compute_bot_input(dt: float, track: TrackBuilder, racers: Array[Racer], dif
 		"drift": sharp and diff >= 1,
 		"hack": use_hack,
 	}
+
+
+func _has_target(racers: Array[Racer]) -> bool:
+	for other in racers:
+		if other != self and not other.eliminated:
+			var to := other.pos - pos
+			if to.length() < 40.0 and absf(forward_vec().angle_to(to)) < 0.3:
+				return true
+	return false

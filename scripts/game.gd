@@ -27,8 +27,7 @@ var cam: Camera3D
 var controls: Controls
 
 # Aktive Quick-Hack-Welt-Objekte
-var glitch_patches: Array[Dictionary] = []  # {pos: Vector2, owner: int, life: float, node: Node3D}
-var homing_drones: Array[Dictionary] = []   # {pos: Vector2, owner: int, target: int, life: float, node: Node3D}
+var weapons: Weapons
 var emp_rings: Array[Dictionary] = []       # {node: MeshInstance3D, life: float, max_life: float}
 
 var _peer_inputs := {}  # peer_id -> input dict
@@ -81,6 +80,14 @@ func start(match_cfg: Dictionary) -> void:
 	if local_racer == null and not racers.is_empty():
 		local_racer = racers[0]
 
+	weapons = Weapons.new()
+	weapons.racers = racers
+	weapons.authority = Net.is_host()
+	weapons.mode = mode
+	weapons.hit.connect(_on_hit_event)
+	weapons.blast.connect(_on_weapon_blast)
+	add_child(weapons)
+
 	cam = Camera3D.new()
 	cam.fov = 62.0
 	cam.far = 420.0
@@ -132,14 +139,9 @@ func cleanup() -> void:
 			r.queue_free()
 	racers.clear()
 	local_racer = null
-	for g in glitch_patches:
-		if is_instance_valid(g.node):
-			g.node.queue_free()
-	glitch_patches.clear()
-	for d in homing_drones:
-		if is_instance_valid(d.node):
-			d.node.queue_free()
-	homing_drones.clear()
+	if is_instance_valid(weapons):
+		weapons.clear()
+		weapons.queue_free()
 	for e in emp_rings:
 		if is_instance_valid(e.node):
 			e.node.queue_free()
@@ -204,7 +206,8 @@ func _physics_process(dt: float) -> void:
 					inp["hack"] = false
 			r.step(dt, inp, track, racers, can_move)
 
-		_step_world_hacks(dt)
+		_step_emp_visuals(dt)
+		weapons.step(dt)
 		_update_rankings_and_rules(dt, can_move)
 
 		if Net.online:
@@ -219,9 +222,11 @@ func _physics_process(dt: float) -> void:
 		for r in racers:
 			r.interpolate_client(dt, track)
 		_step_emp_visuals(dt)
+		weapons.step(dt)
 
 	_place_camera(dt)
 	if is_instance_valid(local_racer):
+		Sfx.listener = local_racer.pos
 		Sfx.update_engine(local_racer.speed, local_racer.drift_tier, local_racer.boost_t > 0.0)
 
 
@@ -299,7 +304,7 @@ func _on_near_miss(r: Racer) -> void:
 
 func _on_hit_event(attacker: Racer, victim: Racer, reason: String) -> void:
 	if attacker == local_racer or victim == local_racer:
-		Sfx.play("crash", -2.0 if reason != "RAM" else -6.0)
+		Sfx.play("crash" if reason == "WRACK" else "bump", -4.0)
 		_shake = maxf(_shake, 0.65)
 	if reason == "WRACK":
 		feed_event.emit("%s zerlegt %s!" % [attacker.racer_name, victim.racer_name], Ui.MAGENTA)
@@ -312,33 +317,21 @@ func _on_hit_event(attacker: Racer, victim: Racer, reason: String) -> void:
 
 func _on_hack_used(r: Racer, hack_id: String) -> void:
 	var hdata: Dictionary = Data.HACKS.get(hack_id, {})
-	_blast(r.pos, hdata.get("color", Color.WHITE), r == local_racer)
-	if r == local_racer:
-		Sfx.play("hack", -3.0)
+	if Weapons.handles(hack_id):
+		weapons.fire(r, hack_id)
+	else:
+		_blast(r.pos, hdata.get("color", Color.WHITE), r == local_racer)
+		Sfx.world("emp" if hack_id == "emp" else "shield", r.pos, -3.0)
 	match hack_id:
 		"emp":
 			_spawn_emp_ring(r.pos, 18.0)
+			Fx.sheet(self, Vector3(r.pos.x, 1.4, r.pos.y), "electric_sparks", 14.0, 0.9, true)
 			for other in racers:
 				if other != r and not other.eliminated and other.pos.distance_to(r.pos) < 18.0:
 					if other.apply_emp(2.0):
 						if mode == "arena":
 							r.arena_score += 35
 						_on_hit_event(r, other, "EMP")
-		"glitch":
-			var behind := r.pos - r.forward_vec() * 3.8
-			_spawn_glitch_patch(behind, r.rid)
-		"drone":
-			var target_r := _find_ahead_target(r)
-			if target_r:
-				_spawn_homing_drone(r.pos + r.forward_vec() * 2.5, r.rid, target_r.rid)
-		"firewall":
-			if r == local_racer:
-				Sfx.play("shield", -3.0)
-		"jammer":
-			for other in racers:
-				if other != r and not other.eliminated and other.race_rank < r.race_rank:
-					other.apply_jammer(2.3)
-			feed_event.emit("%s zündet SIGNAL-JAMMER!" % r.racer_name, Color("c44dff"))
 	if Net.online and Net.is_host():
 		_broadcast_hack.rpc(r.rid, hack_id, r.pos.x, r.pos.y)
 	if not hdata.is_empty() and r == local_racer:
@@ -348,10 +341,15 @@ func _on_hack_used(r: Racer, hack_id: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _broadcast_hack(rid: int, hack_id: String, x: float, y: float) -> void:
 	var hdata: Dictionary = Data.HACKS.get(hack_id, {})
+	var shooter := _racer_by_id(rid)
+	if Weapons.handles(hack_id):
+		if shooter:
+			weapons.fire(shooter, hack_id)
+		return
 	_blast(Vector2(x, y), hdata.get("color", Color.WHITE), is_instance_valid(local_racer) and local_racer.rid == rid)
 	if hack_id == "emp":
 		_spawn_emp_ring(Vector2(x, y), 18.0)
-	Sfx.play("hack", -6.0)
+	Sfx.world("emp" if hack_id == "emp" else "shield", Vector2(x, y), -6.0)
 
 
 ## Auslöse-Effekt: Lichtblitz, Funkenwolke, Druckwelle; beim eigenen Auto auch Wackler und Farbblitz.
@@ -402,21 +400,6 @@ func _blast(p: Vector2, col: Color, own: bool) -> void:
 		flash.emit(col)
 
 
-func _find_ahead_target(shooter: Racer) -> Racer:
-	var best: Racer = null
-	var best_d := 1e9
-	for other in racers:
-		if other == shooter or other.eliminated:
-			continue
-		if mode != "arena" and other.race_rank == shooter.race_rank - 1:
-			return other
-		var d := shooter.pos.distance_to(other.pos)
-		if d < best_d:
-			best_d = d
-			best = other
-	return best
-
-
 func _spawn_emp_ring(p: Vector2, _radius: float) -> void:
 	var mi := MeshInstance3D.new()
 	var tm := TorusMesh.new()
@@ -433,100 +416,6 @@ func _spawn_emp_ring(p: Vector2, _radius: float) -> void:
 	mi.position = Vector3(p.x, 0.6, p.y)
 	add_child(mi)
 	emp_rings.append({"node": mi, "life": 0.45, "max_life": 0.45})
-
-
-func _spawn_glitch_patch(p: Vector2, owner_rid: int) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(p.x, 0.12, p.y)
-	add_child(root)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.16, 0.52, 0.78)
-	mat.emission_enabled = true
-	mat.emission = Color("ff2a85")
-	mat.emission_energy_multiplier = 3.2
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for i in 4:
-		var tile := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(randf_range(1.6, 3.0), 0.06, randf_range(1.4, 2.8))
-		tile.mesh = bm
-		tile.material_override = mat
-		tile.position = Vector3(randf_range(-1.4, 1.4), 0.02 * i, randf_range(-1.4, 1.4))
-		root.add_child(tile)
-	glitch_patches.append({"pos": p, "owner": owner_rid, "life": 12.0, "node": root})
-
-
-func _spawn_homing_drone(p: Vector2, owner_rid: int, target_rid: int) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(p.x, 1.5, p.y)
-	add_child(root)
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.65
-	sm.height = 1.1
-	mi.mesh = sm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("ffb833")
-	mat.emission_enabled = true
-	mat.emission = Color("ff8c1a")
-	mat.emission_energy_multiplier = 4.0
-	mi.material_override = mat
-	root.add_child(mi)
-	homing_drones.append({"pos": p, "owner": owner_rid, "target": target_rid, "life": 7.0, "node": root})
-
-
-func _step_world_hacks(dt: float) -> void:
-	_step_emp_visuals(dt)
-
-	for i in range(glitch_patches.size() - 1, -1, -1):
-		var g := glitch_patches[i]
-		g.life = float(g.life) - dt
-		var remove: bool = float(g.life) <= 0.0
-		for r in racers:
-			if r.eliminated or (r.rid == int(g.owner) and float(g.life) > 10.8):
-				continue
-			if r.pos.distance_to(g.pos) < 3.4:
-				if r.apply_glitch(2.0):
-					if mode == "arena":
-						var atk := _racer_by_id(int(g.owner))
-						if atk:
-							atk.arena_score += 30
-					feed_event.emit("%s fährt in GLITCH-SPUR!" % r.racer_name, Ui.MAGENTA)
-				remove = true
-				break
-		if remove:
-			if is_instance_valid(g.node):
-				g.node.queue_free()
-			glitch_patches.remove_at(i)
-
-	for i in range(homing_drones.size() - 1, -1, -1):
-		var d := homing_drones[i]
-		d.life = float(d.life) - dt
-		var tgt := _racer_by_id(int(d.target))
-		var remove: bool = float(d.life) <= 0.0 or tgt == null or tgt.eliminated
-		if not remove:
-			var to_t := tgt.pos - Vector2(d.pos)
-			var dist := to_t.length()
-			if dist < 2.2:
-				var side_push := tgt.right_vec() * (28.0 if randf() > 0.5 else -28.0)
-				if tgt.apply_knockback(side_push * Data.TEMPO):
-					tgt.spin = 4.5 if randf() > 0.5 else -4.5
-					tgt.stun_t = 0.9
-					tgt.take_damage(25.0)
-					var atk := _racer_by_id(int(d.owner))
-					if atk:
-						if mode == "arena":
-							atk.arena_score += 40
-						_on_hit_event(atk, tgt, "ZIEL-DROHNE")
-				remove = true
-			else:
-				var dir := to_t / maxf(0.01, dist)
-				d.pos = Vector2(d.pos) + dir * 56.0 * dt
-				d.node.position = Vector3(d.pos.x, 1.55 + sin(elapsed * 18.0) * 0.25, d.pos.y)
-		if remove:
-			if is_instance_valid(d.node):
-				d.node.queue_free()
-			homing_drones.remove_at(i)
 
 
 func _step_emp_visuals(dt: float) -> void:
@@ -689,3 +578,10 @@ func _place_camera(dt: float) -> void:
 
 	var target_fov := (68.0 if cam_mode == 1 else 64.0) + speed_norm * 6.0 + (8.0 if boosting else 0.0)
 	cam.fov = lerpf(cam.fov, target_fov, minf(1.0, dt * 6.5))
+
+
+## Explosionen in der Nähe rütteln an der Kamera.
+func _on_weapon_blast(at: Vector3, strength: float) -> void:
+	if is_instance_valid(local_racer):
+		var near := 1.0 - local_racer.pos.distance_to(Vector2(at.x, at.z)) / 35.0
+		_shake = maxf(_shake, clampf(near, 0.0, 1.0) * strength)

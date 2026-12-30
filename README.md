@@ -4,7 +4,7 @@
 
 <p align="center">
 <b>Cyberpunk LAN- &amp; Online-Fun-Racer für Windows, Linux und Android (auch AYN Thor).</b><br>
-Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein gegen Cyber-Bots oder gemeinsam im WLAN und übers Internet – ohne Cloud-Zwang.
+Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 6 Waffen und Hacks, 3 Spielmodi. Allein gegen Cyber-Bots oder gemeinsam im WLAN und übers Internet – ohne Cloud-Zwang.
 </p>
 
 <p align="center">
@@ -38,7 +38,7 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 5 Quick-Hacks, 3 Spielmodi. Allein g
 - **6 unverwechselbare Fahrzeuge:** Vom flachen Widebody-Drifter bis zum schweren Rally-Raid-Renner – jedes mit eigener Masse, Drift-Charakteristik und eigenem 3D-Modell.
 - **3-Stufen Plasma-Drift:** Driften lädt den Kondensator über **Cyan → Orange → Magenta** auf und zündet beim Loslassen den Nachbrenner samt Neon-Reifenspuren.
 - **Overclock-Leiste (Near Miss):** Knappes Vorbeirasen an Banden oder Gegnern füllt automatisch den Mini-Boost.
-- **5 Quick-Hacks:** *EMP-Impuls*, *Glitch-Spur* (invertierte Lenkung), *Ziel-Drohne*, *Firewall-Schild* und *Signal-Jammer* als Comeback-Item.
+- **6 Waffen und Hacks:** *Raketen*, *Minigun*, *Plasma-Laser*, *Haftmine*, *EMP-Impuls* und *Firewall-Schild*, dazu Rammen mit Dellen, Schleudern und Wracks.
 - **Lebendige Megacity-Strecken:** Regenfeuchter PBR-Asphalt, Holo-Checkpoints, Hochbahn-Brücken, Neon-Marktstände, Boost-Pads, Sicherheits-Schotts, Transportdrohnen, Stromausfall-Zonen und Wartungsschacht-Abkürzungen.
 - **3 Modi für den LAN-Abend:** *City-Circuit*, *Blackout-Elimination* (alle 20 s fliegt der Letzte raus) und *Scrap-Arena* (Ramm- & Hack-Deathmatch).
 - **Zero-Config LAN & Serverloses Internet:** Lobbys erscheinen automatisch im WLAN; übers Internet reicht ein 15-stelliger Einladungscode per UPnP.
@@ -81,11 +81,12 @@ Die sechs Fahrzeuge haben detaillierte 3D-Modelle mit Glas, Innenraum und drehen
 
 | Quick-Hack | Effekt |
 |---|---|
-| **EMP-Impuls** | Schockwelle im Umkreis – Gegner verlieren kurz den Antrieb (Stottern) |
-| **Glitch-Spur** | Digitale Falle auf dem Asphalt – wer durchfährt, lenkt 2 Sekunden invertiert |
-| **Ziel-Drohne** | Verfolgt den Vordermann und wirft ihn mit einem Schubser aus der Kurve |
-| **Firewall-Schild** | Blockiert 1 Angriff oder Bandenprall und schützt in Wartungsschächten |
-| **Signal-Jammer** | Comeback-Hack: kurzer Tempo-Lag bei allen Führenden |
+| **Raketen** | Drei Raketen mit leichter Zielsuche nach vorn |
+| **Minigun** | Zwei Sekunden Dauerfeuer, bremst den Getroffenen |
+| **Plasma-Laser** | Lädt kurz auf und trifft alles in gerader Linie voraus |
+| **Haftmine** | Liegt hinter dir, explodiert bei Berührung und stört kurz die Lenkung |
+| **EMP-Impuls** | Schockwelle im Umkreis, Gegner stottern |
+| **Firewall-Schild** | Blockt einen Treffer |
 
 ---
 

@@ -156,11 +156,11 @@ static func wet_asphalt_mat(tint := Color(0.42, 0.46, 0.54), wetness := 0.88, ar
 		if ResourceLoader.exists("res://assets/textures/asphalt_arm.jpg"):
 			sm.set_shader_parameter("arm_tex", load("res://assets/textures/asphalt_arm.jpg"))
 		if arcade_surface:
-			var base := "res://assets/textures/arcade_pack_20261229/wet_asphalt_dark_"
-			if ResourceLoader.exists(base + "albedo.jpg") and ResourceLoader.exists(base + "normal.jpg") and ResourceLoader.exists(base + "arm.png"):
+			var base := "res://assets/textures/track_asphalt_"
+			if ResourceLoader.exists(base + "albedo.jpg") and ResourceLoader.exists(base + "normal.jpg") and ResourceLoader.exists(base + "arm.jpg"):
 				sm.set_shader_parameter("albedo_tex", load(base + "albedo.jpg"))
 				sm.set_shader_parameter("normal_tex", load(base + "normal.jpg"))
-				sm.set_shader_parameter("arm_tex", load(base + "arm.png"))
+				sm.set_shader_parameter("arm_tex", load(base + "arm.jpg"))
 		sm.set_shader_parameter("tint", tint)
 		sm.set_shader_parameter("wetness", wetness)
 		sm.set_shader_parameter("uv_scale", 0.22)
@@ -245,10 +245,10 @@ func _build_environment() -> void:
 	var sky := Sky.new()
 	var acc_a: Color = cfg.accent_a
 	var acc_b: Color = cfg.accent_b
-	if ResourceLoader.exists("res://assets/textures/night_sky.hdr"):
+	if ResourceLoader.exists("res://assets/textures/night_city.hdr"):
 		var pm_sky := PanoramaSkyMaterial.new()
-		pm_sky.panorama = load("res://assets/textures/night_sky.hdr")
-		pm_sky.energy_multiplier = 0.72
+		pm_sky.panorama = load("res://assets/textures/night_city.hdr")
+		pm_sky.energy_multiplier = 0.2
 		sky.sky_material = pm_sky
 	else:
 		var sm := ProceduralSkyMaterial.new()
@@ -566,6 +566,8 @@ func _build_circuit() -> void:
 	# Risk/Reward Wartungsschacht-Abkürzung
 	if shortcut_pts.size() >= 3:
 		_build_shortcut(shortcut_pts)
+
+	CityDressing.circuit(self, acc_a, acc_b, is_docks)
 
 	_clear_drivable()
 
@@ -1007,6 +1009,8 @@ func _build_arena() -> void:
 			var node := _spawn_hack_cube(hp)
 			hack_cubes.append({"pos": hp, "active": true, "respawn": 0.0, "node": node})
 
+	CityDressing.arena(self)
+
 
 const CITY_BUILDINGS := [
 	"Downtown_BrownstoneOffice_2", "Downtown_ModernOffice_3", "Downtown_ArtDeco_1",
@@ -1043,6 +1047,9 @@ func _spawn_city_block(pt: Vector2, out: Vector2, yaw: float, slot: int) -> void
 	StreetKit.place(self, m, Vector3(pos.x, 0.0, pos.y), yaw + (PI * 0.5 if turned else 0.0), s)
 	# Beleuchtete Hochhäuser dahinter füllen den Nachthimmel.
 	var back := pos + out * (half_deep + 11.0)
+	if slot % 10 == 3 and _road_distance(back) > road_half_w + 16.0:
+		CityDressing.place(self, "cyberpunk-building", back, yaw, 1.5, 0.0, 0.6, 320.0)
+		return
 	if slot % 2 == 0 and _road_distance(back) > road_half_w + 16.0:
 		var tower := MeshInstance3D.new()
 		var box := BoxMesh.new()
@@ -1069,7 +1076,9 @@ func _spawn_city_props(pt: Vector2, out: Vector2, yaw: float, slot: int) -> void
 			var shop_at := pt + out * (road_half_w + 6.0)
 			StreetKit.place(self, StreetKit.mesh("noodle-shop-front", "", 5.4), Vector3(shop_at.x, 0.2, shop_at.y), face)
 		2:
-			StreetKit.place(self, StreetKit.mesh("ramen-stand", "", 2.9), at, face)
+			var store := pt + out * (road_half_w + 7.0)
+			if _road_distance(store) > road_half_w + 6.4:
+				CityDressing.place(self, ["record-store-front", "retro-video-store-front"][(slot / 8) % 2], store, face + PI, 0.8, 0.2, 0.45)
 		3:
 			_spawn_parked_car(["taxi", "police", "armored"][(slot / 8) % 3], walk, yaw + (PI if slot % 2 == 0 else 0.0))
 		5:
