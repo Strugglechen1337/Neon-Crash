@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.10.2 – Spitzname im Hauptmenü
+- Den Spitznamen gibt man jetzt direkt oben rechts im Hauptmenü ein.
+
 ## 0.10.1 – Streckenfehler behoben
 - Neon-Markt: Ein falsch eingetragener Streckenpunkt ließ die Straße in sich knicken, Wände lagen quer auf der Fahrbahn.
 - Abkürzung: eigene Leitplanken; wer seitlich abkommt, wird nicht mehr quer durch die Stadt auf die Straße versetzt.
