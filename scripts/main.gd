@@ -14,6 +14,7 @@ var stage_cam: Camera3D
 var turn := 2.45
 var screen: Control
 var popup: Control
+var loading: CanvasLayer  # Ladebild vom Start bis zum Ende des Vorzeichnens
 var pause_note: Control  # "X hat pausiert", wenn das eigene Menü zu ist
 var talk_box: Control
 var pause_back := Callable()  # gesetzt, solange eine Unterseite des Pause-Menüs offen ist
@@ -172,6 +173,8 @@ func _process(dt: float) -> void:
 		var t := Time.get_ticks_msec() * 0.0003
 		stage_cam.look_at_from_position(Vector3(1.2 + sin(t) * 0.35, 2.65, 6.6), Vector3(-0.7, 0.35, 0.0))
 	_drop_hosts()
+	if is_instance_valid(loading) and game.active and game.warming <= 0.0:
+		_drop_loading()
 	if is_instance_valid(vote_box) and Net.vote_left >= 0.0:
 		vote_box.get_child(0).text = "Nächstes Rennen in %d s  ·  Welche Strecke?" % ceili(Net.vote_left)
 
@@ -317,7 +320,32 @@ func _show_vehicle() -> void:
 
 # --- Page Layout -------------------------------------------------------------
 
+## Steht, bevor das Laden das Bild für Sekunden anhält, und verdeckt danach das Vorzeichnen.
+func _show_loading() -> void:
+	_drop_loading()
+	loading = CanvasLayer.new()
+	loading.layer = 50
+	var back_ := ColorRect.new()
+	back_.color = Color(0.02, 0.03, 0.07)
+	back_.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading.add_child(back_)
+	var text := Ui.label("STRECKE WIRD GELADEN …", 32, Ui.CYAN)
+	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	back_.add_child(text)
+	add_child(loading)
+	get_viewport().gui_release_focus()
+
+
+func _drop_loading() -> void:
+	if is_instance_valid(loading):
+		loading.free()
+	loading = null
+
+
 func _page(width := 470, vehicle_card := true) -> VBoxContainer:
+	_drop_loading()
 	if is_instance_valid(screen):
 		screen.queue_free()
 	if is_instance_valid(popup):
@@ -463,7 +491,7 @@ func _home() -> void:
 	logo.custom_minimum_size = Vector2(340, 170)
 	box.add_child(logo)
 	box.add_child(Ui.neon_bar(Ui.CYAN, 3.0))
-	var sub := Ui.label("Cyberpunk LAN-Fun-Racer · 6 Fahrzeuge · 5 Quick-Hacks · 3 Modi", 15, Ui.MUTED)
+	var sub := Ui.label("Cyberpunk LAN-Fun-Racer · 6 Fahrzeuge · %d Quick-Hacks · 3 Modi" % Data.HACK_KEYS.size(), 15, Ui.MUTED)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(sub)
 	var b_solo := Ui.button("Solo / Gegen Cyber-Bots", _solo, 0, true)
@@ -910,6 +938,13 @@ func _settings_controls(box: Container) -> void:
 
 
 func _begin(cfg: Dictionary) -> void:
+	if DisplayServer.get_name() != "headless":
+		_show_loading()
+		# Erst zeichnen lassen, sonst sieht man während des Ladens nur das stehende Menü
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		if not is_instance_valid(loading):
+			return  # inzwischen abgebrochen
 	if is_instance_valid(screen):
 		screen.queue_free()
 	if is_instance_valid(popup):

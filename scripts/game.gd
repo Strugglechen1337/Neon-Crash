@@ -19,6 +19,8 @@ var target_laps := 3
 var time_limit := 180.0
 var elapsed := 0.0
 var countdown := 3.2
+## Solange Waffen und Effekte vorgezeichnet werden, liegt das Ladebild darüber und der Countdown wartet.
+var warming := 0.0
 var elim_timer := ELIMINATION_INTERVAL
 
 var track: TrackBuilder
@@ -104,6 +106,7 @@ func start(match_cfg: Dictionary) -> void:
 	_place_camera(1.0)
 	Fx.warmup(cam)
 	weapons.warmup(cam)
+	warming = 0.0 if DisplayServer.get_name() == "headless" else 1.5
 
 	active = true
 	Sfx.start_race_music()
@@ -183,7 +186,9 @@ func _physics_process(dt: float) -> void:
 	var focus := local_racer.pos if is_instance_valid(local_racer) else Vector2.ZERO
 	track.step(dt, focus)
 
-	if countdown > 0.0:
+	if warming > 0.0:
+		warming = maxf(0.0, warming - dt)
+	elif countdown > 0.0:
 		countdown = maxf(0.0, countdown - dt)
 		var ci := ceili(countdown)
 		if ci < _last_count_int and ci >= 0:

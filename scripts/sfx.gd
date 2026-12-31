@@ -62,7 +62,8 @@ func looped(name: String) -> AudioStreamWAV:
 	var w: AudioStreamWAV = load(PACK_DIR % name).duplicate()
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_begin = 0
-	w.loop_end = roundi(w.get_length() * w.mix_rate)
+	# Das Ende zählt mit: eins darüber liest Godot über die Daten hinaus, Android stürzt dann ab
+	w.loop_end = roundi(w.get_length() * w.mix_rate) - 1
 	return w
 
 
@@ -244,5 +245,5 @@ func _wav(data: PackedByteArray, loop: bool) -> AudioStreamWAV:
 	w.data = data
 	if loop:
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		w.loop_end = data.size() / 2
+		w.loop_end = data.size() / 2 - 1
 	return w

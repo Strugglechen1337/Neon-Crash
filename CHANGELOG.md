@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 0.12.1 – Absturz beim Rennstart behoben
+- Android: Kein Absturz mehr kurz nach dem Start. Die Schleifen für Motor und Reifen lasen über ihr Ende hinaus.
+- Beim Rennstart erscheint sofort ein Ladebild, statt dass das Menü stehen bleibt.
+- Vor dem Start schwebt nichts mehr über dem Auto: Waffen und Effekte werden hinter dem Ladebild vorgeladen.
+- Netzwerkspiele mit 0.12.0 und 0.12.1 passen zusammen.
+
 ## 0.12.0 – Ölpfützen, Nagelband, neuer Klang
 - Driften nur noch mit L1: halten und lenken, die Lenkrichtung gibt die Seite vor. R1 ist frei.
 - Wer sauber driftet, bekommt einen stärkeren Boost. Ein Einschlag während des Drifts kostet die Ladung.

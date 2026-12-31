@@ -80,7 +80,8 @@ func _initialize() -> void:
 	for id: String in sfx.PACK:
 		_assert(ResourceLoader.exists(sfx.PACK_DIR % sfx.PACK[id]), "SFX pack file for %s exists" % id)
 	for loop_name in ["engine_idle", "engine_low", "engine_mid", "engine_high", "tire_skid_loop", "minigun_loop"]:
-		_assert(sfx.looped(loop_name).loop_end > 0, "Loop %s loads" % loop_name)
+		var wav: AudioStreamWAV = sfx.looped(loop_name)
+		_assert(wav.loop_end > 0 and wav.loop_end < roundi(wav.get_length() * wav.mix_rate), "Loop %s stays inside its samples" % loop_name)
 	for step in 21:
 		var power := 0.0
 		for layer in 4:
