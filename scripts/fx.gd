@@ -318,6 +318,40 @@ static func _shockwave(parent: Node, at: Vector3, reach: float) -> void:
 	t.tween_callback(ring.queue_free)
 
 
+## Funkenschlag beim Aufprall; `power` ist die Stärke des Stoßes.
+static func impact(parent: Node, at: Vector3, power: float) -> void:
+	var k := clampf(power / 20.0, 0.25, 1.0)
+	flash(parent, at + Vector3.UP * 0.5, Color("ffd08a"), 6.0 * k, 8.0 * k, 0.18)
+	var sparks := puffs("spark_04", int(10 + 30 * k), 0.55, 0.45, [Color(1.0, 0.97, 0.75, 1.0), Color(1.0, 0.55, 0.1, 0.9), Color(1.0, 0.3, 0.0, 0.0)], true)
+	sparks.gravity = Vector3(0, -18, 0)
+	burst(parent, at + Vector3.UP * 0.6, sparks, 9.0 + 11.0 * k, 100.0)
+	var core := glow_sprite(Color("ffd9a0"), 0.5)
+	core.position = at + Vector3.UP * 0.6
+	parent.add_child(core)
+	var pop := core.create_tween()
+	pop.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	pop.tween_property(core, "scale", Vector3.ONE * 3.2 * k, 0.06)
+	pop.tween_property(core, "scale", Vector3.ONE * 0.05, 0.14)
+	pop.tween_callback(core.queue_free)
+	if k > 0.65:
+		_shockwave(parent, at, 3.5 * k)
+
+
+## Eine Feuerwerksrakete, die oben in Farbe zerplatzt.
+static func fireworks(parent: Node, at: Vector3, col: Color) -> void:
+	flash(parent, at, col, 5.0, 16.0, 0.5)
+	var stars := puffs("spark_01", 90, 1.6, 0.95, [Color.WHITE, col, Color(col, 0.0)], true)
+	stars.gravity = Vector3(0, -5.0, 0)
+	burst(parent, at, stars, 13.0)
+	var core := glow_sprite(col, 0.5)
+	core.position = at
+	parent.add_child(core)
+	var pop := core.create_tween()
+	pop.tween_property(core, "scale", Vector3.ONE * 5.0, 0.08)
+	pop.tween_property(core, "scale", Vector3.ONE * 0.05, 0.35)
+	pop.tween_callback(core.queue_free)
+
+
 static func glow_mat(col: Color, alpha := 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

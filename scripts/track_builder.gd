@@ -62,6 +62,15 @@ func build(idx: int, enable_hacks := true, enable_obstacles := true) -> void:
 	_limit_detail(self)
 	if not merge_off:
 		_merge_static()
+	# Erst nach dem Zusammenfassen, weil sich hier alles bewegt.
+	var reach := arena_radius
+	if not is_arena:
+		reach = 0.0
+		for p: Vector2 in waypoints:
+			reach = maxf(reach, p.length())
+	var life := CityLife.new()
+	add_child(life)
+	life.build(reach, cfg.accent_a, cfg.accent_b)
 
 
 ## Feine Modelle (Barrieren, Automaten, Laternen ...) nur in der Nähe zeichnen; auf dem
@@ -320,10 +329,12 @@ func _build_environment() -> void:
 	var acc_a: Color = cfg.accent_a
 	var acc_b: Color = cfg.accent_b
 	if ResourceLoader.exists("res://assets/textures/night_city.hdr"):
-		var pm_sky := PanoramaSkyMaterial.new()
-		pm_sky.panorama = load("res://assets/textures/night_city.hdr")
-		pm_sky.energy_multiplier = 0.42
-		sky.sky_material = pm_sky
+		var night := ShaderMaterial.new()
+		night.shader = load("res://shaders/night_sky.gdshader")
+		night.set_shader_parameter("panorama", load("res://assets/textures/night_city.hdr"))
+		night.set_shader_parameter("glow_a", acc_a)
+		night.set_shader_parameter("glow_b", acc_b)
+		sky.sky_material = night
 	else:
 		var sm := ProceduralSkyMaterial.new()
 		sm.sky_top_color = Color("060812")
@@ -357,6 +368,7 @@ func _build_environment() -> void:
 	env.fog_light_color = Color("101628").lerp(acc_a, 0.10).lerp(acc_b, 0.10)
 	env.fog_light_energy = 0.72
 	env.fog_density = 0.0068
+	env.fog_sky_affect = 0.45  # sonst verschluckt der Nebel den Himmel
 	if str(cfg.get("id", "")) == "neon_markt":
 		env.fog_light_color = Color("2a2016")
 		env.fog_density = 0.0055

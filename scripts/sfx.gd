@@ -16,6 +16,7 @@ const PACK := {
 
 var volume := 0.8
 var music := 0.40
+var rumble := true  # Vibration an Gamepad und Handheld
 
 var _samples := {}
 var _players: Array[AudioStreamPlayer] = []

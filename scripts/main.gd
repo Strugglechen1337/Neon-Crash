@@ -54,8 +54,12 @@ func _ready() -> void:
 	hud.game = game
 	hud.controls = controls
 	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
+	var speed_fx := SpeedFx.new()
+	speed_fx.game = game
+	layer.add_child(speed_fx)  # unter der Anzeige, damit die Schrift klar bleibt
 	layer.add_child(hud)
 	layer.add_child(controls)
+	add_child(Preloader.new())
 	pad = MenuPad.new()
 	pad.main = self
 	add_child(pad)
@@ -113,6 +117,7 @@ func _load() -> void:
 		Net.settings.obstacles = bool(c.get_value("rules", "obstacles", true))
 		Sfx.volume = float(c.get_value("audio", "sfx", 0.8))
 		Sfx.music = float(c.get_value("audio", "music", 0.40))
+		Sfx.rumble = bool(c.get_value("audio", "rumble", true))
 		if c.get_value("gfx", "fullscreen", false) and not OS.has_feature("mobile"):
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
@@ -127,6 +132,7 @@ func _save() -> void:
 			c.set_value("rules", k, Net.settings.get(k))
 	c.set_value("audio", "sfx", Sfx.volume)
 	c.set_value("audio", "music", Sfx.music)
+	c.set_value("audio", "rumble", Sfx.rumble)
 	c.set_value("gfx", "fullscreen", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
 	c.save(CFG)
 
@@ -925,6 +931,11 @@ func _settings_controls(box: Container) -> void:
 		Sfx.start_music()
 		_save())
 	box.add_child(s_mus)
+	_option(box, "Vibration", ["Aus", "An"], int(Sfx.rumble), func(i: int) -> void:
+		Sfx.rumble = i == 1
+		if Sfx.rumble and OS.has_feature("mobile"):
+			Input.vibrate_handheld(60)
+		_save())
 	# Namensnennung für CC BY; vollständige Liste in QUELLEN.md
 	var credits := Ui.label("Musik: Kevin MacLeod (incompetech.com), CC BY 4.0\nFahrzeuge: Daniel Zhabotinsky (sketchfab.com), CC BY 4.0", 12, Ui.MUTED)
 	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -955,7 +966,7 @@ func _begin(cfg: Dictionary) -> void:
 	vehicle_view = null
 	stage_cam = null
 	Net.stop_search()
-	hud.feed.clear()
+	hud.reset()
 	hud.show()
 	controls.show()
 	controls._sync_touch_vis()
@@ -967,19 +978,47 @@ func _ended(results: Array[Dictionary], match_mode: String) -> void:
 	controls.hide()
 	if is_instance_valid(talk_box):
 		_talk_close()
-	var box := _page(560, false)
-	_head(box, "RENNERGEBNIS", 42)
-	box.add_child(Ui.label(Data.MODES.get(match_mode, match_mode), 16, Ui.MAGENTA))
+	var mine: Dictionary = {}
+	var my_rid: int = game.local_racer.rid if is_instance_valid(game.local_racer) else -1
 	for row in results:
-		var rnk := int(row.rank)
-		var col := Ui.AMBER if rnk == 1 else (Ui.CYAN if rnk <= 3 else Ui.TEXT)
-		var metric := "%d Pkt (%d Rams)" % [int(row.score), int(row.rams)] if match_mode == "arena" else ("AUSGELOGGT" if bool(row.eliminated) else "%.2f s" % float(row.time))
+		if int(row.get("rid", -2)) == my_rid:
+			mine = row
+	var place := int(mine.get("rank", 99))
+	var box := _page(600, false)
+	_head(box, "SIEG!" if place == 1 else ("PODIUM!" if place <= 3 else "RENNERGEBNIS"), 42)
+	box.add_child(Ui.label(Data.MODES.get(match_mode, match_mode), 16, Ui.MAGENTA))
+	var metric := func(row: Dictionary) -> String:
+		if match_mode == "arena":
+			return "%d Pkt" % int(row.score)
+		return "AUSGELOGGT" if bool(row.eliminated) else "%.2f s" % float(row.time)
+	# Die ersten drei aufs Podest: Zweiter, Sieger, Dritter
+	var podium := HBoxContainer.new()
+	podium.add_theme_constant_override("separation", 8)
+	podium.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i: int in [1, 0, 2]:
+		if i >= results.size():
+			continue
+		podium.add_child(_podium_step(results[i], metric.call(results[i]), int(results[i].get("rid", -2)) == my_rid))
+	box.add_child(podium)
+	var rest := GridContainer.new()
+	rest.columns = 2
+	rest.add_theme_constant_override("h_separation", 18)
+	for k in range(3, results.size()):
+		var row: Dictionary = results[k]
 		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 10)
-		line.add_child(_face_icon(int(row.get("face", 0)), 44 if rnk <= 3 else 34))
-		line.add_child(Ui.label("#%d  %s  ·  %s  ·  %s" % [rnk, row.name, row.vehicle, metric], 18, col))
-		box.add_child(line)
+		line.custom_minimum_size.x = 280
+		line.add_theme_constant_override("separation", 8)
+		line.add_child(_face_icon(int(row.get("face", 0)), 26))
+		line.add_child(Ui.label("#%d %s · %s" % [int(row.rank), row.name, metric.call(row)], 14, Ui.CYAN if int(row.get("rid", -2)) == my_rid else Ui.TEXT))
+		rest.add_child(line)
+	box.add_child(rest)
+	if not mine.is_empty():
+		var facts := "Deine Fahrt:  %d km/h Spitze  ·  %d Drift-Boosts  ·  %d Rammstöße" % [int(float(mine.get("top", 0.0)) * 4.6), int(mine.get("drifts", 0)), int(mine.get("rams", 0))]
+		box.add_child(Ui.label(facts, 14, Ui.AMBER))
 	box.add_child(Ui.neon_bar(Ui.CYAN, 2.0))
+	if place <= 3:
+		_confetti()
+		Sfx.play("win", -4.0)
 	if Net.online:
 		if Net.is_host():
 			Net.begin_voting()
@@ -991,6 +1030,65 @@ func _ended(results: Array[Dictionary], match_mode: String) -> void:
 		box.add_child(b)
 		box.add_child(Ui.button("Hauptmenü", _home))
 		b.grab_focus.call_deferred()
+
+
+## Eine Stufe des Podests mit Bild, Name und Zeit.
+func _podium_step(row: Dictionary, metric: String, own: bool) -> Control:
+	var rnk := int(row.rank)
+	var col := Ui.AMBER if rnk == 1 else (Color("b9d4ea") if rnk == 2 else Color("e09355"))
+	var step := VBoxContainer.new()
+	step.custom_minimum_size.x = 184
+	step.size_flags_vertical = Control.SIZE_SHRINK_END
+	step.add_theme_constant_override("separation", 2)
+	var pic := _face_icon(int(row.get("face", 0)), 96 if rnk == 1 else 70)
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	step.add_child(pic)
+	for part: Array in [[str(row.name), 18 if rnk == 1 else 16, Ui.CYAN if own else Color.WHITE], [str(row.vehicle), 12, Ui.MUTED], [metric, 14, col]]:
+		var l := Ui.label(part[0], part[1], part[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.clip_text = true
+		step.add_child(l)
+	var block := PanelContainer.new()
+	block.custom_minimum_size.y = 78 if rnk == 1 else (54 if rnk == 2 else 38)
+	block.add_theme_stylebox_override("panel", Ui.box_style(Color(col, 0.2), col, 0, 6, 2))
+	var number := Ui.label(str(rnk), 40 if rnk == 1 else 28, col)
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	block.add_child(number)
+	step.add_child(block)
+	# Von unten hereinwachsen, der Sieger zuletzt
+	step.modulate.a = 0.0
+	var t := step.create_tween()
+	t.tween_interval({3: 0.1, 2: 0.35, 1: 0.65}[rnk])
+	t.tween_property(step, "modulate:a", 1.0, 0.3)
+	return step
+
+
+func _confetti() -> void:
+	var p := CPUParticles2D.new()
+	p.amount = 140
+	p.lifetime = 3.2
+	p.one_shot = true
+	p.explosiveness = 0.35
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	var w := get_viewport().get_visible_rect().size.x
+	p.position = Vector2(w * 0.5, -20.0)
+	p.emission_rect_extents = Vector2(w * 0.5, 8.0)
+	p.direction = Vector2.DOWN
+	p.spread = 25.0
+	p.initial_velocity_min = 90.0
+	p.initial_velocity_max = 260.0
+	p.gravity = Vector2(0, 150)
+	p.angular_velocity_min = -320.0
+	p.angular_velocity_max = 320.0
+	p.scale_amount_min = 5.0
+	p.scale_amount_max = 10.0
+	var colors := Gradient.new()
+	colors.offsets = PackedFloat32Array([0.0, 0.33, 0.66, 1.0])
+	colors.colors = PackedColorArray([Ui.CYAN, Ui.MAGENTA, Ui.AMBER, Ui.GREEN])
+	p.color_initial_ramp = colors
+	screen.add_child(p)
+	p.emitting = true
 
 
 func _aborted() -> void:

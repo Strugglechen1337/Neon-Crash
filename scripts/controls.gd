@@ -175,4 +175,6 @@ func sample() -> Dictionary:
 		"drift": drift,
 		"drift_dir": drift_dir,
 		"hack": hack,
+		# Beim Touch läuft das Gas von selbst, dort startet man mit DRIFT.
+		"launch": drift if device == "touch" else throttle > 0.5,
 	}

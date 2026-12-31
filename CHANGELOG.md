@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## 0.13.0 – Startboost, Windschatten und mehr Wucht
+- Startboost: Wer erst bei der „1“ aufs Gas geht und es hält, schießt los. Beim Touch tippt man stattdessen auf DRIFT.
+- Windschatten: Dicht hinter einem anderen Wagen baut sich Schub auf.
+- Raketenwarnung mit Anzeige und Ton, wenn eine Rakete auf den eigenen Wagen zufliegt.
+- Vibration am Gamepad und auf dem Handheld, abschaltbar in den Einstellungen.
+- Mehr Tempogefühl: Fahrtwindstreifen, eine bewegtere Kamera und Effekte bei Einschlägen und Wracks.
+- Neue Anzeige: runder Tacho, große Ansagen für Start, Runde, Platz und Ziel.
+- Im Ziel umkreist die Kamera den Wagen, dazu Feuerwerk. Danach ein Siegertreppchen mit den Werten der eigenen Fahrt.
+- Nachthimmel mit Neonschein, Suchscheinwerfer und fliegender Verkehr über der Strecke.
+- Der erste Rennstart geht deutlich schneller, weil die Modelle schon im Menü geladen werden.
+- Netzwerkspiele mit 0.12.x und 0.13.0 passen zusammen. Startboost, Windschatten und das Fahrverhalten richten sich nach dem Host.
+
 ## 0.12.2 – Rammen, Drift und Lenkung
 - Rammen fühlt sich nicht mehr nach Gummiball an: Wer rammt, schiebt durch, und der Getroffene wird länger weggeschoben. Wände federn nicht mehr zurück.
 - Driften ist anspruchsvoller: Ein Boost braucht deutlich länger, voll gegengelenkt lädt nichts, der Wagen dreht im Drift immer ein, quer fahren kostet etwas Tempo und ein Einschlag in die Wand die Ladung.

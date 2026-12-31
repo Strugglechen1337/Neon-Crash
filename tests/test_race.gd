@@ -113,6 +113,40 @@ func _initialize() -> void:
 	var binp := bot.compute_bot_input(1.0 / 60.0, arena, [bot], 1)
 	_assert(float(binp.throttle) > 0.5, "Bot produces forward throttle")
 
+	# Startboost: nur wer erst bei der „1“ Gas gibt und hält
+	var starter := Racer.new()
+	starter.setup({"rid": 2, "peer": 1, "vehicle": 0, "name": "Start"}, arena.spawn_transform(1, 2), false)
+	root.add_child(starter)
+	starter.launch_input(true, 2.5)
+	starter.launch_input(true, 0.6)
+	_assert(not starter.launch(), "holding the throttle from the beginning gives no start boost")
+	starter.launch_input(false, 0.9)
+	starter.launch_input(true, 0.6)
+	starter.launch_input(false, 0.3)
+	_assert(not starter.launch(), "letting go again loses the start boost")
+	starter.launch_input(true, 0.2)
+	_assert(starter.launch() and starter.boost_t > 1.0, "throttle on the one launches the car")
+
+	# Windschatten: dicht hinter einem anderen her gibt es Schub
+	var leader := Racer.new()
+	leader.setup({"rid": 3, "peer": 0, "vehicle": 0, "name": "Vorn"}, arena.spawn_transform(0, 2), false)
+	root.add_child(leader)
+	starter.boost_t = 0.0
+	var line: Array[Racer] = [starter, leader]
+	var tucked := 0.0
+	for _i in 120:
+		starter.pos = Vector2(0, 8)
+		leader.pos = Vector2(0, -1)
+		starter.yaw = 0.0
+		leader.yaw = 0.0
+		starter.speed = 20.0
+		leader.speed = 20.0
+		starter._step_draft(1.0 / 60.0, line)
+		tucked = maxf(tucked, starter.boost_t)
+	_assert(tucked > 0.5, "slipstream builds up into a boost")
+	starter.queue_free()
+	leader.queue_free()
+
 	racer.queue_free()
 	bot.queue_free()
 	track.queue_free()

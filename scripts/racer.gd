@@ -74,6 +74,10 @@ var total_progress := 0.0
 var race_rank := 1
 var arena_score := 0
 var rams := 0
+var top_speed := 0.0
+var draft := 0.0            # wie lange man schon im Windschatten hängt
+var launch_ready := false   # Gas im richtigen Moment vor dem Start
+var _launch_held := false
 var wrong_way := false
 
 # Netzwerk-Interpolation (nur Clients)
@@ -83,6 +87,7 @@ var net_yaw := 0.0
 ## Lenkrate je Einheit Handling (rad/s)
 const TURN := 0.47
 const DRIFT_TURN := 1.25
+const DRAFT_TIME := 1.6
 const DRIFT_GRIP := 6.5  # wie schnell das seitliche Rutschen abklingt
 
 var visual: VehicleVisual
@@ -276,12 +281,54 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	yaw += spin * dt
 	spin *= exp((-2.6 if stun_t > 0.0 else -7.0) * dt)
 	speed = vel.length()
+	top_speed = maxf(top_speed, speed)
 
 	# Strecken-Begrenzung, Wartungsschacht, Boost-Pads, Hindernisse & Near-Miss Overclock
 	_handle_track_interactions(dt, track)
 	_handle_racer_collisions(dt, racers, track.is_arena)
+	_step_draft(dt, racers)
 	_update_progress(track)
 	_sync_transform(dt, track)
+
+
+## Vor dem Start: Wer erst bei der „1“ aufs Gas geht und hält, schießt los.
+func launch_input(gas: bool, left: float) -> void:
+	if not gas:
+		launch_ready = false
+	elif not _launch_held:
+		launch_ready = left <= 1.0
+	_launch_held = gas
+
+
+func launch() -> bool:
+	if not launch_ready:
+		return false
+	launch_ready = false
+	boost_tier = 2
+	apply_boost(26.0 * float(stats.boost), 1.2)
+	boost_triggered.emit(self, 2)
+	return true
+
+
+## Dicht hinter einem anderen her baut sich Schub auf.
+func _step_draft(dt: float, racers: Array[Racer]) -> void:
+	var tucked := false
+	if boost_t <= 0.0 and wreck_t <= 0.0 and speed > 16.0 * Data.TEMPO:
+		var fwd := forward_vec()
+		for o in racers:
+			if o == self or o.eliminated or o.wreck_t > 0.0 or o.speed < speed * 0.6:
+				continue
+			var to := o.pos - pos
+			var d := to.length()
+			if d > 3.0 and d < 17.0 and fwd.dot(to / d) > 0.94 and fwd.dot(o.forward_vec()) > 0.8:
+				tucked = true
+				break
+	draft = clampf(draft + (dt if tucked else -2.0 * dt), 0.0, DRAFT_TIME)
+	if draft >= DRAFT_TIME:
+		draft = 0.0
+		boost_tier = 1
+		apply_boost(17.0 * float(stats.boost), 0.9)
+		boost_triggered.emit(self, 1)
 
 
 ## Drift beenden; geladene Stufen zünden den Nachbrenner.

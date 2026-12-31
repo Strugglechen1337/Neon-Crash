@@ -43,6 +43,14 @@ var _finish_wait := 0.0
 var _last_count_int := 4
 var cam_mode := 0  # 0 = 3rd-Person Mario-Kart, 1 = Nah, 2 = Isometrisch
 var _cam_yaw := 0.0
+var _cam_roll := 0.0
+var fx_root: Node3D  # Funken und Explosionen des laufenden Rennens
+var _dents := {}     # rid -> zuletzt gesehene Beulen
+var _wrecks := {}    # rid -> war beim letzten Bild schon Wrack
+var _blast_at := Vector2.INF
+var _blast_t := 0.0
+var _finish_t := 0.0  # seit der eigenen Zieldurchfahrt, für Zielkamera und Feuerwerk
+var _rocket_next := 0.0
 
 
 func start(match_cfg: Dictionary) -> void:
@@ -64,6 +72,13 @@ func start(match_cfg: Dictionary) -> void:
 	track = TrackBuilder.new()
 	add_child(track)
 	track.build(int(cfg.get("track", 0)), bool(cfg.get("hacks", true)), bool(cfg.get("obstacles", true)))
+	fx_root = Node3D.new()
+	add_child(fx_root)
+	_dents.clear()
+	_wrecks.clear()
+	_blast_t = 0.0
+	_finish_t = 0.0
+	_rocket_next = 0.0
 
 	var roster: Array = cfg.get("roster", [])
 	var my_peer := Net.my_id()
@@ -161,6 +176,9 @@ func cleanup() -> void:
 	if is_instance_valid(cam):
 		cam.queue_free()
 	cam = null
+	if is_instance_valid(fx_root):
+		fx_root.queue_free()
+	fx_root = null
 
 
 func leave_match() -> void:
@@ -196,6 +214,11 @@ func _physics_process(dt: float) -> void:
 			Sfx.play("go" if ci == 0 else "beep", -4.0)
 			if ci == 0:
 				feed_event.emit("GO!! PLASMA-DRIFT AKTIV", Ui.CYAN)
+				if Net.is_host():
+					for r in racers:
+						if r.is_bot and randf() < 0.3:
+							r.launch_ready = true
+						r.launch()
 
 	var can_move := countdown <= 0.0 and not _finished_match
 	if can_move:
@@ -215,6 +238,8 @@ func _physics_process(dt: float) -> void:
 				inp = _peer_inputs.get(r.peer_id, {"throttle": 0.0, "steer": 0.0, "drift": false, "hack": false})
 				if r.peer_id != Net.my_id() and bool(inp.get("hack", false)):
 					inp["hack"] = false
+				if countdown > 0.0:
+					r.launch_input(bool(inp.get("launch", false)), countdown)
 			r.step(dt, inp, track, racers, can_move)
 
 		_step_emp_visuals(dt)
@@ -265,7 +290,7 @@ func _send_snapshot() -> void:
 			r.shield_hp, r.emp_t, r.glitch_t, r.jammer_t,
 			r.lap, r.race_rank, r.arena_score, r.eliminated, r.finished,
 			r.hp, r.wreck_t, r.roll_t, r.dent_n, r.dent_at, r.dent_power, r.drift_dir,
-			r.clean_drifts, r.boost_tier, r.slick_t, r.flat_t,
+			r.clean_drifts, r.boost_tier, r.slick_t, r.flat_t, r.draft,
 		])
 	_snapshot.rpc(elapsed, countdown, elim_timer, arr)
 
@@ -310,10 +335,66 @@ func _snapshot(srv_elapsed: float, srv_cd: float, srv_elim: float, arr: Array) -
 		r.boost_tier = int(row[27])
 		r.slick_t = float(row[28])
 		r.flat_t = float(row[29])
+		if row.size() > 30:  # Gastgeber ab 0.13
+			r.draft = float(row[30])
+
+
+func _process(dt: float) -> void:
+	_blast_t = maxf(0.0, _blast_t - dt)
+	if not active or track == null or not is_instance_valid(fx_root):
+		return
+	for r in racers:
+		if r.dent_n > int(_dents.get(r.rid, 0)):
+			var at := r.pos + r.right_vec() * r.dent_at.x - r.forward_vec() * r.dent_at.y
+			Fx.impact(fx_root, Vector3(at.x, 0.2, at.y), r.dent_power)
+			if r == local_racer:
+				_shake = maxf(_shake, clampf(r.dent_power / 26.0, 0.3, 0.85))
+				_rumble(clampf(r.dent_power / 22.0, 0.35, 1.0), 0.16)
+		_dents[r.rid] = r.dent_n
+		var wrecked := r.wreck_t > 0.0
+		if wrecked and not bool(_wrecks.get(r.rid, false)):
+			# Raketen und Minen bringen ihre eigene Explosion schon mit.
+			if _blast_t <= 0.0 or r.pos.distance_to(_blast_at) > 8.0:
+				Fx.explosion(fx_root, Vector3(r.pos.x, 0.8, r.pos.y), 1.15)
+				Sfx.world("boom_far" if r.pos.distance_to(Sfx.listener) > 30.0 else "boom", r.pos, 0.0)
+				_on_weapon_blast(Vector3(r.pos.x, 0.8, r.pos.y), 0.9)
+			if r == local_racer:
+				_rumble(1.0, 0.45)
+		_wrecks[r.rid] = wrecked
+	_celebrate(dt)
+
+
+## Nach der eigenen Zieldurchfahrt Feuerwerk über dem Auto.
+func _celebrate(dt: float) -> void:
+	if not is_instance_valid(local_racer) or not local_racer.finished or mode != "circuit":
+		return
+	_finish_t += dt
+	_rocket_next -= dt
+	if _rocket_next > 0.0 or _finish_t > 4.0:
+		return
+	_rocket_next = 0.3
+	# Hinter dem Wagen aus Sicht der Kamera, damit man sie auch sieht
+	var car := Vector3(local_racer.pos.x, 0.0, local_racer.pos.y)
+	var ahead := Vector3(car.x - cam.position.x, 0.0, car.z - cam.position.z).normalized()
+	var spot := car + ahead * randf_range(8.0, 20.0) + ahead.cross(Vector3.UP) * randf_range(-10.0, 10.0)
+	spot.y = randf_range(4.0, 8.5)
+	Fx.fireworks(fx_root, spot, [Ui.CYAN, Ui.MAGENTA, Ui.AMBER, Ui.GREEN].pick_random())
+
+
+## Stoß in die Hand: am Gamepad über die Motoren, auf dem Handheld über das Gerät.
+func _rumble(strength: float, sec: float) -> void:
+	if not Sfx.rumble or controls == null or controls.device == "kb":
+		return
+	var pads := Input.get_connected_joypads()
+	if controls.device == "pad" and not pads.is_empty():
+		Input.start_joy_vibration(pads[0], strength * 0.7, strength, sec)
+	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(int(sec * 1000.0), strength)
 
 
 func _on_boost(r: Racer, tier: int) -> void:
 	if r == local_racer:
+		_rumble(0.25 + 0.1 * float(tier), 0.14)
 		Sfx.play("boost", -3.0 + float(tier) * 1.2)
 		_shake = maxf(_shake, 0.28 + float(tier) * 0.14)
 
@@ -520,7 +601,7 @@ func _update_rankings_and_rules(dt: float, can_move: bool) -> void:
 					all_humans_done = false
 			if any_finished and (all_humans_done or elapsed > 300.0):
 				_finished_match = true
-				_finish_wait = 1.6
+				_finish_wait = 3.8  # Zeit für Zielkamera und Feuerwerk
 		"blackout":
 			elim_timer -= dt
 			if elim_timer <= 0.0:
@@ -552,6 +633,9 @@ func _conclude(ordered: Array) -> void:
 			"face": r.face,
 			"score": r.arena_score,
 			"rams": r.rams,
+			"rid": r.rid,
+			"drifts": r.clean_drifts,
+			"top": r.top_speed,
 			"time": r.finish_time if r.finish_time > 0.0 else elapsed,
 			"eliminated": r.eliminated,
 			"bot": r.is_bot,
@@ -600,25 +684,36 @@ func _place_camera(dt: float) -> void:
 		cam.look_at(target, Vector3.UP)
 		return
 
+	if r.finished and mode == "circuit":
+		var turn := r.yaw + 0.5 + _finish_t * 0.9
+		var spot := Vector3(r.pos.x + sin(turn) * 6.5, 2.4, r.pos.y + cos(turn) * 6.5)
+		cam.position = cam.position.lerp(spot, minf(1.0, dt * 3.5))
+		cam.look_at(Vector3(r.pos.x, 2.3, r.pos.y), Vector3.UP)
+		cam.fov = lerpf(cam.fov, 66.0, minf(1.0, dt * 3.0))
+		return
+
 	# 3rd-Person Mario-Kart Chase-Kamera direkt hinter dem Fahrzeug (zeigt hohe Neon-Häuserschlucht!)
 	var yaw_follow := 3.8 if r.drifting else 5.4
 	_cam_yaw = lerp_angle(_cam_yaw, r.yaw, minf(1.0, dt * yaw_follow))
 	var cam_fwd := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
-	var dist := (5.0 if cam_mode == 1 else 6.6) + (1.05 if boosting else speed_norm * 0.45)
-	var height := (2.15 if cam_mode == 1 else 2.65) + speed_norm * 0.20
+	var dist := (4.3 if cam_mode == 1 else 5.3) + (0.9 if boosting else speed_norm * 0.35)
+	var height := (1.8 if cam_mode == 1 else 2.15) + speed_norm * 0.15
 	var desired := Vector3(r.pos.x - cam_fwd.x * dist, height, r.pos.y - cam_fwd.y * dist)
-	var pos_lerp := 1.0 if dt >= 0.99 else minf(1.0, dt * 11.5)
+	var pos_lerp := 1.0 if dt >= 0.99 else minf(1.0, dt * 19.0)  # sonst hängt sie beim Boost weit zurück
 	cam.position = cam.position.lerp(desired, pos_lerp)
 	var jolt := _shake_offset() * 0.3
 	cam.position += jolt - _jolt
 	_jolt = jolt
 
 	var look_dist := 13.0 if cam_mode == 1 else 15.5
-	var target := Vector3(r.pos.x + cam_fwd.x * look_dist, 1.95, r.pos.y + cam_fwd.y * look_dist)
+	var target := Vector3(r.pos.x + cam_fwd.x * look_dist, 1.35, r.pos.y + cam_fwd.y * look_dist)
 	cam.look_at(target, Vector3.UP)
+	var lean := r.drift_dir * 0.05 if r.drifting or r.drift_tier > 0 else r.steer_val * speed_norm * 0.014
+	_cam_roll = lerpf(_cam_roll, lean, minf(1.0, dt * 4.5))
+	cam.rotate_object_local(Vector3.BACK, -_cam_roll)
 
-	var target_fov := (68.0 if cam_mode == 1 else 64.0) + speed_norm * 6.0 + (8.0 if boosting else 0.0) + _shake * 5.0
-	cam.fov = lerpf(cam.fov, target_fov, minf(1.0, dt * 6.5))
+	var target_fov := (70.0 if cam_mode == 1 else 66.0) + speed_norm * 9.0 + (13.0 if boosting else 0.0) + _shake * 5.0
+	cam.fov = lerpf(cam.fov, target_fov, minf(1.0, dt * (11.0 if target_fov > cam.fov else 4.0)))
 
 
 ## Stößt die Kamera in weichen, überlagerten Schwingungen an.
@@ -629,6 +724,8 @@ func _shake_offset() -> Vector3:
 
 ## Explosionen in der Nähe rütteln an der Kamera.
 func _on_weapon_blast(at: Vector3, strength: float) -> void:
+	_blast_at = Vector2(at.x, at.z)
+	_blast_t = 0.3
 	if is_instance_valid(local_racer):
 		var near := 1.0 - local_racer.pos.distance_to(Vector2(at.x, at.z)) / 35.0
 		_shake = maxf(_shake, clampf(near, 0.0, 1.0) * strength)

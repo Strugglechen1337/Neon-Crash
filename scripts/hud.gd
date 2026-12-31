@@ -11,6 +11,18 @@ var banner: Dictionary = {}        # großer Hinweis, wenn man selbst beteiligt 
 var _row_y := {}                   # rid -> Höhe in der Rangliste, gleitet beim Überholen
 var _clean_t := 0.0
 var _clean_seen := 0
+var callout: Dictionary = {}  # Runde, Ziel, Platzwechsel
+var _go_t := 0.0
+var _last_cd := 0.0
+var _lap_seen := 1
+var _rank_seen := 0     # zuletzt gemeldeter Platz
+var _rank_now := 0
+var _rank_hold := 0.0
+var _finish_seen := false
+var _oc_seen := 0.0
+var _near_t := 0.0
+var _launched := false
+var _warn_tick := 0.0
 
 const HIT_LIFE := 4.0
 const BANNER_LIFE := 1.9
@@ -60,17 +72,36 @@ func push_hit(attacker: Racer, victim: Racer, reason: String) -> void:
 	banner = {"title": title, "sub": ("%s erwischt" if by_me else "von %s") % other.name + how, "face": other.face, "col": Ui.CYAN if by_me else Ui.MAGENTA, "reason": reason, "age": 0.0}
 
 
+## Alles vom letzten Rennen vergessen. Die Anzeige ist zwischen zwei Rennen nur versteckt.
+func reset() -> void:
+	feed.clear()
+	hits.clear()
+	banner.clear()
+	callout.clear()
+	_row_y.clear()
+	_flash = Color(0, 0, 0, 0)
+	_clean_t = 0.0
+	_clean_seen = 0
+	_go_t = 0.0
+	_last_cd = 0.0
+	_lap_seen = 1
+	_rank_seen = 0
+	_rank_now = 0
+	_rank_hold = 0.0
+	_finish_seen = false
+	_oc_seen = 0.0
+	_near_t = 0.0
+	_launched = false
+	_warn_tick = 0.0
+
+
 func _process(dt: float) -> void:
 	if not visible:
 		return
 	if game == null or not game.active:
-		feed.clear()
-		hits.clear()
-		banner.clear()
-		_row_y.clear()
-		_clean_t = 0.0
-		_clean_seen = 0
+		reset()
 		return
+	_watch(dt)
 	_clean_t = maxf(0.0, _clean_t - dt)
 	if is_instance_valid(game.local_racer) and game.local_racer.clean_drifts > _clean_seen:
 		_clean_seen = game.local_racer.clean_drifts
@@ -125,60 +156,28 @@ func _draw() -> void:
 	if Net.online and not Net.is_host():
 		draw_string(f, Vector2(sz.x - 196, 190), "PING %d ms" % Net.ping_ms, HORIZONTAL_ALIGNMENT_RIGHT, 174, 14, Ui.MUTED)
 
-	# Bottom-Left: Quick-Hack-Slot + Schild
-	var bl := Rect2(22, sz.y - 122, 246, 98)
-	var hack_col := Ui.MUTED
-	var hack_title := "KEIN QUICK-HACK"
-	var hack_sub := "Würfel auf der Strecke sammeln"
-	if not r.held_hack.is_empty():
-		var hd: Dictionary = Data.HACKS[r.held_hack]
-		hack_col = hd.color
-		hack_title = str(hd.name)
-		hack_sub = "[E / F / X] Auslösen"
-		if r.roll_t > 0.0:
-			hack_col = Ui.AMBER
-			hack_title = "..."
-			hack_sub = "Glücksrad läuft"
-	_panel(bl, hack_col)
-	draw_string(f, Vector2(38, sz.y - 84), hack_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, hack_col)
-	draw_string(f, Vector2(38, sz.y - 54), hack_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Ui.TEXT)
+	# Unten links: Zustand, darüber der Quick-Hack, sobald man einen hat
 	var health := clampf(r.hp / r.hp_max, 0.0, 1.0)
 	var h_col := Ui.GREEN if health > 0.55 else (Ui.AMBER if health > 0.3 else Ui.MAGENTA)
 	var h_text := "WRACK – Reparatur %d" % ceili(r.wreck_t) if r.wreck_t > 0.0 else ("ZUSTAND  ◆ SCHILD" if r.shield_hp > 0 else "ZUSTAND")
-	draw_string(f, Vector2(38, sz.y - 34), h_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, h_col)
-	draw_rect(Rect2(38, sz.y - 29, 214, 8), Color("0a1220"))
-	draw_rect(Rect2(38, sz.y - 29, 214 * health, 8), h_col)
+	if not r.held_hack.is_empty():
+		var hd: Dictionary = Data.HACKS[r.held_hack]
+		var hack_col: Color = Ui.AMBER if r.roll_t > 0.0 else hd.color
+		_panel(Rect2(22, sz.y - 126, 246, 58), hack_col)
+		draw_string(f, Vector2(38, sz.y - 98), "..." if r.roll_t > 0.0 else str(hd.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, hack_col)
+		var use := "Glücksrad läuft" if r.roll_t > 0.0 else ("HACK antippen" if controls and controls.device == "touch" else "[E / F / X] Auslösen")
+		draw_string(f, Vector2(38, sz.y - 78), use, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Ui.TEXT)
+	_panel(Rect2(22, sz.y - 62, 246, 40), h_col)
+	draw_string(f, Vector2(38, sz.y - 44), h_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, h_col)
+	draw_rect(Rect2(38, sz.y - 37, 214, 8), Color("0a1220"))
+	draw_rect(Rect2(38, sz.y - 37, 214 * health, 8), h_col)
 	_draw_slot(sz, r)
 	_draw_flash(sz)
 
-	# Bottom-Right: Tacho + Plasma-Drift + Overclock
-	var br := Rect2(sz.x - 284, sz.y - 134, 262, 110)
-	var d_col := Ui.CYAN
-	if r.drift_tier > 0:
-		d_col = Data.DRIFT_TIERS[clampi(r.drift_tier - 1, 0, Data.DRIFT_TIERS.size() - 1)].color
-	_panel(br, d_col)
-	var kmh := int(r.speed * 4.6)
-	draw_string(f, Vector2(br.position.x + 16, br.position.y + 42), "%d KM/H" % kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
-	# Plasma-Drift Bar
-	draw_string(f, Vector2(br.position.x + 16, br.position.y + 62), "LOSLASSEN = BOOST" if r.drift_tier > 0 else "PLASMA-DRIFT", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, d_col)
-	if _clean_t > 0.0:
-		var c: Color = Data.DRIFT_TIERS[clampi(r.boost_tier - 1, 0, Data.DRIFT_TIERS.size() - 1)].color
-		var a := clampf(_clean_t / 0.3, 0.0, 1.0)
-		var at := Vector2(br.position.x, br.position.y - 14 - (1.0 - clampf((CLEAN_LIFE - _clean_t) / 0.15, 0.0, 1.0)) * -10.0)
-		draw_string_outline(f, at, "SAUBERER DRIFT!  BOOST", HORIZONTAL_ALIGNMENT_RIGHT, br.size.x, 22, 8, Color(0, 0, 0, a * 0.8))
-		draw_string(f, at, "SAUBERER DRIFT!  BOOST", HORIZONTAL_ALIGNMENT_RIGHT, br.size.x, 22, Color(c.r, c.g, c.b, a))
-	var d_fill := clampf(r.drift_charge / 2.2, 0.0, 1.0)
-	draw_rect(Rect2(br.position.x + 16, br.position.y + 68, 228, 10), Color("0a1220"))
-	draw_rect(Rect2(br.position.x + 16, br.position.y + 68, 228 * d_fill, 10), d_col)
-	for i in range(1, 6):
-		draw_rect(Rect2(br.position.x + 16 + 38 * i, br.position.y + 68, 2, 10), Color(0.02, 0.04, 0.07, 0.8))
-	# Overclock Bar
-	draw_string(f, Vector2(br.position.x + 16, br.position.y + 92), "OVERCLOCK (NEAR MISS)", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Ui.AMBER)
-	draw_rect(Rect2(br.position.x + 16, br.position.y + 96, 228, 8), Color("0a1220"))
-	draw_rect(Rect2(br.position.x + 16, br.position.y + 96, 228 * clampf(r.overclock, 0.0, 1.0), 8), Ui.AMBER)
+	_draw_gauge(f, sz, r)
 
 	# Meldungen (unten Mitte)
-	var fy := sz.y - 30.0
+	var fy := sz.y - (210.0 if controls and controls.device == "touch" else 30.0)
 	for i in range(feed.size() - 1, -1, -1):
 		var alpha := clampf(float(feed[i].life), 0.0, 1.0)
 		var c: Color = feed[i].col
@@ -190,10 +189,12 @@ func _draw() -> void:
 	_draw_hits(f, sz)
 	_draw_banner(f, sz)
 
+	_draw_callout(f, sz)
+	_draw_warnings(f, sz, r)
+
 	# Zentrale Warnhinweise & Countdown
-	if game.countdown > 0.0:
-		var txt := str(ceili(game.countdown))
-		draw_string(f, Vector2(0, sz.y * 0.46), txt, HORIZONTAL_ALIGNMENT_CENTER, sz.x, 86, Ui.CYAN)
+	if game.countdown > 0.0 or _go_t > 0.0:
+		_draw_countdown(f, sz)
 	elif r.eliminated:
 		draw_string(f, Vector2(0, sz.y * 0.40), "AUSGELOGGT – ZUSCHAUERMODUS", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 34, Ui.MAGENTA)
 	elif r.wrong_way:
@@ -322,6 +323,195 @@ func _draw_standings(f: Font) -> void:
 			draw_rect(Rect2(97, y + 26, 118 * health, 5), Ui.GREEN if health > 0.55 else (Ui.AMBER if health > 0.3 else Ui.MAGENTA))
 		else:
 			draw_string(f, Vector2(97, y + 34), note, HORIZONTAL_ALIGNMENT_LEFT, 124, 11, note_col)
+
+
+## Liest aus dem Rennstand ab, was groß angesagt gehört.
+func _watch(dt: float) -> void:
+	_go_t = maxf(0.0, _go_t - dt)
+	_near_t = maxf(0.0, _near_t - dt)
+	if _last_cd > 0.0 and game.countdown <= 0.0:
+		_go_t = 0.9
+	_last_cd = game.countdown
+	if not callout.is_empty():
+		callout.age += dt
+		if callout.age > callout.life:
+			callout.clear()
+	var r: Racer = game.local_racer
+	if not is_instance_valid(r):
+		return
+	if not _launched and game.countdown <= 0.0 and game.elapsed < 0.5 and r.boost_t > 0.7:
+		_launched = true
+		callout = {"title": "STARTBOOST!", "sub": "Perfekt erwischt", "col": Ui.AMBER, "age": 0.0, "life": 1.5}
+	_warn_tick = maxf(0.0, _warn_tick - dt)
+	if _warn_tick <= 0.0 and _incoming(r) < INF:
+		_warn_tick = clampf(_incoming(r) / 110.0, 0.08, 0.3)  # je näher, desto hastiger
+		Sfx.play("tick", -5.0)
+	if r.overclock > _oc_seen + 0.1:
+		_near_t = 0.8
+	_oc_seen = r.overclock
+	if r.finished and not _finish_seen:
+		_finish_seen = true
+		callout = {"title": "ZIEL!", "sub": "Platz %d" % r.race_rank, "col": Ui.GREEN, "age": 0.0, "life": 2.6}
+	elif game.mode == "circuit" and r.lap > _lap_seen and r.lap <= game.target_laps:
+		var final: bool = r.lap == game.target_laps
+		callout = {"title": "LETZTE RUNDE!" if final else "RUNDE %d" % r.lap, "sub": "Alles geben" if final else "von %d" % game.target_laps, "col": Ui.AMBER if final else Ui.CYAN, "age": 0.0, "life": 2.0}
+	_lap_seen = maxi(_lap_seen, r.lap)
+	# Platzwechsel erst ansagen, wenn er kurz Bestand hat – sonst flackert es im Pulk.
+	if game.mode == "arena" or game.countdown > 0.0 or game.elapsed < 4.0 or r.finished or r.eliminated:
+		_rank_seen = r.race_rank
+		_rank_now = r.race_rank
+		return
+	if r.race_rank != _rank_now:
+		_rank_now = r.race_rank
+		_rank_hold = 0.0
+	_rank_hold += dt
+	if _rank_now != _rank_seen and _rank_hold > 0.7:
+		var up := _rank_now < _rank_seen
+		if callout.is_empty() or callout.has("up"):
+			callout = {"title": "PLATZ %d" % _rank_now, "sub": "", "col": Ui.GREEN if up else Ui.MAGENTA, "up": up, "age": 0.0, "life": 1.3}
+		_rank_seen = _rank_now
+
+
+## Abstand der nächsten Rakete, die auf den Wagen zufliegt; sonst INF.
+func _incoming(r: Racer) -> float:
+	var near := INF
+	if not is_instance_valid(game.weapons) or r.eliminated or r.wreck_t > 0.0:
+		return near
+	for k: Dictionary in game.weapons.rockets:
+		if k.node == null or k.owner == r:
+			continue
+		var to: Vector2 = r.pos - Vector2(k.pos)
+		var d := to.length()
+		if d < 45.0 and Vector2(k.dir).dot(to / maxf(0.01, d)) > 0.85:
+			near = minf(near, d)
+	return near
+
+
+func _draw_warnings(f: Font, sz: Vector2, r: Racer) -> void:
+	if _incoming(r) < INF:
+		var blink := 0.55 + 0.45 * absf(sin(Time.get_ticks_msec() * 0.016))
+		var y := sz.y * 0.64
+		draw_rect(Rect2(sz.x * 0.5 - 130, y - 26, 260, 36), Color(0.35, 0.0, 0.08, 0.7 * blink))
+		draw_string(f, Vector2(0, y), "RAKETE VON HINTEN!", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 22, Color(1.0, 0.85, 0.9, blink))
+		for side in [-1.0, 1.0]:
+			var c := Vector2(sz.x * 0.5 + side * 156.0, y - 8)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -8), c + Vector2(12, -8), c + Vector2(0, 12)]), Color(Ui.MAGENTA, blink))
+	elif r.draft > 0.3 and r.boost_t <= 0.0:
+		var y := sz.y * 0.60
+		var fill := clampf(r.draft / Racer.DRAFT_TIME, 0.0, 1.0)
+		draw_string_outline(f, Vector2(0, y), "WINDSCHATTEN", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 16, 6, Color(0, 0, 0, 0.8))
+		draw_string(f, Vector2(0, y), "WINDSCHATTEN", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 16, Ui.CYAN)
+		draw_rect(Rect2(sz.x * 0.5 - 60, y + 6, 120, 5), Color("0a1220"))
+		draw_rect(Rect2(sz.x * 0.5 - 60, y + 6, 120 * fill, 5), Ui.CYAN)
+
+
+func _draw_callout(f: Font, sz: Vector2) -> void:
+	if _near_t > 0.0:
+		var na := clampf(_near_t / 0.3, 0.0, 1.0)
+		var ny := sz.y * 0.54 - (0.8 - _near_t) * 30.0
+		draw_string_outline(f, Vector2(0, ny), "KNAPP!  +OVERCLOCK", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 20, 6, Color(0, 0, 0, na * 0.8))
+		draw_string(f, Vector2(0, ny), "KNAPP!  +OVERCLOCK", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 20, Color(Ui.AMBER, na))
+	if callout.is_empty():
+		return
+	var age := float(callout.age)
+	var fade := clampf((float(callout.life) - age) / 0.3, 0.0, 1.0)
+	var pop := 1.0 + 0.8 * pow(1.0 - clampf(age / 0.2, 0.0, 1.0), 2.0)
+	var col: Color = callout.col
+	var small := callout.has("up")
+	var font_size := 34 if small else 58
+	var title := str(callout.title)
+	var w := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	draw_set_transform(Vector2(sz.x * 0.5, sz.y * 0.41), 0.0, Vector2(pop, pop))
+	var band := w * 0.5 + 60.0
+	draw_colored_polygon(PackedVector2Array([Vector2(-band, -font_size * 0.72), Vector2(band + 16, -font_size * 0.72), Vector2(band, font_size * 0.32), Vector2(-band - 16, font_size * 0.32)]), Color(0.01, 0.02, 0.05, 0.55 * fade))
+	draw_line(Vector2(-band - 16, font_size * 0.32), Vector2(band, font_size * 0.32), Color(col, fade), 3.0, true)
+	draw_string_outline(f, Vector2(-w * 0.5, 0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 10, Color(0, 0, 0, fade * 0.9))
+	draw_string(f, Vector2(-w * 0.5, 0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(col.lightened(0.25), fade))
+	if small:
+		var dir := -1.0 if callout.up else 1.0
+		for side in [-1.0, 1.0]:
+			var c := Vector2(side * (w * 0.5 + 30.0), -11.0)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, 13 * dir), c + Vector2(-13, -9 * dir), c + Vector2(13, -9 * dir)]), Color(col, fade))
+	elif not str(callout.sub).is_empty():
+		draw_string(f, Vector2(-band, font_size * 0.32 + 24), str(callout.sub), HORIZONTAL_ALIGNMENT_CENTER, band * 2.0, 18, Color(Ui.TEXT, fade))
+	draw_set_transform(Vector2.ZERO)
+
+
+## Große Ziffern mit schrumpfendem Ring, danach „LOS!“.
+func _draw_countdown(f: Font, sz: Vector2) -> void:
+	var going: bool = game.countdown <= 0.0
+	var n := ceili(game.countdown)
+	var t: float = (0.9 - _go_t) if going else clampf(float(n) - game.countdown, 0.0, 1.0)
+	if not going and n > 3:
+		return
+	var text := "LOS!" if going else str(n)
+	var col: Color = Ui.GREEN if going else (Ui.MAGENTA if n >= 3 else (Ui.AMBER if n == 2 else Ui.CYAN))
+	var fade := clampf(_go_t / 0.35, 0.0, 1.0) if going else 1.0
+	var pop := 1.0 + 0.9 * pow(1.0 - clampf(t / 0.22, 0.0, 1.0), 2.0)
+	var center := Vector2(sz.x * 0.5, sz.y * 0.40)
+	if not going:
+		var hint := "Startboost: DRIFT antippen bei der 1" if controls and controls.device == "touch" else "Startboost: Gas erst bei der 1"
+		draw_string_outline(f, Vector2(0, center.y + 138.0), hint, HORIZONTAL_ALIGNMENT_CENTER, sz.x, 18, 6, Color(0, 0, 0, 0.85))
+		draw_string(f, Vector2(0, center.y + 138.0), hint, HORIZONTAL_ALIGNMENT_CENTER, sz.x, 18, Ui.TEXT)
+		draw_arc(center, 92.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - t), 64, Color(col, 0.9), 8.0, true)
+		draw_arc(center, 108.0 + 30.0 * t, 0.0, TAU, 64, Color(col, 0.35 * (1.0 - t)), 3.0, true)
+	var font_size := 130
+	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	draw_set_transform(center, 0.0, Vector2(pop, pop))
+	draw_string_outline(f, Vector2(-w * 0.5, 45), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 18, Color(0, 0, 0, fade * 0.85))
+	draw_string(f, Vector2(-w * 0.5, 45), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(col.lightened(0.3), fade))
+	draw_set_transform(Vector2.ZERO)
+
+
+## Runder Tacho: außen das Tempo, darin die Drift-Ladung, innen die Overclock-Leiste.
+func _draw_gauge(f: Font, sz: Vector2, r: Racer) -> void:
+	# Bei Touch sitzt rechts unten die Tastengruppe, der Tacho rückt daneben.
+	var c := Vector2(sz.x - (372.0 if controls and controls.device == "touch" else 118.0), sz.y - 106.0)
+	var from := deg_to_rad(140.0)
+	var sweep := deg_to_rad(260.0)
+	var kmh := int(r.speed * 4.6)
+	var boosting := r.boost_t > 0.0
+	var boost_col: Color = Data.DRIFT_TIERS[clampi(r.boost_tier - 1, 0, Data.DRIFT_TIERS.size() - 1)].color
+	var tier_col := Ui.CYAN
+	if r.drift_tier > 0:
+		tier_col = Data.DRIFT_TIERS[clampi(r.drift_tier - 1, 0, Data.DRIFT_TIERS.size() - 1)].color
+	draw_circle(c, 94.0, Color(0.012, 0.024, 0.048, 0.82))
+	draw_arc(c, 94.0, 0.0, TAU, 72, Color(boost_col if boosting else Ui.CYAN, 0.55 if boosting else 0.22), 2.0, true)
+	if boosting:
+		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02)
+		draw_arc(c, 99.0 + 4.0 * beat, 0.0, TAU, 72, Color(boost_col, 0.45), 3.0, true)
+	# Tempo in Segmenten
+	var frac := clampf(kmh / 220.0, 0.0, 1.0)
+	var seg := 26
+	for i in seg:
+		var a0 := from + sweep * float(i) / seg
+		var on := float(i) / seg < frac
+		var col := Color("12223a")
+		if on:
+			col = boost_col if boosting else Ui.CYAN.lerp(Ui.MAGENTA, clampf((float(i) / seg - 0.45) * 2.2, 0.0, 1.0))
+		draw_arc(c, 82.0, a0, a0 + sweep / seg * 0.72, 4, col, 11.0, true)
+	# Drift-Ladung mit den drei Stufen
+	var full := float(Data.DRIFT_TIERS[2].time)
+	draw_arc(c, 66.0, from, from + sweep, 48, Color("0c1628"), 7.0, true)
+	var fill := clampf(r.drift_charge / full, 0.0, 1.0)
+	if fill > 0.0:
+		draw_arc(c, 66.0, from, from + sweep * fill, 48, tier_col, 7.0, true)
+	for i in Data.DRIFT_TIERS.size():
+		var at := from + sweep * float(Data.DRIFT_TIERS[i].time) / full
+		var tick: Color = Data.DRIFT_TIERS[i].color
+		draw_line(c + Vector2.from_angle(at) * 60.0, c + Vector2.from_angle(at) * 73.0, tick, 2.5, true)
+	# Overclock
+	if r.overclock > 0.0:
+		draw_arc(c, 56.0, from, from + sweep * clampf(r.overclock, 0.0, 1.0), 40, Ui.AMBER, 3.0, true)
+	draw_string(f, Vector2(c.x - 70, c.y + 10), str(kmh), HORIZONTAL_ALIGNMENT_CENTER, 140, 46, boost_col.lightened(0.5) if boosting else Color.WHITE)
+	draw_string(f, Vector2(c.x - 70, c.y + 30), "KM/H", HORIZONTAL_ALIGNMENT_CENTER, 140, 13, Ui.MUTED)
+	var label := "LOSLASSEN!" if r.drift_tier > 0 else ("BOOST" if boosting else "DRIFT")
+	draw_string(f, Vector2(c.x - 70, c.y + 66), label, HORIZONTAL_ALIGNMENT_CENTER, 140, 14, boost_col if boosting else tier_col)
+	if _clean_t > 0.0:
+		var a := clampf(_clean_t / 0.3, 0.0, 1.0)
+		var where := Vector2(c.x - 130, c.y - 108)
+		draw_string_outline(f, where, "SAUBERER DRIFT!", HORIZONTAL_ALIGNMENT_CENTER, 260, 22, 8, Color(0, 0, 0, a * 0.8))
+		draw_string(f, where, "SAUBERER DRIFT!", HORIZONTAL_ALIGNMENT_CENTER, 260, 22, Color(boost_col, a))
 
 
 ## Zeichen zwischen den beiden Bildern: Waffe, Rammstoß oder Wrack.
