@@ -39,6 +39,7 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 6 Waffen und Hacks, 3 Spielmodi. All
 - **3-Stufen Plasma-Drift:** Driften lädt den Kondensator über **Cyan → Orange → Magenta** auf und zündet beim Loslassen den Nachbrenner samt Neon-Reifenspuren.
 - **Overclock-Leiste (Near Miss):** Knappes Vorbeirasen an Banden oder Gegnern füllt automatisch den Mini-Boost.
 - **6 Waffen und Hacks:** *Raketen*, *Minigun*, *Plasma-Laser*, *Haftmine*, *EMP-Impuls* und *Firewall-Schild*, dazu Rammen mit Dellen, Schleudern und Wracks.
+- **Dein Fahrer:** zwölf Cyberpunk-Fahrerbilder zum Aussuchen, Live-Rangliste am Bildrand und Treffer-Anzeige mit dem Bild des Gegners.
 - **Lebendige Megacity-Strecken:** Regenfeuchter PBR-Asphalt, Holo-Checkpoints, Hochbahn-Brücken, Neon-Marktstände, Boost-Pads, Sicherheits-Schotts, Transportdrohnen, Stromausfall-Zonen und Wartungsschacht-Abkürzungen.
 - **3 Modi für den LAN-Abend:** *City-Circuit*, *Blackout-Elimination* (alle 20 s fliegt der Letzte raus) und *Scrap-Arena* (Ramm- & Hack-Deathmatch).
 - **Zero-Config LAN & Serverloses Internet:** Lobbys erscheinen automatisch im WLAN; übers Internet reicht ein 15-stelliger Einladungscode per UPnP.

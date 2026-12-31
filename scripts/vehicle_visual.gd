@@ -15,28 +15,21 @@ var _toss := 1.0
 var _toss_power := 0.0
 var _toss_tilt := Vector2.ZERO
 var _hop := 1.0
+var _air := 0.0  # Flughöhe nach einem Treffer
 var wheel_spins: Array[Node3D] = []
 var wheel_steers: Array[Node3D] = []
 var wheel_radii: Array[float] = []
 var half_width := 0.78
 var shield_mesh: MeshInstance3D
 var emp_mesh: MeshInstance3D
-var flame_l: MeshInstance3D
-var flame_r: MeshInstance3D
+var flames: Array[Flame] = []
+var fire_trail: FireTrail
+var _burn := 0.0  # aktuelle Flammenlänge
+var _was_boosting := false
+var _rear_wheels: Array[Vector3] = []
+var _arches: Array[Vector4] = []  # Radmitte und Radius; dort gibt das Blech kaum nach
 var underglow_light: OmniLight3D
 var headlight_spot: SpotLight3D
-var flame_mat: StandardMaterial3D
-var boost_particles: GPUParticles3D
-var drift_particles: GPUParticles3D
-var boost_particle_mat: ParticleProcessMaterial
-var drift_particle_mat: ParticleProcessMaterial
-
-# Schmale Doppel-Reifen-Driftspuren (links + rechts)
-var trail_mesh_inst: MeshInstance3D
-var trail_mesh: ImmediateMesh
-var trail_mat: StandardMaterial3D
-var trail_pts: Array[Dictionary] = []
-var _trail_acc := 0.0
 
 
 static func create(vehicle_idx: int, with_trail := true) -> VehicleVisual:
@@ -98,6 +91,9 @@ func _add_rig(rig: Dictionary) -> void:
 		spin.add_child(mi)
 		wheel_spins.append(spin)
 		wheel_radii.append(wheel.radius)
+		_arches.append(Vector4(wheel.center.x, wheel.center.y, wheel.center.z, wheel.radius))
+		if not wheel.front:
+			_rear_wheels.append(Vector3(wheel.center.x, 0.0, wheel.center.z + 0.12))
 		if wheel.front:
 			wheel_steers.append(steer)
 
@@ -205,23 +201,10 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 	underglow_light.position = Vector3(0, 0.38, 0.15)
 	body_root.add_child(underglow_light)
 
-	# Schlanke Nachbrenner-Düsenflammen (additiv, nicht klobig)
-	flame_mat = _mat(Color("00e5ff"), 0.1, 0.0, Color("00e5ff"), 3.6, 0.78)
-	flame_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	var fx := 0.18 if is_bike else 0.42
-	var fz := 1.62 if is_bike else 1.98
-	flame_l = _cyl(body_root, 0.02, 0.13, 0.85, Vector3(-fx, 0.44, fz), flame_mat, Vector3(90, 0, 0))
-	flame_r = _cyl(body_root, 0.02, 0.13, 0.85, Vector3(fx, 0.44, fz), flame_mat, Vector3(90, 0, 0))
-	flame_l.visible = false
-	flame_r.visible = false
-
-	# Short-lived sparks stay in world space as the vehicle moves past them.
-	# Keep the particle count bounded for races with eight vehicles on mobile.
-	if with_trail:
-		boost_particles = _make_sparks(Vector3(0, 0.45, fz + 0.25), 20, 0.28, 4.5, 0.065)
-		boost_particle_mat = boost_particles.process_material
-		drift_particles = _make_sparks(Vector3(0, 0.13, 1.15 if is_bike else 1.38), 16, 0.42, 2.4, 0.045)
-		drift_particle_mat = drift_particles.process_material
+	for pipe: Vector3 in cfg.exhaust:
+		var flame := Flame.create(pipe, with_trail)
+		body_root.add_child(flame)
+		flames.append(flame)
 
 	# Realistisches Fresnel-Firewall-Schild (durchsichtig, nur Kanten leuchten)
 	shield_mesh = MeshInstance3D.new()
@@ -255,52 +238,12 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 	add_child(emp_mesh)
 
 	if with_trail:
-		trail_mesh = ImmediateMesh.new()
-		trail_mat = StandardMaterial3D.new()
-		trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		trail_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		trail_mat.vertex_color_use_as_albedo = true
-		trail_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		trail_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		trail_mesh_inst = MeshInstance3D.new()
-		trail_mesh_inst.mesh = trail_mesh
-		trail_mesh_inst.material_override = trail_mat
-		trail_mesh_inst.top_level = true
-		add_child(trail_mesh_inst)
-
-
-func _make_sparks(pos: Vector3, count: int, lifetime: float, velocity: float, particle_size: float) -> GPUParticles3D:
-	var particles := GPUParticles3D.new()
-	particles.position = pos
-	particles.amount = count
-	particles.lifetime = lifetime
-	particles.local_coords = false
-	particles.emitting = false
-	particles.visibility_aabb = AABB(Vector3(-5, -2, -3), Vector3(10, 5, 12))
-	var process := ParticleProcessMaterial.new()
-	process.direction = Vector3(0, 0.18, 1)
-	process.spread = 22.0
-	process.initial_velocity_min = velocity * 0.55
-	process.initial_velocity_max = velocity
-	process.gravity = Vector3(0, -3.0, 0)
-	process.scale_min = 0.5
-	process.scale_max = 1.2
-	particles.process_material = process
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2(particle_size * 3.0, particle_size * 3.0)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	material.vertex_color_use_as_albedo = true
-	var spark_path := "res://assets/textures/arcade_fx_20261229/kenney_spark_01.png"
-	if ResourceLoader.exists(spark_path):
-		material.albedo_texture = load(spark_path)
-	mesh.material = material
-	particles.draw_pass_1 = mesh
-	body_root.add_child(particles)
-	return particles
+		if _rear_wheels.is_empty():
+			_rear_wheels = [Vector3(-0.6, 0.0, 1.2), Vector3(0.6, 0.0, 1.2)]
+		fire_trail = FireTrail.new()
+		fire_trail.source = self
+		fire_trail.wheels = _rear_wheels
+		add_child(fire_trail)
 
 
 var _damage_smoke: CPUParticles3D
@@ -369,7 +312,7 @@ func _step_toss(dt: float) -> void:
 	_toss = minf(1.0, _toss + dt / 0.85)
 	var air := minf(1.0, _toss / 0.65)
 	var bounce := maxf(0.0, (_toss - 0.65) / 0.35)
-	position.y = sin(air * PI) * 1.25 * _toss_power + sin(bounce * PI) * 0.22 * _toss_power
+	_air = sin(air * PI) * 1.25 * _toss_power + sin(bounce * PI) * 0.22 * _toss_power
 	var settle := sin(_toss * PI * 3.0) * (1.0 - _toss)
 	rotation.z = _toss_tilt.x * settle
 	rotation.x = _toss_tilt.y * settle
@@ -444,6 +387,10 @@ func _offset(v: Vector3, dents: Array) -> Vector3:
 	var length := sum.length()
 	if length > 0.001:
 		sum *= DENT_MAX * tanh(length / DENT_MAX) / length
+	# Um die Räder bleibt der Kotflügel stehen, sonst ragen die Reifen aus dem Blech.
+	for arch in _arches:
+		if v.x * arch.x > 0.0:
+			sum *= lerpf(0.12, 1.0, smoothstep(arch.w * 1.25, arch.w * 2.2, Vector2(v.y - arch.y, v.z - arch.z).length()))
 	return sum
 
 
@@ -529,13 +476,16 @@ func show_damage(health: float, wrecked: bool) -> void:
 		_damage_smoke.initial_velocity_min = 0.6
 		_damage_smoke.initial_velocity_max = 1.7
 		add_child(_damage_smoke)
-		_fire = Fx.flipbook("fire", 7, 0.9, 1.7, Color.WHITE, true, true)
-		_fire.position = Vector3(0, 0.7, -1.0)
+		_fire = Fx.flipbook("fire", 9, 0.55, 0.95, Color.WHITE, true, true)
+		_fire.local_coords = true  # brennt auf der Haube und zieht nicht hinterher
+		_fire.position = Vector3(0, roof() * 0.68, -1.15)
+		_fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_fire.emission_box_extents = Vector3(0.35, 0.02, 0.2)
 		_fire.direction = Vector3.UP
-		_fire.spread = 30.0
-		_fire.initial_velocity_min = 0.8
-		_fire.initial_velocity_max = 2.4
-		add_child(_fire)
+		_fire.spread = 12.0
+		_fire.initial_velocity_min = 0.25
+		_fire.initial_velocity_max = 0.8
+		body_root.add_child(_fire)
 	_damage_smoke.emitting = on
 	_damage_smoke.color = Color("55504c") if wrecked else (Color("2a2b30") if health < 0.3 else Color("8d929c"))
 	_fire.emitting = wrecked or health < 0.2
@@ -578,14 +528,15 @@ func drift_pose(dir: float, dt: float) -> void:
 	if dir != 0.0 and _drift_side != dir:
 		_hop = 0.0
 	_drift_side = dir
-	body_root.rotation.y = lerp_angle(body_root.rotation.y, -dir * 0.38, minf(1.0, dt * 9.0))
+	rotation.y = lerp_angle(rotation.y, -dir * 0.38, minf(1.0, dt * 9.0))
 	_step_toss(dt)
 	_hop = minf(1.0, _hop + dt / 0.22)
-	body_root.position.y = sin(_hop * PI) * 0.16
+	position.y = _air + sin(_hop * PI) * 0.12
 
 
 func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: float, shield_hp: int, emp_t: float, glitch_t: float, in_blackout: bool) -> void:
-	var target_roll := clampf(-steer * (0.26 if not arcade_car and vehicle_id in ["kusanagi", "prowler"] else 0.08), -0.34, 0.34)
+	# Autos neigen sich nur wenig, sonst schauen die Räder durchs Blech.
+	var target_roll := clampf(-steer * (0.26 if not arcade_car and vehicle_id in ["kusanagi", "prowler"] else 0.045), -0.34, 0.34)
 	body_root.rotation.z = lerpf(body_root.rotation.z, target_roll, minf(1.0, dt * 10.0))
 
 	for i in wheel_spins.size():
@@ -609,23 +560,7 @@ func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: 
 		underglow_light.light_color = Color("00c8ff")
 		underglow_light.light_energy = 1.15
 
-	var boosting := boost_t > 0.0 or drift_tier > 0
-	flame_l.visible = boosting
-	flame_r.visible = boosting
-	if boosting:
-		var pulse := 0.82 + 0.36 * sin(Time.get_ticks_msec() * 0.045)
-		var sc := (1.35 if boost_t > 0.0 else 0.55 + drift_tier * 0.22) * pulse
-		flame_l.scale = Vector3(1.0, sc, 1.0)
-		flame_r.scale = Vector3(1.0, sc, 1.0)
-		flame_mat.albedo_color = Color(active_col.r, active_col.g, active_col.b, 0.78)
-		flame_mat.emission = active_col
-
-	if boost_particles:
-		boost_particles.emitting = boost_t > 0.0 and speed > 8.0
-		boost_particle_mat.color = active_col
-	if drift_particles:
-		drift_particles.emitting = drift_tier > 0 and speed > 8.0
-		drift_particle_mat.color = active_col
+	_update_fire(dt, speed, drift_tier, boost_t)
 
 	shield_mesh.visible = shield_hp > 0
 	if shield_hp > 0:
@@ -639,42 +574,33 @@ func update_fx(dt: float, speed: float, steer: float, drift_tier: int, boost_t: 
 		em_mat.albedo_color = Color(c.r, c.g, c.b, 0.65)
 		em_mat.emission = c
 
-	if trail_mesh != null:
-		_update_trail(dt, speed, drift_tier, boost_t, active_col)
 
+## Auspuffflammen beim Boost und beim Aufladen im Drift, dazu die brennenden Reifenspuren.
+func _update_fire(dt: float, speed: float, drift_tier: int, boost_t: float) -> void:
+	var boosting := boost_t > 0.0
+	var drifting := _drift_side != 0.0
+	var tier_col: Color = Data.DRIFT_TIERS[clampi(drift_tier - 1, 0, Data.DRIFT_TIERS.size() - 1)].color
+	var target := 0.0
+	if boosting:
+		target = 1.0
+	elif drift_tier > 0:
+		target = 0.28 + 0.13 * drift_tier
+	if boosting and not _was_boosting:
+		_burn = 1.6  # Stichflamme beim Zünden
+	_was_boosting = boosting
+	_burn = move_toward(_burn, target, dt * (2.2 if _burn > target else 6.0))
 
-func _update_trail(dt: float, speed: float, drift_tier: int, boost_t: float, col: Color) -> void:
-	for p in trail_pts:
-		p.life -= dt
-	while not trail_pts.is_empty() and trail_pts[0].life <= 0.0:
-		trail_pts.pop_front()
+	var core := Color(1.0, 0.82, 0.45)
+	var mid := Color(1.0, 0.42, 0.04)
+	var tail := Color(0.8, 0.1, 0.02)
+	if drift_tier > 0 and not boosting:
+		core = Color.WHITE.lerp(tier_col, 0.45)
+		mid = tier_col
+		tail = tier_col.darkened(0.55)
+	for flame in flames:
+		flame.set_level(_burn, core, mid, tail)
 
-	_trail_acc += dt
-	var is_bike := not arcade_car and vehicle_id in ["kusanagi", "prowler"]
-	if (drift_tier > 0 or boost_t > 0.0) and speed > 8.0 and _trail_acc >= 0.025:
-		_trail_acc = 0.0
-		var basis := global_transform.basis
-		var rgt := basis.x.normalized()
-		var rear := global_position + basis.z.normalized() * (1.15 if is_bike else 1.38) + Vector3(0, 0.06, 0)
-		var wheel_off := 0.0 if is_bike else 0.68
-		trail_pts.append({"c": rear, "r": rgt, "off": wheel_off, "col": col, "life": 0.48})
-		if trail_pts.size() > 26:
-			trail_pts.pop_front()
-
-	trail_mesh.clear_surfaces()
-	if trail_pts.size() < 2:
-		return
-	var tracks: Array = [0.0] if is_bike else [-1.0, 1.0]
-	for sgn: float in tracks:
-		trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		for p in trail_pts:
-			var a := clampf(float(p.life) / 0.48, 0.0, 1.0) * 0.52
-			var c: Color = p.col
-			var vc := Color(c.r, c.g, c.b, a)
-			var center: Vector3 = p.c + p.r * (float(p.off) * sgn)
-			var half_w: Vector3 = p.r * 0.13
-			trail_mesh.surface_set_color(vc)
-			trail_mesh.surface_add_vertex(center - half_w)
-			trail_mesh.surface_set_color(vc)
-			trail_mesh.surface_add_vertex(center + half_w)
-		trail_mesh.surface_end()
+	if fire_trail:
+		fire_trail.burning = (drifting or boosting) and speed > 7.0 and position.y < 0.3
+		fire_trail.color = tier_col if drift_tier > 0 else Color(1.0, 0.45, 0.07)
+		fire_trail.power = 0.6 if boosting and not drifting else 0.45 + 0.2 * drift_tier

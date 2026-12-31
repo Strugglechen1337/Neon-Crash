@@ -6,6 +6,14 @@ extends Control
 var game: Node3D
 var controls: Controls
 var feed: Array[Dictionary] = []
+var hits: Array[Dictionary] = []   # Treffer-Karten rechts: {a, v, reason, age}
+var banner: Dictionary = {}        # großer Hinweis, wenn man selbst beteiligt ist
+var _row_y := {}                   # rid -> Höhe in der Rangliste, gleitet beim Überholen
+
+const HIT_LIFE := 4.0
+const BANNER_LIFE := 1.9
+const ROW := 44.0
+const REASONS := {"RAKETE": "rocket", "LASER": "laser", "MINE": "mine", "EMP": "emp"}
 
 
 var _icons := {}
@@ -31,9 +39,42 @@ func push_feed(text: String, col: Color) -> void:
 		feed.pop_front()
 
 
+func push_hit(attacker: Racer, victim: Racer, reason: String) -> void:
+	var a := {"name": attacker.racer_name, "face": attacker.face}
+	var v := {"name": victim.racer_name, "face": victim.face}
+	hits.push_front({"a": a, "v": v, "reason": reason, "age": 0.0, "mine": attacker == game.local_racer, "me": victim == game.local_racer})
+	if hits.size() > 4:
+		hits.pop_back()
+	if attacker != game.local_racer and victim != game.local_racer:
+		return
+	# Ein Rempler verdrängt keinen frischen Waffentreffer.
+	if reason == "RAM" and not banner.is_empty() and banner.reason != "RAM" and float(banner.age) < 1.0:
+		return
+	var by_me: bool = attacker == game.local_racer
+	var title := ("ZERLEGT!" if by_me else "SCHROTT!") if reason == "WRACK" else (("GERAMMT" if reason == "RAM" else "TREFFER!") if by_me else ("RAMMSTOSS" if reason == "RAM" else "GETROFFEN"))
+	var other := v if by_me else a
+	var how := "" if reason in ["RAM", "WRACK"] else "  ·  " + reason
+	banner = {"title": title, "sub": ("%s erwischt" if by_me else "von %s") % other.name + how, "face": other.face, "col": Ui.CYAN if by_me else Ui.MAGENTA, "reason": reason, "age": 0.0}
+
+
 func _process(dt: float) -> void:
 	if not visible:
 		return
+	if game == null or not game.active:
+		feed.clear()
+		hits.clear()
+		banner.clear()
+		_row_y.clear()
+		return
+	for i in range(hits.size() - 1, -1, -1):
+		hits[i].age += dt
+		if hits[i].age > HIT_LIFE:
+			hits.remove_at(i)
+	if not banner.is_empty():
+		banner.age += dt
+		if banner.age > BANNER_LIFE:
+			banner.clear()
+	_slide_rows(dt)
 	for i in range(feed.size() - 1, -1, -1):
 		feed[i].life -= dt
 		if feed[i].life <= 0.0:
@@ -121,28 +162,33 @@ func _draw() -> void:
 	draw_rect(Rect2(br.position.x + 16, br.position.y + 96, 228, 8), Color("0a1220"))
 	draw_rect(Rect2(br.position.x + 16, br.position.y + 96, 228 * clampf(r.overclock, 0.0, 1.0), 8), Ui.AMBER)
 
-	# Event-Feed (Mitte oben)
-	var fy := 34.0
-	for ev in feed:
-		var alpha := clampf(float(ev.life), 0.0, 1.0)
-		var c: Color = ev.col
-		draw_string(f, Vector2(sz.x * 0.5 - 240, fy), str(ev.text), HORIZONTAL_ALIGNMENT_CENTER, 480, 18, Color(c.r, c.g, c.b, alpha))
-		fy += 24.0
+	# Meldungen (unten Mitte)
+	var fy := sz.y - 30.0
+	for i in range(feed.size() - 1, -1, -1):
+		var alpha := clampf(float(feed[i].life), 0.0, 1.0)
+		var c: Color = feed[i].col
+		draw_string_outline(f, Vector2(sz.x * 0.5 - 240, fy), str(feed[i].text), HORIZONTAL_ALIGNMENT_CENTER, 480, 18, 6, Color(0.0, 0.0, 0.0, alpha * 0.8))
+		draw_string(f, Vector2(sz.x * 0.5 - 240, fy), str(feed[i].text), HORIZONTAL_ALIGNMENT_CENTER, 480, 18, Color(c.r, c.g, c.b, alpha))
+		fy -= 24.0
+
+	_draw_standings(f)
+	_draw_hits(f, sz)
+	_draw_banner(f, sz)
 
 	# Zentrale Warnhinweise & Countdown
 	if game.countdown > 0.0:
 		var txt := str(ceili(game.countdown))
-		draw_string(f, Vector2(0, sz.y * 0.44), txt, HORIZONTAL_ALIGNMENT_CENTER, sz.x, 86, Ui.CYAN)
+		draw_string(f, Vector2(0, sz.y * 0.46), txt, HORIZONTAL_ALIGNMENT_CENTER, sz.x, 86, Ui.CYAN)
 	elif r.eliminated:
 		draw_string(f, Vector2(0, sz.y * 0.40), "AUSGELOGGT – ZUSCHAUERMODUS", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 34, Ui.MAGENTA)
 	elif r.wrong_way:
 		draw_string(f, Vector2(0, sz.y * 0.36), "⚠ FALSCHE RICHTUNG!", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 34, Ui.MAGENTA)
 	elif r.glitch_t > 0.0:
-		draw_string(f, Vector2(0, sz.y * 0.28), "GLITCH! LENKUNG INVERTIERT", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 26, Ui.MAGENTA)
+		draw_string(f, Vector2(0, sz.y * 0.40), "GLITCH! LENKUNG INVERTIERT", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 26, Ui.MAGENTA)
 	elif r.emp_t > 0.0:
-		draw_string(f, Vector2(0, sz.y * 0.28), "EMP-TREFFER! ANTRIEB GESTÖRT", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 26, Ui.CYAN)
+		draw_string(f, Vector2(0, sz.y * 0.40), "EMP-TREFFER! ANTRIEB GESTÖRT", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 26, Ui.CYAN)
 	elif game.track.in_blackout(r.pos):
-		draw_string(f, Vector2(0, sz.y * 0.24), "STROMAUSFALL-SEKTOR", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 20, Ui.AMBER)
+		draw_string(f, Vector2(0, sz.y * 0.37), "STROMAUSFALL-SEKTOR", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 20, Ui.AMBER)
 
 	# Scoreboard bei gedrücktem Tab / Select
 	if controls and controls.scoreboard_held:
@@ -200,9 +246,127 @@ func _draw_scoreboard() -> void:
 	for r: Racer in sorted:
 		var col := Ui.CYAN if r == game.local_racer else (Ui.MUTED if r.eliminated else Ui.TEXT)
 		var right_txt := "%d Pkt" % r.arena_score if game.mode == "arena" else ("AUS" if r.eliminated else "Runde %d" % mini(r.lap, game.target_laps))
-		draw_string(f, Vector2(rect.position.x + 20, y), "#%d  %s  (%s)" % [r.race_rank, r.racer_name, r.stats.name], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col)
+		draw_texture_rect(Data.face(r.face), Rect2(rect.position.x + 18, y - 20, 28, 28), false)
+		draw_string(f, Vector2(rect.position.x + 56, y), "#%d  %s  (%s)" % [r.race_rank, r.racer_name, r.stats.name], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col)
 		draw_string(f, Vector2(rect.position.x + w - 160, y), right_txt, HORIZONTAL_ALIGNMENT_RIGHT, 140, 17, col)
 		y += 30.0
+
+
+func _slide_rows(dt: float) -> void:
+	for r: Racer in game.racers:
+		var goal := 126.0 + ROW * float(r.race_rank - 1)
+		_row_y[r.rid] = lerpf(_row_y.get(r.rid, goal), goal, minf(1.0, dt * 9.0))
+
+
+## Linke Spalte: wer gerade wo liegt, mit Fahrerbild.
+func _draw_standings(f: Font) -> void:
+	var last := 0
+	for r: Racer in game.racers:
+		if not r.eliminated:
+			last = maxi(last, r.race_rank)
+	for r: Racer in game.racers:
+		var y: float = _row_y.get(r.rid, 126.0)
+		var mine: bool = r == game.local_racer
+		var col := Ui.CYAN if mine else (Ui.GREEN if not r.is_bot else Ui.MAGENTA)
+		var dead := r.eliminated or r.wreck_t > 0.0
+		draw_rect(Rect2(22, y, 204, ROW - 4), Color(0.02, 0.05, 0.09, 0.9) if mine else Color(0.018, 0.035, 0.065, 0.66))
+		if mine:
+			draw_rect(Rect2(22, y, 204, ROW - 4), Color(col, 0.16))
+			draw_rect(Rect2(22, y, 204, ROW - 4), col, false, 1.5)
+		draw_rect(Rect2(22, y, 3, ROW - 4), col)
+		var place := Ui.AMBER if r.race_rank == 1 else (Ui.TEXT if not dead else Ui.MUTED)
+		draw_string(f, Vector2(29, y + 27), str(r.race_rank), HORIZONTAL_ALIGNMENT_CENTER, 22, 19, place)
+		var pic := Rect2(54, y + 2, 36, 36)
+		draw_texture_rect(Data.face(r.face), pic, false, Color(0.32, 0.32, 0.36) if dead else Color.WHITE)
+		draw_rect(pic, Color(col, 0.85), false, 1.5)
+		draw_string(f, Vector2(97, y + 18), r.racer_name, HORIZONTAL_ALIGNMENT_LEFT, 124, 14, Ui.MUTED if dead else (col if mine else Ui.TEXT))
+		var note := ""
+		var note_col := Ui.MUTED
+		if r.eliminated:
+			note = "AUSGELOGGT"
+			note_col = Ui.MAGENTA
+		elif r.wreck_t > 0.0:
+			note = "WRACK"
+			note_col = Ui.AMBER
+		elif r.finished:
+			note = "IM ZIEL"
+			note_col = Ui.GREEN
+		elif game.mode == "arena":
+			note = "%d PKT" % r.arena_score
+			note_col = Ui.AMBER
+		elif game.mode == "blackout" and r.race_rank == last and fmod(float(Time.get_ticks_msec()), 700.0) < 450.0:
+			note = "FLIEGT GLEICH RAUS"
+			note_col = Ui.MAGENTA
+		if note.is_empty():
+			var health := clampf(r.hp / r.hp_max, 0.0, 1.0)
+			draw_rect(Rect2(97, y + 26, 118, 5), Color("0a1220"))
+			draw_rect(Rect2(97, y + 26, 118 * health, 5), Ui.GREEN if health > 0.55 else (Ui.AMBER if health > 0.3 else Ui.MAGENTA))
+		else:
+			draw_string(f, Vector2(97, y + 34), note, HORIZONTAL_ALIGNMENT_LEFT, 124, 11, note_col)
+
+
+## Zeichen zwischen den beiden Bildern: Waffe, Rammstoß oder Wrack.
+func _hit_icon(reason: String, at: Vector2, col: Color) -> void:
+	if REASONS.has(reason):
+		draw_texture_rect(_icon(REASONS[reason]), Rect2(at - Vector2(13, 13), Vector2(26, 26)), false)
+	elif reason == "WRACK":
+		for i in 10:
+			var a := TAU * i / 10.0
+			draw_line(at + Vector2.from_angle(a) * 3.0, at + Vector2.from_angle(a) * (13.0 if i % 2 == 0 else 8.0), Ui.AMBER, 3.0, true)
+	else:
+		for k in 2:
+			var x := at.x - 9.0 + 10.0 * k
+			draw_polyline(PackedVector2Array([Vector2(x, at.y - 9), Vector2(x + 8, at.y), Vector2(x, at.y + 9)]), col, 4.0, true)
+
+
+func _draw_hits(f: Font, sz: Vector2) -> void:
+	var y := 202.0
+	for h in hits:
+		var age := float(h.age)
+		var fade := clampf((HIT_LIFE - age) / 0.5, 0.0, 1.0)
+		var slide := pow(1.0 - clampf(age / 0.22, 0.0, 1.0), 3.0) * 120.0
+		var col: Color = Ui.CYAN if h.mine else (Ui.MAGENTA if h.me else Color("5c7f9c"))
+		var box := Rect2(sz.x - 270 + slide, y, 248, 52)
+		draw_rect(box, Color(0.018, 0.035, 0.065, 0.82 * fade))
+		draw_rect(Rect2(box.position.x, box.position.y, box.size.x, 2), Color(col, fade))
+		for side in 2:
+			var who: Dictionary = h.a if side == 0 else h.v
+			var pic := Rect2(box.position.x + (6.0 if side == 0 else 206.0), y + 9, 36, 36)
+			draw_texture_rect(Data.face(int(who.face)), pic, false, Color(1, 1, 1, fade))
+			draw_rect(pic, Color(col, fade), false, 1.5)
+		_hit_icon(str(h.reason), Vector2(box.position.x + 124, y + 21), Color(col, fade))
+		draw_string(f, Vector2(box.position.x + 46, y + 47), str(h.a.name), HORIZONTAL_ALIGNMENT_LEFT, 76, 11, Color(Ui.TEXT, fade))
+		draw_string(f, Vector2(box.position.x + 126, y + 47), str(h.v.name), HORIZONTAL_ALIGNMENT_RIGHT, 76, 11, Color(Ui.TEXT, fade))
+		y += 58.0
+
+
+## Schräges Schild in der oberen Mitte mit dem Gegner im Bild.
+func _draw_banner(f: Font, sz: Vector2) -> void:
+	if banner.is_empty():
+		return
+	var age := float(banner.age)
+	var fade := clampf((BANNER_LIFE - age) / 0.3, 0.0, 1.0)
+	var pop := 1.0 + 0.45 * pow(1.0 - clampf(age / 0.18, 0.0, 1.0), 2.0)
+	var col: Color = banner.col
+	draw_set_transform(Vector2(sz.x * 0.5, 200.0), 0.0, Vector2(pop, pop))
+	var plate := PackedVector2Array([Vector2(-206, -38), Vector2(226, -38), Vector2(206, 38), Vector2(-226, 38)])
+	draw_colored_polygon(plate, Color(0.015, 0.025, 0.05, 0.84 * fade))
+	draw_line(plate[0], plate[1], Color(col, fade), 3.0, true)
+	draw_line(plate[3], plate[2], Color(col, fade * 0.5), 2.0, true)
+	for i in 3:
+		draw_line(Vector2(178 + 13 * i, -22), Vector2(166 + 13 * i, 22), Color(col, fade * (0.55 - 0.15 * i)), 5.0, true)
+	var pic := Rect2(-196, -46, 92, 92)
+	draw_rect(pic.grow(3.0), Color(col, fade))
+	draw_texture_rect(Data.face(int(banner.face)), pic, false, Color(1, 1, 1, fade))
+	# Kurzes Bildstören beim Aufspringen
+	var jitter := 7.0 * (1.0 - clampf(age / 0.3, 0.0, 1.0))
+	if jitter > 0.0:
+		draw_string(f, Vector2(-88 - jitter, 2), str(banner.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color(1.0, 0.1, 0.5, 0.7 * fade))
+		draw_string(f, Vector2(-88 + jitter, 2), str(banner.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color(0.0, 0.95, 1.0, 0.7 * fade))
+	draw_string_outline(f, Vector2(-88, 2), str(banner.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, 6, Color(0, 0, 0, fade))
+	draw_string(f, Vector2(-88, 2), str(banner.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color(col.lightened(0.35), fade))
+	draw_string(f, Vector2(-86, 27), str(banner.sub), HORIZONTAL_ALIGNMENT_LEFT, 260, 16, Color(Ui.TEXT, fade))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## Item-Fenster oben in der Mitte: Beim Einsammeln laufen die Symbole durch und bremsen aus.

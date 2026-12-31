@@ -35,6 +35,19 @@ const BOT_NAMES := [
 	"PROXY-8",
 ]
 
+## Fahrerbilder (assets/ui/portraits). Die ersten acht gehören den Bots in der Reihenfolge von BOT_NAMES.
+const FACES := 12
+
+static var _faces := {}
+
+
+static func face(i: int) -> Texture2D:
+	i = posmod(i, FACES)
+	if not _faces.has(i):
+		_faces[i] = load("res://assets/ui/portraits/face_%02d.png" % i)
+	return _faces[i]
+
+
 const DRIFT_TIERS := [
 	{"time": 0.55, "color": Color("00f0ff"), "boost": 14.0, "dur": 0.65, "name": "CYAN"},
 	{"time": 1.30, "color": Color("ff8c1a"), "boost": 22.0, "dur": 1.05, "name": "ORANGE"},
@@ -44,6 +57,7 @@ const DRIFT_TIERS := [
 const VEHICLES := [
 	{
 		"id": "kusanagi",
+		"exhaust": [Vector3(-0.333, 0.26, 1.73), Vector3(0.333, 0.26, 1.73)],
 		"name": "Kusanagi-X",
 		"klass": "Widebody Drift Racer",
 		"tag": "LIGHT / DRIFT",
@@ -61,6 +75,7 @@ const VEHICLES := [
 	},
 	{
 		"id": "hazard",
+		"exhaust": [Vector3(-0.206, 0.361, 1.71), Vector3(0.206, 0.361, 1.71)],
 		"name": "Hazard-99",
 		"klass": "GT Race Car",
 		"tag": "ALL-ROUND",
@@ -78,6 +93,7 @@ const VEHICLES := [
 	},
 	{
 		"id": "rambot",
+		"exhaust": [Vector3(-0.30, 0.461, 1.75), Vector3(0.30, 0.461, 1.75)],
 		"name": "Ram-Bot",
 		"klass": "Rally Raid Racer",
 		"tag": "TANK / RAM",
@@ -95,6 +111,7 @@ const VEHICLES := [
 	},
 	{
 		"id": "prowler",
+		"exhaust": [Vector3(-0.442, 0.322, 1.78), Vector3(0.442, 0.322, 1.78)],
 		"name": "Night-Prowler",
 		"klass": "80er Turbo-Coupé",
 		"tag": "SPEED / AGGRESSIVE",
@@ -112,6 +129,7 @@ const VEHICLES := [
 	},
 	{
 		"id": "express",
+		"exhaust": [Vector3(-0.333, 0.183, 1.70)],
 		"name": "Express-44",
 		"klass": "Turbo Sport Compact",
 		"tag": "ACCEL / AGILE",
@@ -129,6 +147,7 @@ const VEHICLES := [
 	},
 	{
 		"id": "rebel",
+		"exhaust": [Vector3(-0.29, 0.278, 1.755), Vector3(0.29, 0.278, 1.755)],
 		"name": "Neon-Rebel",
 		"klass": "Muscle Car",
 		"tag": "DRIFT / BOOST",

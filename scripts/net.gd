@@ -7,6 +7,7 @@ signal lobby_changed
 signal left(reason: String)
 signal found(host: Dictionary)
 signal begin(cfg: Dictionary)
+signal paused(who: String)  # "" = Rennen läuft
 signal chatted(who: String, text: String, id: int)
 signal votes_changed
 signal host_moved(ready_now: bool)
@@ -14,15 +15,17 @@ signal host_moved(ready_now: bool)
 const PORT := 47840
 const FIND_PORT := 47841
 const MAX_PLAYERS := 8
-const MAGIC := "NEONCRASH4"  # bei jeder Änderung am Netzwerkformat hochzählen
+const MAGIC := "NEONCRASH5"  # bei jeder Änderung am Netzwerkformat hochzählen
 const VOTE_TIME := 20.0
 
 var map_votes := {}
 var vote_tracks: Array = []
 var vote_left := -1.0
 var players := {}  # peer_id -> {name, vehicle, ready, watch, sys}
-var me := {"name": "Racer", "vehicle": 0, "ready": false, "watch": false, "sys": "pc"}
+var me := {"name": "Racer", "face": 8, "vehicle": 0, "ready": false, "watch": false, "sys": "pc"}
 var chat_log: Array[Dictionary] = []
+var _pausers := {}  # Peer-ID -> Name; führt nur der Gastgeber
+var pause_name := ""
 var _spoke := {}
 var settings := {
 	"mode": "circuit",
@@ -69,6 +72,52 @@ func _ready() -> void:
 		_hello.rpc_id(1, me.merged({"key": _key}), MAGIC))
 	multiplayer.connection_failed.connect(_join_next)
 	multiplayer.server_disconnected.connect(_host_lost)
+
+
+## Echte Pause: allein steht das Spiel sofort, im Netzwerk hält es für alle an.
+func set_pause(on: bool) -> void:
+	if not online:
+		_apply_pause(str(me.name) if on else "")
+	elif multiplayer.is_server():
+		_host_pause(1, on)
+	elif multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		_ask_pause.rpc_id(1, on)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_pause(on: bool) -> void:
+	if multiplayer.is_server() and players.has(multiplayer.get_remote_sender_id()):
+		_host_pause(multiplayer.get_remote_sender_id(), on)
+
+
+## Der Gastgeber darf jede Pause aufheben, alle anderen nur ihre eigene.
+func _host_pause(id: int, on: bool) -> void:
+	if on:
+		if not in_match:
+			return
+		_pausers[id] = str((players.get(id, me) as Dictionary).get("name", "Racer"))
+	elif id == 1:
+		_pausers.clear()
+	else:
+		_pausers.erase(id)
+	_apply_pause.rpc("" if _pausers.is_empty() else str(_pausers.values()[0]))
+
+
+@rpc("authority", "call_local", "reliable")
+func _apply_pause(who: String) -> void:
+	pause_name = who
+	get_tree().paused = not who.is_empty()
+	if get_tree().paused:
+		Sfx.stop_engine()
+	paused.emit(who)
+
+
+## Pause ohne Netzverkehr aufheben (Rennende, Abbruch, Verbindung weg).
+func reset_pause() -> void:
+	_pausers.clear()
+	pause_name = ""
+	get_tree().paused = false
+	paused.emit("")
 
 
 func is_host() -> bool:
@@ -189,6 +238,7 @@ func _drop_line() -> void:
 	online = false
 	in_match = false
 	vote_left = -1.0
+	reset_pause()
 	players = {}
 	pings.clear()
 	ping_ms = 0
@@ -283,6 +333,7 @@ func _clean(info: Dictionary) -> Dictionary:
 	return {
 		"name": str(info.get("name", "Racer")).strip_escapes().strip_edges().substr(0, 16),
 		"vehicle": clampi(int(info.get("vehicle", 0)), 0, Data.VEHICLES.size() - 1),
+		"face": clampi(int(info.get("face", 0)), 0, Data.FACES - 1),
 		"ready": bool(info.get("ready", false)),
 		"watch": bool(info.get("watch", false)),
 		"sys": "handy" if str(info.get("sys", "pc")) == "handy" else "pc",
@@ -324,6 +375,8 @@ func _gone(id: int) -> void:
 	if online and multiplayer.is_server() and not was.is_empty():
 		_push()
 		_chat.rpc(0, "", "%s hat das Spiel verlassen." % was.name)
+		if _pausers.has(id):
+			_host_pause(id, false)
 
 
 func chat(text: String) -> void:
@@ -449,11 +502,22 @@ func build_roster() -> Array[Dictionary]:
 				"peer": id,
 				"vehicle": int(list[id].vehicle),
 				"name": str(list[id].name),
+				"face": int(list[id].get("face", 0)),
 			})
 	var people := roster.size()
 	var bots := clampi(maxi(int(settings.bots), 2 - people), 0, MAX_PLAYERS - people)
+	# Jeder Bot hat sein festes Bild; hat es schon jemand gewählt, bekommt er ein freies.
+	var taken := roster.map(func(e: Dictionary) -> int: return e.face)
 	for i in bots:
+		var face := Data.BOT_NAMES.find(names[i % names.size()])
+		if face in taken:
+			for other in range(Data.FACES - 1, -1, -1):
+				if not other in taken:
+					face = other
+					break
+		taken.append(face)
 		roster.append({
+			"face": face,
 			"rid": roster.size(),
 			"peer": 0,
 			"vehicle": (i + randi()) % Data.VEHICLES.size(),
@@ -496,6 +560,7 @@ func start_match() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _begin(cfg: Dictionary) -> void:
+	reset_pause()
 	in_match = true
 	vote_left = -1.0
 	me.ready = false

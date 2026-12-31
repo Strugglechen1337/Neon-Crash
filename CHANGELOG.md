@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 0.11.0 – Echte Pause, Fahrerbilder, neue Flammen
+- Die Pause hält das Rennen wirklich an. Im Netzwerk steht es für alle; weiterfahren kann, wer pausiert hat, oder der Gastgeber.
+- Zwölf Fahrerbilder, das eigene wählt man im Hauptmenü neben dem Spitznamen. Links eine Rangliste mit Bild, Platz und Zustand.
+- Neue Treffer-Anzeige: großes Schild mit dem Gegner, wenn man selbst beteiligt ist, alle Treffer rechts unter der Karte. Mitspieler sehen Treffer jetzt auch im Netzwerk.
+- Neue Auspuffflammen, die an jedem Auto aus den Rohren kommen, und brennende Reifenspuren beim Driften und Boosten.
+- Räder bleiben beim Driften und nach Treffern in den Radkästen, das Motorfeuer sitzt auf der Haube.
+- Netzwerkspiele brauchen auf allen Geräten diese Version.
+
 ## 0.10.2 – Spitzname im Hauptmenü
 - Den Spitznamen gibt man jetzt direkt oben rechts im Hauptmenü ein.
 

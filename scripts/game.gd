@@ -7,6 +7,7 @@ signal ended(results: Array[Dictionary], mode: String)
 signal aborted
 signal flash(col: Color)
 signal feed_event(text: String, color: Color)
+signal struck(attacker: Racer, victim: Racer, reason: String)
 
 const ELIMINATION_INTERVAL := 20.0
 const SNAPSHOT_RATE := 1.0 / 30.0
@@ -136,6 +137,7 @@ func _attach_rain(parent_cam: Camera3D) -> void:
 
 
 func cleanup() -> void:
+	Net.reset_pause()
 	active = false
 	for r in racers:
 		if is_instance_valid(r):
@@ -306,17 +308,31 @@ func _on_near_miss(r: Racer) -> void:
 		Sfx.play("tick", -9.0)
 
 
+## Treffer entscheidet der Gastgeber; er meldet sie den Mitspielern für deren Anzeige.
 func _on_hit_event(attacker: Racer, victim: Racer, reason: String) -> void:
+	_show_hit(attacker, victim, reason)
+	if Net.online and Net.is_host():
+		_broadcast_hit.rpc(attacker.rid, victim.rid, reason)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _broadcast_hit(from: int, to: int, reason: String) -> void:
+	var attacker := _racer_by_id(from)
+	var victim := _racer_by_id(to)
+	if active and attacker and victim:
+		_show_hit(attacker, victim, reason)
+
+
+func _show_hit(attacker: Racer, victim: Racer, reason: String) -> void:
 	if attacker == local_racer or victim == local_racer:
 		Sfx.play("crash" if reason == "WRACK" else "bump", -4.0)
 		_shake = maxf(_shake, 0.65)
-	if reason == "WRACK":
-		feed_event.emit("%s zerlegt %s!" % [attacker.racer_name, victim.racer_name], Ui.MAGENTA)
-		return
+	if victim == local_racer:
+		flash.emit(Ui.MAGENTA)
+	# Rempler unter anderen füllen sonst nur die Anzeige.
 	if reason == "RAM" and attacker != local_racer and victim != local_racer:
 		return
-	var msg := "%s rammt %s!" % [attacker.racer_name, victim.racer_name] if reason == "RAM" else "%s trifft %s (%s)" % [attacker.racer_name, victim.racer_name, reason]
-	feed_event.emit(msg, Ui.AMBER if reason == "RAM" else Ui.MAGENTA)
+	struck.emit(attacker, victim, reason)
 
 
 func _on_hack_used(r: Racer, hack_id: String) -> void:
@@ -518,6 +534,7 @@ func _conclude(ordered: Array) -> void:
 			"rank": i + 1,
 			"name": r.racer_name,
 			"vehicle": str(r.stats.name),
+			"face": r.face,
 			"score": r.arena_score,
 			"rams": r.rams,
 			"time": r.finish_time if r.finish_time > 0.0 else elapsed,
@@ -539,6 +556,7 @@ func _finish_match(results: Array, match_mode: String) -> void:
 		typed.append(item)
 	active = false
 	Net.in_match = false
+	Net.reset_pause()
 	ended.emit(typed, match_mode)
 
 

@@ -136,3 +136,7 @@ Grab3D: laut Quelle prozedurale Blender-Skripte mit KI-Programmierassistenz; kei
 ### Himmel und Asphalt – Poly Haven, CC0 1.0
 - [modern_buildings_night](https://polyhaven.com/a/modern_buildings_night) (Greg Zaal) als `night_city.hdr` (sehr helle Lampen gekappt, sonst grelle Spiegelflecken auf der Straße)
 - [asphalt_track](https://polyhaven.com/a/asphalt_track) (Dimitrios Savva), auf 1024 px verkleinert, AO und Rauheit zusammengefasst
+
+## Fahrerbilder
+
+assets/ui/portraits/face_00.png bis face_11.png sind eigene Zeichnungen für Neon-Crash, erzeugt mit tools/make_portraits.py und tools/render_portraits.gd. Keine fremden Vorlagen.

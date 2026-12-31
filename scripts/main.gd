@@ -14,6 +14,7 @@ var stage_cam: Camera3D
 var turn := 2.45
 var screen: Control
 var popup: Control
+var pause_note: Control  # "X hat pausiert", wenn das eigene Menü zu ist
 var talk_box: Control
 var pause_back := Callable()  # gesetzt, solange eine Unterseite des Pause-Menüs offen ist
 var updater: ReleaseUpdater
@@ -39,6 +40,9 @@ func _ready() -> void:
 		install.apply(UpdateInstall.target())
 		return
 	get_tree().auto_accept_quit = true
+	# Menüs und Steuerung laufen in der Pause weiter, Rennen und HUD stehen still.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	game.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_load()
 	layer = CanvasLayer.new()
 	add_child(layer)
@@ -48,6 +52,7 @@ func _ready() -> void:
 	hud.theme = Ui.theme()
 	hud.game = game
 	hud.controls = controls
+	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
 	layer.add_child(hud)
 	layer.add_child(controls)
 	pad = MenuPad.new()
@@ -60,7 +65,9 @@ func _ready() -> void:
 	game.aborted.connect(_aborted)
 	game.feed_event.connect(hud.push_feed)
 	game.flash.connect(hud.flash)
+	game.struck.connect(hud.push_hit)
 	controls.pause_pressed.connect(_pause)
+	Net.paused.connect(_paused)
 	controls.chat_pressed.connect(_talk)
 	controls.camera_pressed.connect(game.cycle_camera)
 	Net.begin.connect(_begin)
@@ -92,6 +99,7 @@ func _load() -> void:
 	var c := ConfigFile.new()
 	if c.load(CFG) == OK:
 		Net.me.name = str(c.get_value("me", "name", "Racer"))
+		Net.me.face = clampi(int(c.get_value("me", "face", Net.me.face)), 0, Data.FACES - 1)
 		Net.me.vehicle = clampi(int(c.get_value("me", "vehicle", 0)), 0, Data.VEHICLES.size() - 1)
 		var m := str(c.get_value("rules", "mode", "circuit"))
 		Net.settings.mode = m if m in Data.MODES else "circuit"
@@ -111,6 +119,7 @@ func _load() -> void:
 func _save() -> void:
 	var c := ConfigFile.new()
 	c.set_value("me", "name", Net.me.name)
+	c.set_value("me", "face", Net.me.face)
 	c.set_value("me", "vehicle", Net.me.vehicle)
 	if not Net.online or Net.is_host():
 		for k in ["mode", "track", "bots", "diff", "laps", "minutes", "hacks", "obstacles"]:
@@ -482,6 +491,10 @@ func _nickname() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	p.add_child(row)
+	var pick := _face_button(Net.me.face, 56, _faces)
+	pick.name = "Fahrerbild"
+	pick.tooltip_text = "Fahrerbild wählen"
+	row.add_child(pick)
 	row.add_child(Ui.label("Spitzname", 17, Ui.MUTED))
 	var name_edit := LineEdit.new()
 	name_edit.name = "Spitzname"
@@ -494,6 +507,57 @@ func _nickname() -> void:
 		_save())
 	name_edit.text_submitted.connect(func(_t: String) -> void: name_edit.release_focus())
 	row.add_child(name_edit)
+
+
+func _face_button(face: int, size: int, pressed: Callable) -> Button:
+	var b := Button.new()
+	b.icon = Data.face(face)
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(size, size)
+	b.add_theme_constant_override("icon_max_width", size - 8)
+	for state: String in ["normal", "hover", "pressed", "focus"]:
+		var picked: bool = face == Net.me.face and size > 60
+		var edge := Ui.CYAN if state != "normal" else (Ui.AMBER if picked else Color(Ui.CYAN, 0.25))
+		b.add_theme_stylebox_override(state, Ui.box_style(Color(0.04, 0.07, 0.12, 0.9), edge, 4, 10, 3 if state != "normal" or picked else 1))
+	b.pressed.connect(func() -> void:
+		Sfx.ui("click", -8.0)
+		pressed.call())
+	return b
+
+
+## Auswahl des eigenen Fahrerbilds
+func _faces() -> void:
+	var box := _page(470, false)
+	page_back = _home
+	_head(box, "FAHRERBILD", 38)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	box.add_child(grid)
+	var mine: Button
+	for i in Data.FACES:
+		var b := _face_button(i, 108, func() -> void:
+			Net.me.face = i
+			_save()
+			Net.changed_me()
+			_home())
+		grid.add_child(b)
+		if i == Net.me.face:
+			mine = b
+	box.add_child(Ui.button("Zurück", _home))
+	mine.grab_focus.call_deferred()
+
+
+## Kleines Fahrerbild für Listen
+func _face_icon(face: int, size := 34) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = Data.face(face)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.custom_minimum_size = Vector2(size, size)
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return t
 
 
 func _match_options(box: Container) -> void:
@@ -748,6 +812,7 @@ func _fill_lobby() -> void:
 		var row := HBoxContainer.new()
 		var badge := "HOST" if id == 1 else ("BEREIT" if p.ready else "WARTET")
 		var ping_s := (" · %dms" % int(Net.pings[id])) if Net.pings.has(id) else ""
+		row.add_child(_face_icon(int(p.get("face", 0))))
 		var lbl := Ui.label("%s  ·  %s  ·  [%s]%s" % [p.name, v.name, badge, ping_s], 16, Ui.GREEN if p.ready or id == 1 else Ui.TEXT)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lbl)
@@ -870,7 +935,11 @@ func _ended(results: Array[Dictionary], match_mode: String) -> void:
 		var rnk := int(row.rank)
 		var col := Ui.AMBER if rnk == 1 else (Ui.CYAN if rnk <= 3 else Ui.TEXT)
 		var metric := "%d Pkt (%d Rams)" % [int(row.score), int(row.rams)] if match_mode == "arena" else ("AUSGELOGGT" if bool(row.eliminated) else "%.2f s" % float(row.time))
-		box.add_child(Ui.label("#%d  %s  ·  %s  ·  %s" % [rnk, row.name, row.vehicle, metric], 18, col))
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		line.add_child(_face_icon(int(row.get("face", 0)), 44 if rnk <= 3 else 34))
+		line.add_child(Ui.label("#%d  %s  ·  %s  ·  %s" % [rnk, row.name, row.vehicle, metric], 18, col))
+		box.add_child(line)
 	box.add_child(Ui.neon_bar(Ui.CYAN, 2.0))
 	if Net.online:
 		if Net.is_host():
@@ -896,8 +965,9 @@ func _aborted() -> void:
 
 func _pause() -> void:
 	if is_instance_valid(popup):
-		popup.queue_free()
-		popup = null
+		_resume()
+		return
+	if not game.active:
 		return
 	popup = Control.new()
 	popup.theme = Ui.theme()
@@ -917,19 +987,49 @@ func _pause() -> void:
 	box.add_theme_constant_override("separation", 12)
 	panel.add_child(box)
 	_pause_menu(box)
+	Net.set_pause(true)
+
+
+func _resume() -> void:
+	if is_instance_valid(popup):
+		popup.queue_free()
+	popup = null
+	Net.set_pause(false)
+	_paused(Net.pause_name)
+
+
+## Hält jemand anderes das Rennen an, steht das groß auf dem Bildschirm.
+func _paused(who: String) -> void:
+	var others: bool = not who.is_empty() and game.active and not is_instance_valid(popup)
+	if is_instance_valid(pause_note):
+		pause_note.queue_free()
+		pause_note = null
+	if not others:
+		return
+	var shade := ColorRect.new()
+	shade.color = Color(0.02, 0.03, 0.06, 0.66)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var text := Ui.title("PAUSE\n%s hat angehalten" % who, 34)
+	text.theme = Ui.theme()
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.add_child(text)
+	pause_note = shade
+	layer.add_child(pause_note)
 
 
 func _pause_menu(box: VBoxContainer, from_settings := false) -> void:
 	_clear(box)
 	pause_back = Callable()
 	box.add_child(Ui.title("PAUSE", 36))
-	var b_cont := Ui.button("Weiterfahren", func() -> void: _pause(), 0, true)
+	var b_cont := Ui.button("Weiterfahren", func() -> void: _resume(), 0, true)
 	box.add_child(b_cont)
 	var b_set := Ui.button("Einstellungen", _pause_settings.bind(box))
 	box.add_child(b_set)
 	box.add_child(Ui.button("Rennen beenden", func() -> void:
-		popup.queue_free()
-		popup = null
+		_resume()
 		game.leave_match()))
 	(b_set if from_settings else b_cont).grab_focus.call_deferred()
 
