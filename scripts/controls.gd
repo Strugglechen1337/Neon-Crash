@@ -154,12 +154,9 @@ func sample() -> Dictionary:
 			throttle = maxf(throttle, maxf(rt, 1.0 if Input.is_joy_button_pressed(j, JOY_BUTTON_A) else 0.0))
 		if lt > 0.1:
 			throttle -= lt
-		# L1 driftet nach links, R1 nach rechts
-		var l1 := Input.is_joy_button_pressed(j, JOY_BUTTON_LEFT_SHOULDER)
-		var r1 := Input.is_joy_button_pressed(j, JOY_BUTTON_RIGHT_SHOULDER)
-		if l1 or r1:
+		# Eine Taste zum Driften, die Seite gibt die Lenkrichtung vor
+		if Input.is_joy_button_pressed(j, JOY_BUTTON_LEFT_SHOULDER):
 			drift = true
-			drift_dir = int(r1) - int(l1)
 		if Input.is_joy_button_pressed(j, JOY_BUTTON_BACK):
 			scoreboard_held = true
 

@@ -1,6 +1,6 @@
 class_name Weapons
 extends Node3D
-## Raketen, Minigun, Laser und Minen. Jedes Gerät simuliert sie mit;
+## Raketen, Minigun, Laser, Minen, Öl und Nagelbänder. Jedes Gerät simuliert sie mit;
 ## Schaden vergibt nur der Gastgeber (`authority`).
 
 signal hit(attacker: Racer, victim: Racer, reason: String)
@@ -14,6 +14,9 @@ const LASER_CHARGE := 0.3
 const LASER_TIME := 0.7
 const LASER_RANGE := 60.0
 const MINE_LIFE := 18.0
+const TRAP_LIFE := 20.0
+const OIL_REACH := 3.2
+const SPIKE_HALF := Vector2(3.7, 1.3)  # halbe Breite quer, halbe Tiefe längs (mit Auto)
 const TRACER_SPEED := 130.0
 const TRACER_LENGTH := 7.0
 const TRACER_WIDTH := 0.55
@@ -33,6 +36,7 @@ var racks: Array[Dictionary] = []
 var guns: Array[Dictionary] = []
 var lasers: Array[Dictionary] = []
 var mines: Array[Dictionary] = []
+var traps: Array[Dictionary] = []  # Ölpfützen und Nagelbänder
 var tracers: Array[Dictionary] = []
 
 static var _quad: PlaneMesh
@@ -40,7 +44,7 @@ static var _bolt_mats := {}
 
 
 static func handles(id: String) -> bool:
-	return id in ["rocket", "minigun", "laser", "mine"]
+	return id in ["rocket", "minigun", "laser", "mine", "oil", "spikes"]
 
 
 func fire(shooter: Racer, id: String) -> void:
@@ -72,6 +76,8 @@ func fire(shooter: Racer, id: String) -> void:
 			Sfx.world("charge", shooter.pos, -4.0)
 		"mine":
 			_drop_mine(shooter)
+		"oil", "spikes":
+			_drop_trap(shooter, id)
 
 
 ## Waffe aufs Autodach setzen und ausfahren lassen (ohne 3D-Auto bleibt sie bei uns).
@@ -109,7 +115,8 @@ func warmup(cam: Camera3D) -> void:
 		box.add_child(part)
 		part.get_node("muzzle").visible = true
 		part.get_node("casings").emitting = true
-	for kind: String in ["rocket_pod", "laser_cannon", "mine", "emp"]:
+	box.add_child(_oil_model())
+	for kind: String in ["rocket_pod", "laser_cannon", "mine", "emp", "spikes"]:
 		box.add_child(WeaponModels.make(kind))
 	box.add_child(_rocket_model())
 	var trail := Trail.new()
@@ -124,7 +131,7 @@ func warmup(cam: Camera3D) -> void:
 
 
 func clear() -> void:
-	for list: Array in [rockets, racks, guns, lasers, mines, tracers]:
+	for list: Array in [rockets, racks, guns, lasers, mines, traps, tracers]:
 		for item: Dictionary in list:
 			for key: String in ["node", "twin", "cannon", "sound"]:
 				if is_instance_valid(item.get(key)):
@@ -160,6 +167,7 @@ func _follow(dt: float) -> void:
 	_step_tracers(dt)
 	_step_lasers(dt)
 	_step_mines(dt)
+	_step_traps(dt)
 
 
 ## Nächster Gegner im Sichtkegel voraus (oder null).
@@ -593,6 +601,91 @@ func _step_lasers(dt: float) -> void:
 			node.queue_free()
 			Fx.retract(z.cannon)
 			lasers.remove_at(i)
+
+
+# --- Öl und Nagelband ----------------------------------------------------
+
+func _oil_model() -> Node3D:
+	var mi := MeshInstance3D.new()
+	var quad := PlaneMesh.new()
+	quad.size = Vector2.ONE * (OIL_REACH * 2.3)
+	mi.mesh = quad
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/oil.gdshader")
+	mi.material_override = m
+	mi.position.y = 0.035
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_instance_shader_parameter("seed", randf() * 40.0)
+	return mi
+
+
+func _drop_trap(owner: Racer, kind: String) -> void:
+	var dir := owner.forward_vec()
+	var p := owner.pos - dir * 4.2
+	var root := Node3D.new()
+	var body: Node3D = _oil_model() if kind == "oil" else WeaponModels.make("spikes")
+	body.name = "body"
+	root.add_child(body)
+	root.position = Vector3(p.x, 0.0, p.y)
+	root.rotation.y = atan2(-dir.x, -dir.y)
+	add_child(root)
+	root.reset_physics_interpolation()
+	traps.append({"kind": kind, "owner": owner, "pos": p, "dir": dir, "age": 0.0, "node": root, "seen": {}})
+	Sfx.world("mine", p, -6.0)
+
+
+func _in_trap(t: Dictionary, at: Vector2) -> bool:
+	var off := at - Vector2(t.pos)
+	if t.kind == "oil":
+		return off.length() < OIL_REACH
+	var dir: Vector2 = t.dir
+	return absf(off.dot(Vector2(-dir.y, dir.x))) < SPIKE_HALF.x and absf(off.dot(dir)) < SPIKE_HALF.y
+
+
+func _step_traps(dt: float) -> void:
+	for i in range(traps.size() - 1, -1, -1):
+		var t := traps[i]
+		t.age += dt
+		var body: Node3D = t.node.get_node("body")
+		var grown := clampf(float(t.age) / (0.55 if t.kind == "oil" else 0.22), 0.0, 1.0)
+		var gone := clampf((TRAP_LIFE - float(t.age)) / 1.5, 0.0, 1.0)
+		if t.kind == "oil":
+			body.scale = Vector3.ONE * lerpf(0.3, 1.0, sqrt(grown))
+			(body as MeshInstance3D).set_instance_shader_parameter("fade", gone)
+		else:
+			body.scale = Vector3(lerpf(0.12, 1.0, grown), maxf(0.05, gone), 1.0)
+		if t.age > 0.25:
+			for r in racers:
+				_touch_trap(t, r)
+		if t.age >= TRAP_LIFE:
+			t.node.queue_free()
+			traps.remove_at(i)
+
+
+func _touch_trap(t: Dictionary, r: Racer) -> void:
+	var owner: Racer = t.owner
+	if r.eliminated or r.wreck_t > 0.0 or r.safe_t > 0.0 or (r == owner and t.age < 2.0):
+		return
+	if not _in_trap(t, r.pos):
+		return
+	# Jedes Nagelband sticht einmal je Auto, Öl wirkt nach einer Pause wieder.
+	var seen: Dictionary = t.seen
+	if seen.has(r.rid) and (t.kind == "spikes" or float(t.age) - float(seen[r.rid]) < 2.5):
+		return
+	seen[r.rid] = t.age
+	var at := Vector3(r.pos.x, 0.25, r.pos.y)
+	if t.kind == "oil":
+		Fx.burst(self, at, Fx.puffs("circle_05", 10, 0.5, 0.45, [Color(0.02, 0.015, 0.01, 0.95), Color(0.02, 0.015, 0.01, 0.0)]), 6.0, 70.0)
+		Sfx.world("oil", r.pos, -2.0)
+		if authority and r.apply_oil(5.5 if randf() > 0.5 else -5.5) and r != owner:
+			if mode == "arena":
+				owner.arena_score += 20
+			hit.emit(owner, r, "ÖL")
+	else:
+		Fx.burst(self, at, Fx.puffs("spark_01", 18, 0.35, 0.4, [Color(1.0, 0.9, 0.6, 1.0), Color(1.0, 0.4, 0.0, 0.0)], true), 10.0, 80.0)
+		Sfx.world("spikes", r.pos, -1.0)
+		if authority and r.apply_spikes():
+			_damage(owner, r, 14.0, r.pos, 0.0, "SPIKES")
 
 
 # --- Minen -------------------------------------------------------------

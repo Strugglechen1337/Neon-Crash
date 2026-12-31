@@ -4,10 +4,12 @@ extends Node
 
 const RATE := 22050
 const PACK_DIR := "res://assets/sfx/pack2/%s.wav"
+## Drehzahlstufen Leerlauf, tief, mittel, hoch: bei welchem Tempoanteil jede allein klingt.
+const ENGINE_CENTERS := [0.0, 0.3, 0.65, 1.0]
 const PACK := {
 	"beep": "countdown_beep", "go": "go", "tick": "wheel_click", "win": "wheel_win",
 	"boost": "boost", "shield": "shield", "shield_hit": "shield_hit", "emp": "emp", "finish": "finish",
-	"crash": "impact_heavy", "bump": "impact_medium", "scrape": "impact_light", "rail": "impact_guardrail",
+	"crash": "crash_heavy", "bump": "crash_medium", "spikes": "spikes_hit", "oil": "oil_splash", "scrape": "impact_light", "rail": "impact_guardrail",
 	"boom": "explosion_close", "boom_far": "explosion_far", "rocket": "rocket_launch",
 	"laser": "laser_fire", "charge": "laser_charge", "mine": "mine_armed",
 }
@@ -18,7 +20,7 @@ var music := 0.40
 var _samples := {}
 var _players: Array[AudioStreamPlayer] = []
 var _music_player: AudioStreamPlayer
-var _engines: Array[AudioStreamPlayer] = []  # tief, mittel, hoch
+var _engines: Array[AudioStreamPlayer] = []  # Leerlauf, tief, mittel, hoch
 var _skid_player: AudioStreamPlayer
 var _headless := false
 var listener := Vector2.INF  # Position des eigenen Autos
@@ -46,8 +48,8 @@ func _ready() -> void:
 		var path := PACK_DIR % PACK[id]
 		if ResourceLoader.exists(path):
 			_samples[id] = load(path)
-	_skid_player = _loop_player("tire_skid_loop_cc0")
-	for name: String in ["engine_low", "engine_mid", "engine_high"]:
+	_skid_player = _loop_player("tire_skid_loop")
+	for name: String in ["engine_idle", "engine_low", "engine_mid", "engine_high"]:
 		_engines.append(_loop_player(name))
 
 	_music_player = AudioStreamPlayer.new()
@@ -144,19 +146,29 @@ func start_race_music() -> void:
 		_skid_player.play()
 
 
-## Drei Motorschichten, weich nach Tempo überblendet; Reifen quietschen beim Drift.
+## Vier Motorschichten, weich nach Tempo überblendet; Reifen quietschen beim Drift.
 func update_engine(speed: float, drift_tier: int, boosting: bool) -> void:
 	if _headless or _engines.is_empty():
 		return
 	var norm := clampf(speed / (50.0 * Data.TEMPO), 0.0, 1.4)
-	var centers := [0.05, 0.5, 1.0]
-	for i in 3:
-		var share := clampf(1.0 - absf(minf(norm, 1.0) - float(centers[i])) * 2.0, 0.0, 1.0)
+	for i in ENGINE_CENTERS.size():
+		var share := engine_share(i, norm)
 		var p := _engines[i]
-		p.pitch_scale = 0.8 + (norm - float(centers[i])) * 0.5 + norm * 0.25 + (0.15 if boosting else 0.0)
+		# Echte Aufnahmen vertragen nur wenig Verstimmung
+		p.pitch_scale = 1.0 + (minf(norm, 1.0) - float(ENGINE_CENTERS[i])) * 0.4 + norm * 0.18 + (0.12 if boosting else 0.0)
 		p.volume_db = -80.0 if volume <= 0.01 or share <= 0.01 else -17.0 + norm * 4.0 + linear_to_db(volume * share)
 	var skid := drift_tier > 0 and speed > 8.0 and volume > 0.01
-	_skid_player.volume_db = -16.0 + linear_to_db(volume) if skid else -80.0
+	_skid_player.volume_db = -19.0 + linear_to_db(volume) if skid else -80.0
+
+
+## Anteil einer Drehzahlstufe; Nachbarn überblenden leistungsgleich.
+static func engine_share(i: int, norm: float) -> float:
+	var x := clampf(norm, 0.0, 1.0)
+	var c := float(ENGINE_CENTERS[i])
+	var other := i - 1 if x < c else i + 1
+	if other < 0 or other >= ENGINE_CENTERS.size():
+		return 1.0
+	return sqrt(clampf(1.0 - absf(x - c) / absf(float(ENGINE_CENTERS[other]) - c), 0.0, 1.0))
 
 
 func stop_engine() -> void:

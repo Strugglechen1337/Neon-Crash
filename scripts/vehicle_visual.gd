@@ -247,6 +247,7 @@ func _build(cfg: Dictionary, with_trail: bool) -> void:
 
 
 var _damage_smoke: CPUParticles3D
+var _flat: Array[CPUParticles3D] = []
 var _fire: CPUParticles3D
 var _shield: Node3D
 var _tires: Array[CPUParticles3D] = []
@@ -505,6 +506,25 @@ func shield(on: bool) -> void:
 
 
 ## Reifenqualm beim Driften.
+## Funken an allen vier Felgen, solange die Reifen platt sind.
+func flat_sparks(on: bool) -> void:
+	if _flat.is_empty():
+		if not on:
+			return
+		for side: float in [-1.0, 1.0]:
+			for z: float in [-1.3, 1.3]:
+				var p := Fx.puffs("spark_01", 10, 0.25, 0.22, [Color(1.0, 0.85, 0.5, 1.0), Color(1.0, 0.35, 0.0, 0.0)], true)
+				p.position = Vector3(side * half_width * 0.9, 0.08, z)
+				p.direction = Vector3(side * 0.4, 0.5, 1.0)
+				p.spread = 30.0
+				p.initial_velocity_min = 2.0
+				p.initial_velocity_max = 6.0
+				add_child(p)
+				_flat.append(p)
+	for p in _flat:
+		p.emitting = on
+
+
 func tire_smoke(on: bool) -> void:
 	if _tires.is_empty():
 		if not on:

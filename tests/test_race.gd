@@ -10,7 +10,7 @@ func _assert(cond: bool, msg: String) -> void:
 func _initialize() -> void:
 	# 1. Roster-Vollständigkeit (alle 6 Fahrzeuge)
 	_assert(Data.VEHICLES.size() == 6, "6 vehicles in roster")
-	_assert(Data.HACKS.size() == 6, "6 Quick-Hacks defined")
+	_assert(Data.HACKS.size() == 8 and Data.HACK_KEYS.size() == 8, "8 Quick-Hacks defined")
 	_assert(Data.MODES.size() == 3, "3 game modes defined")
 	_assert(Data.TRACKS.size() == 3, "3 tracks/arenas defined")
 
@@ -38,11 +38,23 @@ func _initialize() -> void:
 	for _i in 120:
 		racer.step(1.0 / 60.0, {"throttle": 1.0, "steer": 0.85, "drift": true, "hack": false}, track, list, true)
 		reached_tier = maxi(reached_tier, racer.drift_tier)
+		if reached_tier == 3:
+			break
 	_assert(reached_tier == 3, "Plasma-Drift reaches tier 3 (Magenta), got %d" % reached_tier)
 
 	# Loslassen zündet Nachbrenner
 	racer.step(1.0 / 60.0, {"throttle": 1.0, "steer": 0.0, "drift": false, "hack": false}, track, list, true)
 	_assert(racer.boost_t > 0.5, "releasing Plasma-Drift triggers afterburner boost")
+	_assert(racer.clean_drifts == 1, "a clean drift is counted and announced")
+	racer.drifting = true
+	racer.drift_tier = 2
+	racer.drift_charge = 1.5
+	racer.safe_t = 0.0
+	racer.shield_hp = 0
+	racer.take_damage(12.0)
+	_assert(racer.drift_tier == 0 and racer.drift_charge == 0.0, "a hit costs the drift charge")
+	racer._end_drift()
+	_assert(racer.clean_drifts == 1, "a broken drift gives no boost")
 
 	# 3. Quick-Hacks & Firewall-Schild testen
 	racer.shield_hp = 1
@@ -64,7 +76,17 @@ func _initialize() -> void:
 		pnode.free()
 	for sfx_name in ["boost", "crash", "hack", "shield", "beep", "go"]:
 		_assert(ResourceLoader.exists("res://assets/sfx/%s.wav" % sfx_name), "SFX %s.wav exists" % sfx_name)
-	for mus_name in ["menue", "match1", "match2", "match3"]:
+	var sfx: Node = root.get_node("Sfx")
+	for id: String in sfx.PACK:
+		_assert(ResourceLoader.exists(sfx.PACK_DIR % sfx.PACK[id]), "SFX pack file for %s exists" % id)
+	for loop_name in ["engine_idle", "engine_low", "engine_mid", "engine_high", "tire_skid_loop", "minigun_loop"]:
+		_assert(sfx.looped(loop_name).loop_end > 0, "Loop %s loads" % loop_name)
+	for step in 21:
+		var power := 0.0
+		for layer in 4:
+			power += pow(sfx.engine_share(layer, step / 20.0), 2.0)
+		_assert(absf(power - 1.0) < 0.01, "engine layers blend evenly at %d %%" % (step * 5))
+	for mus_name in ["menue", "match1", "match2", "match3", "match4"]:
 		_assert(ResourceLoader.exists("res://assets/music/%s.ogg" % mus_name), "Music %s.ogg exists" % mus_name)
 
 	# 5. Scrap-Arena lässt sich bauen & Bot-Steuerung liefert valide Inputs

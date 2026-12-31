@@ -4,7 +4,7 @@
 
 <p align="center">
 <b>Cyberpunk LAN- &amp; Online-Fun-Racer für Windows, Linux und Android (auch AYN Thor).</b><br>
-Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 6 Waffen und Hacks, 3 Spielmodi. Allein gegen Cyber-Bots oder gemeinsam im WLAN und übers Internet – ohne Cloud-Zwang.
+Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 8 Waffen und Hacks, 3 Spielmodi. Allein gegen Cyber-Bots oder gemeinsam im WLAN und übers Internet – ohne Cloud-Zwang.
 </p>
 
 <p align="center">
@@ -38,7 +38,7 @@ Bis zu 8 Fahrer, 6 Fahrzeuge, Plasma-Drift, 6 Waffen und Hacks, 3 Spielmodi. All
 - **6 unverwechselbare Fahrzeuge:** Vom flachen Widebody-Drifter bis zum schweren Rally-Raid-Renner – jedes mit eigener Masse, Drift-Charakteristik und eigenem 3D-Modell.
 - **3-Stufen Plasma-Drift:** Driften lädt den Kondensator über **Cyan → Orange → Magenta** auf und zündet beim Loslassen den Nachbrenner samt Neon-Reifenspuren.
 - **Overclock-Leiste (Near Miss):** Knappes Vorbeirasen an Banden oder Gegnern füllt automatisch den Mini-Boost.
-- **6 Waffen und Hacks:** *Raketen*, *Minigun*, *Plasma-Laser*, *Haftmine*, *EMP-Impuls* und *Firewall-Schild*, dazu Rammen mit Dellen, Schleudern und Wracks.
+- **8 Waffen und Hacks:** *Raketen*, *Minigun*, *Plasma-Laser*, *Haftmine*, *Ölpfütze*, *Nagelband*, *EMP-Impuls* und *Firewall-Schild*, dazu Rammen mit Dellen, Schleudern und Wracks.
 - **Dein Fahrer:** zwölf Cyberpunk-Fahrerbilder zum Aussuchen, Live-Rangliste am Bildrand und Treffer-Anzeige mit dem Bild des Gegners.
 - **Lebendige Megacity-Strecken:** Regenfeuchter PBR-Asphalt, Holo-Checkpoints, Hochbahn-Brücken, Neon-Marktstände, Boost-Pads, Sicherheits-Schotts, Transportdrohnen, Stromausfall-Zonen und Wartungsschacht-Abkürzungen.
 - **3 Modi für den LAN-Abend:** *City-Circuit*, *Blackout-Elimination* (alle 20 s fliegt der Letzte raus) und *Scrap-Arena* (Ramm- & Hack-Deathmatch).
@@ -86,6 +86,8 @@ Die sechs Fahrzeuge haben detaillierte 3D-Modelle mit Glas, Innenraum und drehen
 | **Minigun** | Zwei Sekunden Dauerfeuer, bremst den Getroffenen |
 | **Plasma-Laser** | Lädt kurz auf und trifft alles in gerader Linie voraus |
 | **Haftmine** | Liegt hinter dir, explodiert bei Berührung und stört kurz die Lenkung |
+| **Ölpfütze** | Hinter dir: Wer durchfährt, verliert den Grip und dreht sich |
+| **Nagelband** | Quer hinter dir: Schaden und platte Reifen |
 | **EMP-Impuls** | Schockwelle im Umkreis, Gegner stottern |
 | **Firewall-Schild** | Blockt einen Treffer |
 
@@ -119,7 +121,7 @@ Die sechs Fahrzeuge haben detaillierte 3D-Modelle mit Glas, Innenraum und drehen
 |---|---|---|---|
 | Lenken | `A / D` oder `◀ / ▶` | Linker Stick / Steuerkreuz | Links ziehen |
 | Gas / Bremse | `W / S` oder `▲ / ▼` | `RT` / `LT` | Auto-Gas / `BREMS` |
-| Plasma-Drift | `Umschalt` (`Shift`) oder `Leertaste` | `L1` driftet links, `R1` rechts | `DRIFT` |
+| Plasma-Drift | `Umschalt` (`Shift`) oder `Leertaste` | `L1` halten und lenken | `DRIFT` |
 | Quick-Hack nutzen | `E`, `F` oder `Enter` | `X`, `Y` oder `B` | `HACK` |
 | Kamera wechseln (3rd-Person / Nah / Iso) | `C` | Rechter Stick drücken (`R3`) | – |
 | Rangliste / Chat | `Tab` / `T` | `Select` / D-Pad runter | – |

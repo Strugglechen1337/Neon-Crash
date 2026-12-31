@@ -31,6 +31,8 @@ var drifting := false
 var drift_dir := 0.0
 var drift_charge := 0.0
 var drift_tier := 0
+var clean_drifts := 0  # sauber beendete Drifts mit Boost, für die Anzeige
+var boost_tier := 0  # Stufe des letzten Drift-Boosts
 var boost_t := 0.0
 var boost_power := 0.0
 var overclock := 0.0
@@ -42,6 +44,8 @@ var shield_hp := 0
 var emp_t := 0.0
 var glitch_t := 0.0
 var jammer_t := 0.0
+var slick_t := 0.0  # auf Öl: kein Grip
+var flat_t := 0.0   # platte Reifen vom Nagelband
 var hit_flash := 0.0
 var roll_t := 0.0  # Glücksrad läuft
 var wheel := 0.0  # Lenkradstellung, folgt der Eingabe weich
@@ -126,6 +130,8 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	emp_t = maxf(0.0, emp_t - dt)
 	glitch_t = maxf(0.0, glitch_t - dt)
 	jammer_t = maxf(0.0, jammer_t - dt)
+	slick_t = maxf(0.0, slick_t - dt)
+	flat_t = maxf(0.0, flat_t - dt)
 	boost_t = maxf(0.0, boost_t - dt)
 	hit_flash = maxf(0.0, hit_flash - dt)
 	_near_miss_cd = maxf(0.0, _near_miss_cd - dt)
@@ -143,7 +149,7 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	var steer := clampf(float(inp.get("steer", 0.0)), -1.0, 1.0)
 	var want_drift := bool(inp.get("drift", false))
 	var want_hack := bool(inp.get("hack", false))
-	var drift_key := clampi(int(inp.get("drift_dir", 0)), -1, 1)  # L1/R1 geben die Seite vor
+	var drift_key := clampi(int(inp.get("drift_dir", 0)), -1, 1)  # nur Bots geben die Seite vor
 	if wreck_t > 0.0:
 		wreck_t = maxf(0.0, wreck_t - dt)
 		throttle = 0.0
@@ -166,6 +172,12 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	steer_val = steer
 	if stun_t > 0.0:
 		steer *= 0.35
+	if slick_t > 0.0:
+		steer *= 0.45
+		want_drift = false
+	if flat_t > 0.0:
+		want_drift = false
+		steer = clampf(steer + sin(flat_t * 21.0) * 0.14, -1.0, 1.0)  # der Wagen eiert
 
 	# Quick-Hack auslösen
 	if want_hack and not held_hack.is_empty() and roll_t <= 0.0:
@@ -181,7 +193,7 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	var lat_speed := vel.dot(rgt)
 
 	# Plasma-Drift-Logik (3 Stufen: Cyan -> Orange -> Magenta)
-	# Wechsel von L1 direkt auf R1 zündet erst den Boost und driftet dann anders herum.
+	# Seitenwechsel im Drift zündet erst den Boost und driftet dann anders herum.
 	if drifting and drift_key != 0 and float(drift_key) != drift_dir:
 		_end_drift()
 	var fast_enough := fwd_speed > (8.0 if drifting else 13.0) * Data.TEMPO
@@ -227,6 +239,8 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 		accel *= 0.35
 	if jammer_t > 0.0:
 		max_spd *= 0.74
+	if flat_t > 0.0:
+		max_spd *= 0.6
 	if boost_t > 0.0:
 		max_spd += boost_power
 		accel += boost_power * 1.4
@@ -248,7 +262,7 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 			var carried := sqrt(maxf(0.0, vel.length_squared() - lat_speed * lat_speed))
 			fwd_speed = maxf(fwd_speed, minf(carried, max_spd))
 	else:
-		var grip := 0.9 if stun_t > 0.0 else 8.8
+		var grip := 0.5 if slick_t > 0.0 else 0.9 if stun_t > 0.0 else 8.8
 		lat_speed = move_toward(lat_speed, 0.0, grip * maxf(6.0, absf(lat_speed)) * dt)
 
 	vel = fwd * fwd_speed + rgt * lat_speed
@@ -270,11 +284,19 @@ func _end_drift() -> void:
 	if drifting and drift_tier > 0:
 		var tdata: Dictionary = Data.DRIFT_TIERS[drift_tier - 1]
 		apply_boost(float(tdata.boost) * float(stats.boost), float(tdata.dur))
+		boost_tier = drift_tier
+		clean_drifts += 1
 		boost_triggered.emit(self, drift_tier)
 	drifting = false
 	drift_charge = 0.0
 	drift_tier = 0
 	drift_dir = 0.0
+
+
+## Ein Einschlag kostet die Ladung: Boost gibt es nur für sauberes Driften.
+func _break_drift() -> void:
+	drift_charge = 0.0
+	drift_tier = 0
 
 
 func apply_boost(power: float, duration: float) -> void:
@@ -307,6 +329,27 @@ func apply_jammer(duration := 2.2) -> bool:
 		return false
 	jammer_t = maxf(jammer_t, duration)
 	hit_flash = 0.45
+	return true
+
+
+func apply_oil(turn: float) -> bool:
+	if shield_hp > 0:
+		shield_hp -= 1
+		return false
+	_break_drift()
+	slick_t = 1.6
+	stun_t = maxf(stun_t, 0.8)
+	spin = turn
+	return true
+
+
+func apply_spikes() -> bool:
+	if shield_hp > 0:
+		shield_hp -= 1
+		return false
+	_break_drift()
+	flat_t = 3.2
+	hit_flash = 0.6
 	return true
 
 
@@ -412,7 +455,7 @@ func _pick_hack() -> String:
 	if race_rank >= 4 and randf() < 0.35:
 		return "rocket"
 	if race_rank == 1 and randf() < 0.4:
-		return ["mine", "firewall", "emp"].pick_random()
+		return ["mine", "oil", "spikes", "firewall", "emp"].pick_random()
 	return Data.HACK_KEYS.pick_random()
 
 
@@ -424,10 +467,14 @@ func take_damage(amount: float) -> bool:
 		shield_hp -= 1
 		return false
 	hp = maxf(0.0, hp - amount)
+	if amount >= 8.0:
+		_break_drift()
 	hit_flash = maxf(hit_flash, 0.3)
 	if hp > 0.0:
 		return false
 	wreck_t = 3.0
+	slick_t = 0.0
+	flat_t = 0.0
 	held_hack = ""
 	boost_t = 0.0
 	return true
@@ -455,6 +502,7 @@ func _wall_bounce(normal: Vector2) -> void:
 	# Tempo kostet nur ein richtiger Einschlag, Schleifen nicht.
 	if impact > 7.0:
 		vel *= 1.0 - clampf((impact - 7.0) / 40.0, 0.0, 0.2)
+		_break_drift()
 
 
 ## Ein Auto ist eine Kapsel entlang seiner Längsachse (statt eines Kreises).
@@ -538,6 +586,8 @@ func _handle_racer_collisions(_dt: float, racers: Array[Racer], is_arena: bool) 
 		if closing < 5.0 or _ram_cd > 0.0:
 			continue
 		_ram_cd = 0.4
+		_break_drift()
+		other._break_drift()
 		# Wer in den anderen hineinfährt, ist der Rammer und steckt selbst weniger ein.
 		var i_hit := maxf(0.0, -mine.dot(nrm)) >= maxf(0.0, theirs.dot(nrm))
 		var hitter: Racer = self if i_hit else other
@@ -582,6 +632,7 @@ func _sync_transform(dt: float, track: TrackBuilder) -> void:
 		visual.update_fx(dt, speed, steer_val, drift_tier, boost_t, shield_hp, emp_t, glitch_t, track.in_blackout(pos))
 		visual.show_damage(hp / hp_max, wreck_t > 0.0)
 		visual.shield(shield_hp > 0)
+		visual.flat_sparks(flat_t > 0.0 and speed > 4.0)
 		visual.drift_pose(drift_dir, dt)
 		visual.tire_smoke((drifting or drift_tier > 0 or stun_t > 0.0) and speed > 7.0)
 		if dent_n != _dent_shown:

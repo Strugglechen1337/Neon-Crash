@@ -46,6 +46,32 @@ func _run() -> void:
 		_assert(w.rockets.is_empty() and w.racks.is_empty() and w.guns.is_empty() and w.lasers.is_empty() and w.mines.is_empty(), "%s cleans up" % id)
 		for n: Node in [w, a, b]:
 			n.free()
+	for id: String in ["oil", "spikes"]:
+		var a := _car(0, Vector2(7, 10))
+		var b := _car(1, Vector2(7, 20))
+		var cars: Array[Racer] = [a, b]
+		var w: Node = load("res://scripts/weapons.gd").new()
+		w.racers = cars
+		root.add_child(w)
+		w.fire(a, id)
+		b.pos = w.traps[0].pos
+		a.pos = Vector2(7, -20)
+		var slick := false
+		var flat := false
+		for i in 60:
+			w.step(1.0 / 60.0)
+			slick = slick or b.slick_t > 0.0
+			flat = flat or b.flat_t > 0.0
+		if id == "oil":
+			_assert(slick and b.hp == b.hp_max, "oil takes the grip without damage")
+		else:
+			_assert(flat and is_equal_approx(b.hp, b.hp_max - 14.0), "spikes hurt once and flatten the tyres (hp %d)" % b.hp)
+		_assert(a.slick_t == 0.0 and a.flat_t == 0.0, "%s spares the shooter" % id)
+		for i in 1200:
+			w.step(1.0 / 60.0)
+		_assert(w.traps.is_empty(), "%s disappears again" % id)
+		for n: Node in [w, a, b]:
+			n.free()
 	if not failed:
 		print("PASS: test_weapons")
 	quit(1 if failed else 0)

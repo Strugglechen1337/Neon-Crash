@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## 0.12.0 – Ölpfützen, Nagelband, neuer Klang
+- Driften nur noch mit L1: halten und lenken, die Lenkrichtung gibt die Seite vor. R1 ist frei.
+- Wer sauber driftet, bekommt einen stärkeren Boost. Ein Einschlag während des Drifts kostet die Ladung.
+- Neue Waffen: Ölpfütze (kein Grip, Dreher) und Nagelband (Schaden, platte Reifen).
+- Waffen auf den Autos neu gestaltet, mit abgenutztem Metall und gefasten Kanten.
+- Neue Musik von Kevin MacLeod (CC BY 4.0), vier Stücke für die Rennen und eines fürs Menü.
+- Neue Motoren aus echten Aufnahmen in vier Drehzahlstufen.
+- Neue Geräusche für Reifen, Crashs, Boost, Raketen, Minigun, Laser, Explosionen, EMP und Schild.
+- Netzwerkspiele brauchen auf allen Geräten diese Version.
+
 ## 0.11.0 – Echte Pause, Fahrerbilder, neue Flammen
 - Die Pause hält das Rennen wirklich an. Im Netzwerk steht es für alle; weiterfahren kann, wer pausiert hat, oder der Gastgeber.
 - Zwölf Fahrerbilder, das eigene wählt man im Hauptmenü neben dem Spitznamen. Links eine Rangliste mit Bild, Platz und Zustand.

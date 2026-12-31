@@ -9,11 +9,14 @@ var feed: Array[Dictionary] = []
 var hits: Array[Dictionary] = []   # Treffer-Karten rechts: {a, v, reason, age}
 var banner: Dictionary = {}        # großer Hinweis, wenn man selbst beteiligt ist
 var _row_y := {}                   # rid -> Höhe in der Rangliste, gleitet beim Überholen
+var _clean_t := 0.0
+var _clean_seen := 0
 
 const HIT_LIFE := 4.0
 const BANNER_LIFE := 1.9
 const ROW := 44.0
-const REASONS := {"RAKETE": "rocket", "LASER": "laser", "MINE": "mine", "EMP": "emp"}
+const CLEAN_LIFE := 1.4
+const REASONS := {"RAKETE": "rocket", "LASER": "laser", "MINE": "mine", "EMP": "emp", "ÖL": "oil", "SPIKES": "spikes"}
 
 
 var _icons := {}
@@ -65,7 +68,13 @@ func _process(dt: float) -> void:
 		hits.clear()
 		banner.clear()
 		_row_y.clear()
+		_clean_t = 0.0
+		_clean_seen = 0
 		return
+	_clean_t = maxf(0.0, _clean_t - dt)
+	if is_instance_valid(game.local_racer) and game.local_racer.clean_drifts > _clean_seen:
+		_clean_seen = game.local_racer.clean_drifts
+		_clean_t = CLEAN_LIFE
 	for i in range(hits.size() - 1, -1, -1):
 		hits[i].age += dt
 		if hits[i].age > HIT_LIFE:
@@ -151,7 +160,13 @@ func _draw() -> void:
 	var kmh := int(r.speed * 4.6)
 	draw_string(f, Vector2(br.position.x + 16, br.position.y + 42), "%d KM/H" % kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color.WHITE)
 	# Plasma-Drift Bar
-	draw_string(f, Vector2(br.position.x + 16, br.position.y + 62), "PLASMA-DRIFT", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, d_col)
+	draw_string(f, Vector2(br.position.x + 16, br.position.y + 62), "LOSLASSEN = BOOST" if r.drift_tier > 0 else "PLASMA-DRIFT", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, d_col)
+	if _clean_t > 0.0:
+		var c: Color = Data.DRIFT_TIERS[clampi(r.boost_tier - 1, 0, Data.DRIFT_TIERS.size() - 1)].color
+		var a := clampf(_clean_t / 0.3, 0.0, 1.0)
+		var at := Vector2(br.position.x, br.position.y - 14 - (1.0 - clampf((CLEAN_LIFE - _clean_t) / 0.15, 0.0, 1.0)) * -10.0)
+		draw_string_outline(f, at, "SAUBERER DRIFT!  BOOST", HORIZONTAL_ALIGNMENT_RIGHT, br.size.x, 22, 8, Color(0, 0, 0, a * 0.8))
+		draw_string(f, at, "SAUBERER DRIFT!  BOOST", HORIZONTAL_ALIGNMENT_RIGHT, br.size.x, 22, Color(c.r, c.g, c.b, a))
 	var d_fill := clampf(r.drift_charge / 2.2, 0.0, 1.0)
 	draw_rect(Rect2(br.position.x + 16, br.position.y + 68, 228, 10), Color("0a1220"))
 	draw_rect(Rect2(br.position.x + 16, br.position.y + 68, 228 * d_fill, 10), d_col)
@@ -185,6 +200,10 @@ func _draw() -> void:
 		draw_string(f, Vector2(0, sz.y * 0.36), "⚠ FALSCHE RICHTUNG!", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 34, Ui.MAGENTA)
 	elif r.glitch_t > 0.0:
 		draw_string(f, Vector2(0, sz.y * 0.40), "GLITCH! LENKUNG INVERTIERT", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 26, Ui.MAGENTA)
+	elif r.slick_t > 0.0:
+		draw_string(f, Vector2(0, sz.y * 0.40), "ÖL! KEIN GRIP", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 26, Data.HACKS.oil.color)
+	elif r.flat_t > 0.0:
+		draw_string(f, Vector2(0, sz.y * 0.40), "REIFEN PLATT!", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 26, Data.HACKS.spikes.color)
 	elif r.emp_t > 0.0:
 		draw_string(f, Vector2(0, sz.y * 0.40), "EMP-TREFFER! ANTRIEB GESTÖRT", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 26, Ui.CYAN)
 	elif game.track.in_blackout(r.pos):

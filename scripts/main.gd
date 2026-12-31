@@ -473,7 +473,7 @@ func _home() -> void:
 	box.add_child(Ui.button("Spiel beenden", _quit))
 	box.add_child(Ui.neon_bar(Color(Ui.CYAN, 0.35), 1.0))
 	box.add_child(Ui.label("Version %s  ·  Windows, Linux & Android" % ReleaseUpdater.version(), 14, Ui.MUTED))
-	var hint := Ui.label("Tastatur: WASD/Pfeile · Shift/Space Drift · E/F Quick-Hack · C Kamera · Tab Rangliste · F11 Vollbild\nController: Stick Lenken · RT Gas · LB/RB Drift links/rechts · X/Y/B Hack · R3 Kamera · LB/RB im Menü Fahrzeug", 13, Ui.MUTED)
+	var hint := Ui.label("Tastatur: WASD/Pfeile · Shift/Space Drift · E/F Quick-Hack · C Kamera · Tab Rangliste · F11 Vollbild\nController: Stick Lenken · RT Gas · LB (L1) Drift in Lenkrichtung · X/Y/B Hack · R3 Kamera · LB/RB im Menü Fahrzeug", 13, Ui.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(hint)
 	_nickname()
@@ -897,6 +897,10 @@ func _settings_controls(box: Container) -> void:
 		Sfx.start_music()
 		_save())
 	box.add_child(s_mus)
+	# Namensnennung für CC BY; vollständige Liste in QUELLEN.md
+	var credits := Ui.label("Musik: Kevin MacLeod (incompetech.com), CC BY 4.0\nFahrzeuge: Daniel Zhabotinsky (sketchfab.com), CC BY 4.0", 12, Ui.MUTED)
+	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(credits)
 
 	if not OS.has_feature("mobile"):
 		var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN

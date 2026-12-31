@@ -28,17 +28,17 @@ Alle 6 Fahrzeugmodelle stammen von [Mint](https://mint.gg/free-3d-models) (**CC0
 
 Die neuen Assets wurden eigens für die Nutzung und Bearbeitung im Projekt erstellt. Keine zusätzlichen Drittanbieter-Assetlizenzen oder Quellenangaben erforderlich. Details zur technischen Prüfung: [Asset-Update](docs/ASSET-UPDATE-2026-12-28.md).
 
-## Eigene Originalmusik (30.12.2026)
+## Musik (31.12.2026) – Kevin MacLeod, CC BY 4.0
 
-Fünf für Neon-Crash erzeugte Stücke (prozedurale Synthese, Dotty / OpenAI), ohne fremde Melodien oder Samples.
+Von [incompetech.com](https://incompetech.com/music/royalty-free/), Lizenz [Creative Commons Namensnennung 4.0](https://creativecommons.org/licenses/by/4.0/). Für das Spiel nach Ogg Vorbis umgewandelt und in der Lautstärke angeglichen.
 
-| Einsatz | Titel | BPM |
-|---|---|---:|
-| Menü (menue.ogg) | Rain Above Sector Zero | 100 |
-| Rennen (match1.ogg) | Neon Slipstream | 148 |
-| Rennen (match2.ogg) | Glass Circuit | 160 |
-| Rennen (match3.ogg) | Midnight Compression | 174 |
-| Rennen (match4.ogg) | Voltage Undertow | 168 |
+| Einsatz | Titel |
+|---|---|
+| Menü (menue.ogg) | „Miami Nights - Extended Theme" |
+| Rennen (match1.ogg) | „Laserpack" |
+| Rennen (match2.ogg) | „Cruising for Goblins" |
+| Rennen (match3.ogg) | „Brain Dance" |
+| Rennen (match4.ogg) | „Cloud Dancer" |
 
 Die Item-Symbole in `assets/textures/items` sind eigene Grafiken aus `tools/make_item_icons.py`.
 
@@ -120,14 +120,16 @@ Grab3D: laut Quelle prozedurale Blender-Skripte mit KI-Programmierassistenz; kei
 ### Geräusche `assets/sfx/pack2` – CC0 1.0
 | Datei | Urheber und Quelle |
 |---|---|
-| engine_low / mid / high | domasx2, [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops) |
-| tire_skid_loop_cc0 | Dorian Clair, [Screeching tires](https://bigsoundbank.com/screeching-tires-1-s2368.html) |
-| impact_light / medium / heavy / guardrail | Joseph Sardin ([BigSoundBank](https://bigsoundbank.com)), Dorian Clair, Kenney |
-| boost, shield, wheel_click, wheel_win, finish | Kenney ([Sci-Fi Sounds](https://opengameart.org/content/sci-fi-sounds), [Interface Sounds](https://opengameart.org/content/interface-sounds)) |
-| emp, shield_hit | Joseph Sardin, faxcorp ([Electricity Pack](https://opengameart.org/content/electricity-game-sound-pack)), Kenney |
-| rocket_launch, minigun_loop, laser_fire | Kenney, Sci-Fi Sounds |
-| laser_charge | faxcorp, Electricity Pack |
-| explosion_close / far | Kenney, Joseph Sardin ([Explosion #1](https://bigsoundbank.com/explosion-1-s1807.html)) |
+| engine_idle / low / mid / high | TheLittleCrow, [Mini Cooper S 2019](https://freesound.org/people/TheLittleCrow/sounds/669618/); Schleifen aus der Hörvorschau geschnitten (Dotty) |
+| tire_skid_loop | Dorian Clair, [Screeching Tires #1](https://bigsoundbank.com/screeching-tires-1-s2368.html), als längere Schleife bearbeitet (Dotty) |
+| crash_heavy / medium | Joseph Sardin, [BigSoundBank](https://bigsoundbank.com) (Blech, Dose, Glas), mit einer tiefen Schicht aus Kenney Sci-Fi Sounds (Dotty); crash_heavy 3 dB leiser |
+| impact_light / guardrail | Joseph Sardin ([BigSoundBank](https://bigsoundbank.com)), Dorian Clair, Kenney |
+| boost, rocket_launch | Aus Kenney [Sci-Fi Sounds](https://opengameart.org/content/sci-fi-sounds) neu gestaltet (Dotty) |
+| spikes_hit, oil_splash | Eigene synthetische Sounds (Dotty), keine Fremdsamples |
+| wheel_click, wheel_win, finish | Kenney ([Sci-Fi Sounds](https://opengameart.org/content/sci-fi-sounds), [Interface Sounds](https://opengameart.org/content/interface-sounds)) |
+| emp, shield, shield_hit, laser_fire, laser_charge | Qvantor, [Sci-Fi Weapon SFX](https://qvantor.itch.io/sci-fi-weapon-sfx-lasers-blasters-charge-ups-zaps) (am Synthesizer Chisper erzeugt), gekürzt und angeglichen |
+| minigun_loop | Schleife aus einem Einzelschuss von pgi ([Freesound 212601](https://freesound.org/people/pgi/sounds/212601/)), aus dem [Military SFX Pack](https://hamsunqiu.itch.io/modern-military-weapons-sound-pack-38-wav-cc0) |
+| explosion_close / far | cejordi84 ([Freesound 232398](https://freesound.org/people/cejordi84/sounds/232398/)), unfa ([Freesound 609587](https://freesound.org/people/unfa/sounds/609587/)), aus demselben Paket |
 
 ### Stadtmodelle `assets/models/city`
 - [Grab3D](https://grab3d.com/models/) – CC0 1.0: billboard, camera-drone, cardboard-box-stack, construction-barrier, cyberpunk-building, dumpster, grandstand, noodle-shop-front, record-store-front, retro-video-store-front, shipping-container-proz, start-light-gantry, utility-cabinet
@@ -136,6 +138,10 @@ Grab3D: laut Quelle prozedurale Blender-Skripte mit KI-Programmierassistenz; kei
 ### Himmel und Asphalt – Poly Haven, CC0 1.0
 - [modern_buildings_night](https://polyhaven.com/a/modern_buildings_night) (Greg Zaal) als `night_city.hdr` (sehr helle Lampen gekappt, sonst grelle Spiegelflecken auf der Straße)
 - [asphalt_track](https://polyhaven.com/a/asphalt_track) (Dimitrios Savva), auf 1024 px verkleinert, AO und Rauheit zusammengefasst
+
+## Waffen-Oberflächen
+
+assets/textures/metal_wear.png ist eine Graustufen-Abwandlung der Blech-Textur `metal_plate_02` von Poly Haven (CC0 1.0), die mit ihrer Normalen- und Rauheitskarte auf den im Code gebauten Waffen liegt.
 
 ## Fahrerbilder
 

@@ -49,9 +49,9 @@ static func face(i: int) -> Texture2D:
 
 
 const DRIFT_TIERS := [
-	{"time": 0.55, "color": Color("00f0ff"), "boost": 14.0, "dur": 0.65, "name": "CYAN"},
-	{"time": 1.30, "color": Color("ff8c1a"), "boost": 22.0, "dur": 1.05, "name": "ORANGE"},
-	{"time": 2.15, "color": Color("ff2a85"), "boost": 31.0, "dur": 1.50, "name": "MAGENTA"},
+	{"time": 0.55, "color": Color("00f0ff"), "boost": 21.0, "dur": 0.95, "name": "CYAN"},
+	{"time": 1.30, "color": Color("ff8c1a"), "boost": 30.0, "dur": 1.35, "name": "ORANGE"},
+	{"time": 2.15, "color": Color("ff2a85"), "boost": 40.0, "dur": 1.85, "name": "MAGENTA"},
 ]
 
 const VEHICLES := [
@@ -166,6 +166,20 @@ const VEHICLES := [
 ]
 
 const HACKS := {
+	"oil": {
+		"id": "oil",
+		"name": "ÖLPFÜTZE",
+		"short": "ÖL",
+		"color": Color("b06cff"),
+		"desc": "Öl hinter dir: Wer durchfährt, verliert den Grip und dreht sich.",
+	},
+	"spikes": {
+		"id": "spikes",
+		"name": "NAGELBAND",
+		"short": "SPIKES",
+		"color": Color("c8d2e0"),
+		"desc": "Nagelband quer hinter dir: Schaden und platte Reifen.",
+	},
 	"rocket": {
 		"id": "rocket",
 		"name": "RAKETEN",
@@ -210,7 +224,7 @@ const HACKS := {
 	},
 }
 
-const HACK_KEYS := ["rocket", "minigun", "laser", "mine", "emp", "firewall"]
+const HACK_KEYS := ["rocket", "minigun", "laser", "mine", "oil", "spikes", "emp", "firewall"]
 ## So lange dreht das Glücksrad, bevor ein Item benutzt werden kann.
 const ROLL_TIME := 1.6
 

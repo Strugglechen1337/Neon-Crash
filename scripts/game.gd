@@ -34,6 +34,7 @@ var emp_rings: Array[Dictionary] = []       # {node: MeshInstance3D, life: float
 var _peer_inputs := {}  # peer_id -> input dict
 var _snap_acc := 0.0
 var _shake := 0.0
+var _boost_seen := 0.0  # Mitspieler hören ihren Boost an der Meldung des Gastgebers
 var _jolt := Vector3.ZERO
 var _finished_match := false
 var _finish_wait := 0.0
@@ -231,6 +232,10 @@ func _physics_process(dt: float) -> void:
 
 	_place_camera(dt)
 	if is_instance_valid(local_racer):
+		if not Net.is_host():
+			if local_racer.boost_t > _boost_seen + 0.2:
+				_on_boost(local_racer, maxi(1, local_racer.boost_tier))
+			_boost_seen = local_racer.boost_t
 		Sfx.listener = local_racer.pos
 		Sfx.update_engine(local_racer.speed, local_racer.drift_tier, local_racer.boost_t > 0.0)
 
@@ -255,6 +260,7 @@ func _send_snapshot() -> void:
 			r.shield_hp, r.emp_t, r.glitch_t, r.jammer_t,
 			r.lap, r.race_rank, r.arena_score, r.eliminated, r.finished,
 			r.hp, r.wreck_t, r.roll_t, r.dent_n, r.dent_at, r.dent_power, r.drift_dir,
+			r.clean_drifts, r.boost_tier, r.slick_t, r.flat_t,
 		])
 	_snapshot.rpc(elapsed, countdown, elim_timer, arr)
 
@@ -295,6 +301,10 @@ func _snapshot(srv_elapsed: float, srv_cd: float, srv_elim: float, arr: Array) -
 		r.dent_at = row[23]
 		r.dent_power = float(row[24])
 		r.drift_dir = float(row[25])
+		r.clean_drifts = int(row[26])
+		r.boost_tier = int(row[27])
+		r.slick_t = float(row[28])
+		r.flat_t = float(row[29])
 
 
 func _on_boost(r: Racer, tier: int) -> void:
