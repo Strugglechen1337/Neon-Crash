@@ -32,9 +32,12 @@ func _run() -> void:
 	a.vel = Vector2(0, -24)
 	var idle := {"throttle": 0.0, "steer": 0.0, "drift": false, "hack": false}
 	var start_y := b.pos.y
+	var lowest := INF
 	for i in 40:
 		for c in cars:
 			c.step(1.0 / 60.0, idle, track, cars, true)
+		lowest = minf(lowest, (a.vel + a.push).dot(Vector2(0, -1)))
+	_assert(lowest > -0.5, "rammer does not bounce back like a rubber ball, got %.1f" % lowest)
 	_assert(b.hp < b.hp_max - 5.0, "victim takes damage")
 	_assert(b.hp_max - b.hp > a.hp_max - a.hp, "rammer takes less damage than victim")
 	_assert(b.pos.y < start_y - 1.0, "side hit really shoves the other car")

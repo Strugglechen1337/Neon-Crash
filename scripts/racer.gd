@@ -81,8 +81,8 @@ var net_pos := Vector2.ZERO
 var net_yaw := 0.0
 
 ## Lenkrate je Einheit Handling (rad/s)
-const TURN := 0.6
-const DRIFT_TURN := 1.05
+const TURN := 0.47
+const DRIFT_TURN := 1.25
 const DRIFT_GRIP := 6.5  # wie schnell das seitliche Rutschen abklingt
 
 var visual: VehicleVisual
@@ -166,7 +166,7 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 		steer = -steer
 		drift_key = -drift_key
 	# Lenkrad braucht einen Moment bis zum Einschlag, zurück geht es schneller
-	var rate := 30.0 if is_bot else 6.0 if absf(steer) > absf(wheel) and steer * wheel >= 0.0 else 9.0
+	var rate := 30.0 if is_bot else 3.4 if absf(steer) > absf(wheel) and steer * wheel >= 0.0 else 7.0
 	wheel = move_toward(wheel, steer, rate * dt)
 	steer = wheel
 	steer_val = steer
@@ -201,8 +201,10 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 		if not drifting:
 			drifting = true
 			drift_dir = float(drift_key) if drift_key != 0 else signf(steer)
-		# In die Kurve gelenkt lädt schneller als gegengelenkt.
-		drift_charge += dt * float(stats.drift) * (1.0 + 0.45 * steer * drift_dir)
+		# Nur wer in die Kurve lenkt, lädt zügig; voll gegengelenkt lädt gar nichts.
+		var into := steer * drift_dir
+		if into > -0.6:
+			drift_charge += dt * float(stats.drift) * clampf(0.7 + 0.4 * into, 0.3, 1.1)
 		var new_tier := 0
 		for i in Data.DRIFT_TIERS.size():
 			if drift_charge >= float(Data.DRIFT_TIERS[i].time):
@@ -214,10 +216,11 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 	# Lenken (mit Drift-Einschlag)
 	var speed_factor := clampf(absf(fwd_speed) / 10.0, 0.25, 1.0)
 	var turn_rate := float(stats.handling) * TURN * speed_factor
-	turn_rate *= lerpf(1.0, 0.72, clampf(absf(fwd_speed) / (46.0 * Data.TEMPO), 0.0, 1.0))  # schnell = ruhiger
+	turn_rate *= lerpf(1.0, 0.66, clampf(absf(fwd_speed) / (46.0 * Data.TEMPO), 0.0, 1.0))  # schnell = ruhiger
 	if drifting:
 		# Die Seite steht fest, der Stick macht den Bogen enger oder weiter.
-		var amount := clampf(1.0 + 0.75 * steer * drift_dir, 0.25, 1.75)
+		# Geradeaus driften geht nicht: der Wagen dreht immer deutlich ein.
+		var amount := clampf(1.0 + 0.55 * steer * drift_dir, 0.55, 1.5)
 		yaw -= drift_dir * amount * turn_rate * DRIFT_TURN * dt
 	else:
 		var rev_sign := -1.0 if fwd_speed < -2.0 else 1.0
@@ -241,6 +244,8 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 		max_spd *= 0.74
 	if flat_t > 0.0:
 		max_spd *= 0.6
+	if drifting:
+		max_spd *= 0.92  # quer fahren kostet Tempo, erst der Boost zahlt es zurück
 	if boost_t > 0.0:
 		max_spd += boost_power
 		accel += boost_power * 1.4
@@ -267,7 +272,7 @@ func step(dt: float, inp: Dictionary, track: TrackBuilder, racers: Array[Racer],
 
 	vel = fwd * fwd_speed + rgt * lat_speed
 	pos += (vel + push) * dt
-	push *= exp(-4.5 * dt)
+	push *= exp(-3.2 * dt)  # ein Stoß schiebt eine Weile, statt sofort zu verpuffen
 	yaw += spin * dt
 	spin *= exp((-2.6 if stun_t > 0.0 else -7.0) * dt)
 	speed = vel.length()
@@ -493,12 +498,14 @@ func _wall_bounce(normal: Vector2) -> void:
 		return
 	if impact > 14.0:
 		take_damage((impact - 14.0) * 1.6)
+	if drifting and impact > 4.0:
+		_break_drift()
 	if impact > 9.0:
 		var ends := body_ends()
 		var nose := ends[0] if (ends[0] - pos).dot(normal) < (ends[1] - pos).dot(normal) else ends[1]
 		add_dent(nose - normal * body_radius(), impact)
-	vel -= normal * minf(0.0, vel.dot(normal)) * 1.15
-	push -= normal * minf(0.0, push.dot(normal)) * 1.4
+	vel -= normal * minf(0.0, vel.dot(normal))
+	push -= normal * minf(0.0, push.dot(normal))
 	# Tempo kostet nur ein richtiger Einschlag, Schleifen nicht.
 	if impact > 7.0:
 		vel *= 1.0 - clampf((impact - 7.0) / 40.0, 0.0, 0.2)
@@ -516,20 +523,31 @@ func body_ends() -> PackedVector2Array:
 
 
 func _add_impulse(dv: Vector2, contact: Vector2) -> void:
+	# Zuerst verschwindet die eigene Bewegung in den anderen hinein. Liefe sie als Gegenschub
+	# nebenher weiter, federte der Wagen nach dessen Abklingen zurück wie ein Gummiball.
+	var dir := dv.normalized()
+	var left := dv.length()
+	var cancel := clampf(-push.dot(dir), 0.0, left)
+	push += dir * cancel
+	left -= cancel
+	cancel = clampf(-vel.dot(dir), 0.0, left)
+	vel += dir * cancel
+	left -= cancel
 	var fwd := forward_vec()
-	var along := dv.dot(fwd)
+	var rest := dir * left
+	var along := rest.dot(fwd)
 	vel += fwd * along
-	push += dv - fwd * along
+	push += rest - fwd * along
 	_twist(dv, contact)
 
 
 ## Treffer neben dem Schwerpunkt drehen das Auto und bringen es ins Schleudern.
 func _twist(dv: Vector2, contact: Vector2) -> void:
 	var force := dv.length()
-	if force < 2.5:
+	if force < 3.5:
 		return  # Anlehnen und Schleifen bleibt ruhig
-	spin = clampf(spin - (contact - pos).cross(dv) * 0.24, -5.0, 5.0)
-	stun_t = maxf(stun_t, minf(0.9, force * 0.07))
+	spin = clampf(spin - (contact - pos).cross(dv) * 0.18, -3.5, 3.5)
+	stun_t = maxf(stun_t, minf(0.6, force * 0.05))
 
 
 ## Merkt eine Beule an der Weltposition `at` vor; die Darstellung verformt dort das Blech.
@@ -580,16 +598,17 @@ func _handle_racer_collisions(_dt: float, racers: Array[Racer], is_arena: bool) 
 		if closing >= 5.0 and _ram_cd <= 0.0:
 			add_dent(contact, closing)
 			other.add_dent(contact, closing)
-		_add_impulse(nrm * j / my_w, contact)
-		other._add_impulse(-nrm * j / other_w, contact)
+		# Wer in den anderen hineinfährt, ist der Rammer: er schiebt durch und steckt weniger ein.
+		var i_hit := maxf(0.0, -mine.dot(nrm)) >= maxf(0.0, theirs.dot(nrm))
+		var soft := 0.55 if closing >= 5.0 else 1.0
+		_add_impulse(nrm * j / my_w * (soft if i_hit else 1.0), contact)
+		other._add_impulse(-nrm * j / other_w * (1.0 if i_hit else soft), contact)
 
 		if closing < 5.0 or _ram_cd > 0.0:
 			continue
 		_ram_cd = 0.4
 		_break_drift()
 		other._break_drift()
-		# Wer in den anderen hineinfährt, ist der Rammer und steckt selbst weniger ein.
-		var i_hit := maxf(0.0, -mine.dot(nrm)) >= maxf(0.0, theirs.dot(nrm))
 		var hitter: Racer = self if i_hit else other
 		var victim: Racer = other if i_hit else self
 		var mass := clampf(float(hitter.stats.weight) / float(victim.stats.weight), 0.5, 2.0)

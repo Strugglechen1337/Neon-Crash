@@ -35,12 +35,25 @@ func _initialize() -> void:
 	_assert(racer.speed > 18.0 * Data.TEMPO, "racer accelerates cleanly")
 
 	var reached_tier := 0
+	var spot := racer.pos
 	for _i in 120:
 		racer.step(1.0 / 60.0, {"throttle": 1.0, "steer": 0.85, "drift": true, "hack": false}, track, list, true)
+		racer.pos = spot  # nur die Ladung prüfen, ohne an der Wand zu landen
 		reached_tier = maxi(reached_tier, racer.drift_tier)
 		if reached_tier == 3:
 			break
 	_assert(reached_tier == 3, "Plasma-Drift reaches tier 3 (Magenta), got %d" % reached_tier)
+
+	# Voll gegenlenken lädt nichts, und geradeaus lässt sich nicht driften.
+	var charge := 0.0
+	var heading := racer.yaw
+	for i in 50:
+		if i == 30:
+			charge = racer.drift_charge  # das Lenkrad ist jetzt drüben
+		racer.step(1.0 / 60.0, {"throttle": 1.0, "steer": -1.0, "drift": true, "drift_dir": 1, "hack": false}, track, list, true)
+		racer.pos = spot
+	_assert(racer.drifting and racer.drift_charge <= charge + 0.001, "counter-steering does not charge the drift")
+	_assert(absf(angle_difference(heading, racer.yaw)) > deg_to_rad(8.0), "a drift keeps turning even against the stick")
 
 	# Loslassen zündet Nachbrenner
 	racer.step(1.0 / 60.0, {"throttle": 1.0, "steer": 0.0, "drift": false, "hack": false}, track, list, true)

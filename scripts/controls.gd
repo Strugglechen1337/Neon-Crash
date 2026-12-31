@@ -143,7 +143,7 @@ func sample() -> Dictionary:
 		if absf(lx) > 0.14:
 			# Feiner um die Mitte, voller Einschlag erst am Anschlag
 			var amount := clampf((absf(lx) - 0.14) / 0.82, 0.0, 1.0)
-			steer = signf(lx) * pow(amount, 1.6)
+			steer = signf(lx) * pow(amount, 1.9)
 		if Input.is_joy_button_pressed(j, JOY_BUTTON_DPAD_LEFT):
 			steer = -1.0
 		elif Input.is_joy_button_pressed(j, JOY_BUTTON_DPAD_RIGHT):

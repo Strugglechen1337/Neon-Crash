@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 0.12.2 – Rammen, Drift und Lenkung
+- Rammen fühlt sich nicht mehr nach Gummiball an: Wer rammt, schiebt durch, und der Getroffene wird länger weggeschoben. Wände federn nicht mehr zurück.
+- Driften ist anspruchsvoller: Ein Boost braucht deutlich länger, voll gegengelenkt lädt nichts, der Wagen dreht im Drift immer ein, quer fahren kostet etwas Tempo und ein Einschlag in die Wand die Ladung.
+- Die Lenkung ist ruhiger: weniger Drehtempo, der Einschlag baut sich langsamer auf, der Stick reagiert um die Mitte feiner.
+- Netzwerkspiele mit 0.12.0 bis 0.12.2 passen zusammen. Es gilt das Fahrverhalten des Hosts.
+
 ## 0.12.1 – Absturz beim Rennstart behoben
 - Android: Kein Absturz mehr kurz nach dem Start. Die Schleifen für Motor und Reifen lasen über ihr Ende hinaus.
 - Beim Rennstart erscheint sofort ein Ladebild, statt dass das Menü stehen bleibt.

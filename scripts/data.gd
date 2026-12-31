@@ -49,9 +49,9 @@ static func face(i: int) -> Texture2D:
 
 
 const DRIFT_TIERS := [
-	{"time": 0.55, "color": Color("00f0ff"), "boost": 21.0, "dur": 0.95, "name": "CYAN"},
-	{"time": 1.30, "color": Color("ff8c1a"), "boost": 30.0, "dur": 1.35, "name": "ORANGE"},
-	{"time": 2.15, "color": Color("ff2a85"), "boost": 40.0, "dur": 1.85, "name": "MAGENTA"},
+	{"time": 0.65, "color": Color("00f0ff"), "boost": 21.0, "dur": 0.95, "name": "CYAN"},
+	{"time": 1.45, "color": Color("ff8c1a"), "boost": 30.0, "dur": 1.35, "name": "ORANGE"},
+	{"time": 2.20, "color": Color("ff2a85"), "boost": 40.0, "dur": 1.85, "name": "MAGENTA"},
 ]
 
 const VEHICLES := [
